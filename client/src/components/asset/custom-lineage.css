@@ -1,0 +1,527 @@
+/* Custom lineage follows the shared Marketplace surfaces, controls and semantic colors. */
+.custom-lineage-page {
+  color: var(--fg-primary);
+}
+.custom-lineage-page h1,
+.custom-lineage-page h2,
+.custom-lineage-page h3 {
+  color: var(--fg-heading);
+}
+.custom-lineage-page h1 {
+  margin: 0;
+  font-size: var(--font-size-page-title);
+}
+.custom-lineage-page h2 {
+  margin-top: 0;
+  font-size: var(--font-size-card-title);
+}
+.custom-lineage-page p,
+.custom-lineage-page small {
+  color: var(--fg-secondary);
+  overflow-wrap: anywhere;
+}
+/* The builder and upload method share the Asset page's bounded content and context bar. */
+.custom-lineage-content {
+  padding-block: var(--space-5) var(--space-7);
+}
+.custom-lineage-context {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+.custom-lineage-context > svg {
+  flex-shrink: 0;
+}
+.custom-lineage-context p {
+  margin: 0;
+  color: inherit;
+  min-width: 0;
+}
+.custom-lineage-success {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+.custom-lineage-card {
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.custom-lineage-upload-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.44fr) minmax(0, 0.56fr);
+  gap: var(--space-4);
+}
+.custom-lineage-metadata,
+.custom-lineage-connections {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.custom-lineage-connections {
+  margin-top: var(--space-4);
+}
+.custom-lineage-page label {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+  min-width: 0;
+}
+.custom-lineage-metadata label {
+  flex: 1;
+}
+.custom-lineage-page input,
+.custom-lineage-page select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  font: inherit;
+}
+.custom-lineage-page button:not(.create-button, .custom-lineage-tab) {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--link-color);
+}
+.custom-lineage-page button:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+}
+.custom-lineage-page button:hover:not(:disabled):not(.create-button, .custom-lineage-tab) {
+  background: var(--bg-canvas);
+  color: var(--link-color);
+}
+.custom-lineage-page :is(button, input, select):focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.custom-lineage-steps {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  padding: 0;
+  margin-block: var(--space-5);
+  list-style: none;
+}
+.custom-lineage-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--fg-secondary);
+  flex: 1;
+}
+.custom-lineage-steps span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+}
+.custom-lineage-steps [aria-current='step'] {
+  color: var(--link-color);
+  font-weight: var(--font-weight-semibold);
+}
+.custom-lineage-steps [aria-current='step'] span {
+  background: var(--action-bg);
+  color: var(--action-text);
+}
+.custom-lineage-drop {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--bg-canvas);
+  text-align: center;
+}
+.custom-lineage-file {
+  width: 100%;
+}
+.custom-lineage-file-details,
+.custom-lineage-footer,
+.custom-lineage-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin-block: var(--space-4);
+}
+.custom-lineage-search label {
+  flex: 1;
+}
+.custom-lineage-search {
+  align-items: end;
+}
+.custom-lineage-footer {
+  justify-content: end;
+  padding: var(--space-3);
+  border-top: 1px solid var(--border-default);
+  background: var(--bg-surface);
+}
+.custom-lineage-json {
+  max-height: 410px;
+  overflow: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  font-size: var(--font-size-caption);
+  height: 300px;
+  padding: var(--space-2) 0;
+  line-height: var(--line-height-body);
+}
+.custom-lineage-json-token {
+  color: var(--link-color);
+}
+.custom-lineage-warning {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+.custom-lineage-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: var(--space-2);
+}
+.custom-lineage-metrics div {
+  padding: var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+}
+.custom-lineage-metrics dt {
+  font-size: var(--font-size-badge);
+  text-transform: capitalize;
+  color: var(--fg-secondary);
+  grid-column: 2;
+}
+.custom-lineage-metrics dd {
+  margin: 0;
+  font-size: var(--font-size-card-title);
+  color: var(--fg-heading);
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: var(--font-weight-semibold);
+}
+.custom-lineage-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-block: var(--space-4);
+}
+.custom-lineage-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-caption);
+  min-width: 0;
+}
+.custom-lineage-table-wrap th,
+.custom-lineage-table-wrap td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  overflow-wrap: normal;
+}
+.custom-lineage-table-wrap td:first-child {
+  overflow-wrap: anywhere;
+  min-width: 180px;
+  min-width: 0;
+}
+.custom-lineage-table-wrap th {
+  white-space: nowrap;
+  background: var(--bg-canvas);
+}
+.custom-lineage-table-wrap select {
+  min-width: 150px;
+  max-width: 220px;
+}
+.custom-lineage-issues {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.custom-lineage-candidates {
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+}
+.custom-lineage-candidates li {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1000px) {
+  .custom-lineage-upload-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .custom-lineage-steps {
+    gap: var(--space-2);
+    font-size: var(--font-size-badge);
+  }
+  .custom-lineage-steps li {
+    flex-direction: column;
+    align-items: start;
+    flex: 1;
+  }
+  .custom-lineage-metadata {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .custom-lineage-footer {
+    justify-content: start;
+  }
+}
+/* The upload workspace keeps the same page gutters while revealing detail progressively. */
+.custom-lineage-upload-layout .icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: var(--link-color);
+}
+
+.custom-lineage-steps li:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed var(--border-default);
+  margin-inline: var(--space-2);
+}
+.custom-lineage-steps .is-complete::after {
+  border-top-style: solid;
+  border-top-color: var(--link-color);
+}
+.custom-lineage-steps .is-complete > span {
+  background: var(--action-bg);
+  color: var(--action-text);
+}
+.custom-lineage-steps .icon {
+  width: 18px;
+  height: 18px;
+}
+.custom-lineage-drop.has-file {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: var(--space-3);
+  background: var(--bg-subtle);
+  text-align: left;
+  justify-items: start;
+}
+.custom-lineage-upload-identity {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.custom-lineage-file input {
+  font-size: var(--font-size-caption);
+}
+.custom-lineage-upload-help,
+.custom-lineage-upload-help small,
+.custom-lineage-validation-heading,
+.custom-lineage-validation-state,
+.custom-lineage-match,
+.custom-lineage-mapping-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.custom-lineage-upload-help {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: var(--space-3);
+}
+.custom-lineage-upload-help .icon {
+  width: 16px;
+  height: 16px;
+}
+.custom-lineage-validation-heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.custom-lineage-validation-heading h2 {
+  margin: 0;
+}
+.custom-lineage-validation-state {
+  color: var(--status-success);
+  font-size: var(--font-size-caption);
+}
+.custom-lineage-validation-state.has-errors {
+  color: var(--status-warning);
+}
+.custom-lineage-upload-layout .custom-lineage-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: var(--space-2);
+}
+.custom-lineage-metrics > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+  padding: var(--space-3);
+}
+.custom-lineage-metrics .icon {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+.custom-lineage-validation-counts {
+  font-size: var(--font-size-caption);
+  margin-block: var(--space-2);
+}
+
+.custom-lineage-table-wrap caption {
+  text-align: left;
+  color: var(--fg-heading);
+  font-weight: var(--font-weight-semibold);
+  padding-bottom: var(--space-2);
+}
+
+.custom-lineage-table-wrap td small {
+  display: block;
+}
+.custom-lineage-resolution-status {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--status-success-bg);
+  color: var(--status-success);
+  white-space: nowrap;
+}
+.custom-lineage-resolution-status.is-unresolved {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+.custom-lineage-mapping-notice {
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--status-warning);
+  border-radius: var(--radius-sm);
+  background: var(--status-warning-bg);
+  font-size: var(--font-size-caption);
+}
+.custom-lineage-mapping-notice span {
+  flex: 1;
+}
+.custom-lineage-resolution-panel,
+.custom-lineage-issue-details {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-caption);
+}
+.custom-lineage-resolution-panel summary,
+.custom-lineage-issue-details summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--link-color);
+  cursor: pointer;
+}
+.custom-lineage-resolution-choice {
+  margin-block: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.custom-lineage-code-line {
+  display: flex;
+  min-height: 1.5em;
+}
+.custom-lineage-line-number {
+  width: 3em;
+  padding-inline: var(--space-2);
+  flex-shrink: 0;
+  text-align: right;
+  color: var(--fg-muted);
+  user-select: none;
+}
+.custom-lineage-json-key {
+  color: var(--status-warning);
+}
+.custom-lineage-json-string {
+  color: var(--link-color);
+}
+.custom-lineage-upload-empty {
+  min-height: 250px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  padding: var(--space-4);
+}
+.custom-lineage-footer-note {
+  flex: 1;
+}
+.custom-lineage-page summary:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+@media (max-width: 600px) {
+  .custom-lineage-steps li:not(:last-child)::after {
+    display: none;
+  }
+  .custom-lineage-upload-layout .custom-lineage-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .custom-lineage-table-wrap table {
+    min-width: 440px;
+  }
+  .custom-lineage-footer-note {
+    flex-basis: 100%;
+  }
+}
+
+/* A selected file stays compact; the native picker remains keyboard accessible. */
+.has-file .custom-lineage-file {
+  grid-column: 1 / 3;
+  position: relative;
+  width: auto;
+  min-height: 44px;
+  align-content: center;
+  color: var(--link-color);
+  cursor: pointer;
+}
+.has-file .custom-lineage-file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.has-file .custom-lineage-file:focus-within {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Creating missing metadata is an explicit choice tied to its registered source system. */
+.custom-lineage-page .custom-lineage-create-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--fg-primary);
+}
+.custom-lineage-create-choice input {
+  width: 20px;
+  min-height: 20px;
+  accent-color: var(--action-bg);
+}

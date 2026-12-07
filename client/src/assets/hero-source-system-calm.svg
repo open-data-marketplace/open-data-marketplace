@@ -1,0 +1,69 @@
+<svg
+  id="dark"
+  xmlns="http://www.w3.org/2000/svg"
+  width="960"
+  height="360"
+  viewBox="0 0 960 360"
+  fill="none"
+>
+  <!-- Source systems: Separate source volumes feeding a shared collection point. -->
+  <style>
+    :root {
+      color: #087f75;
+    }
+    :root:target {
+      color: #71d9cd;
+    }
+    .geometry {
+      stroke: currentColor;
+      stroke-opacity: 0.38;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .plane {
+      fill: currentColor;
+      fill-opacity: 0.12;
+    }
+    .side {
+      fill: currentColor;
+      fill-opacity: 0.18;
+    }
+    .top {
+      fill: currentColor;
+      fill-opacity: 0.05;
+    }
+    .node {
+      fill: currentColor;
+      fill-opacity: 0.48;
+      stroke: none;
+    }
+  </style>
+  <defs>
+    <linearGradient id="wash">
+      <stop stop-color="currentColor" stop-opacity=".06" />
+      <stop offset=".56" stop-color="currentColor" stop-opacity=".025" />
+      <stop offset="1" stop-color="currentColor" stop-opacity=".005" />
+    </linearGradient>
+  </defs>
+  <path d="M0 0H960V360H0Z" fill="url(#wash)" />
+  <g class="geometry">
+    <g transform="translate(562 88) scale(0.62)">
+      <path class="plane" d="M0 20V100C0 128 110 128 110 100V20Z" />
+      <ellipse class="top" cx="55" cy="20" rx="55" ry="20" />
+      <path d="M0 46C0 72 110 72 110 46M0 73C0 99 110 99 110 73" fill="none" />
+    </g>
+    <g transform="translate(562 242) scale(0.62)">
+      <path class="plane" d="M0 20V100C0 128 110 128 110 100V20Z" />
+      <ellipse class="top" cx="55" cy="20" rx="55" ry="20" />
+      <path d="M0 46C0 72 110 72 110 46M0 73C0 99 110 99 110 73" fill="none" />
+    </g>
+    <g transform="translate(776 150) scale(1.1)">
+      <path class="plane" d="M0 20V100C0 128 110 128 110 100V20Z" />
+      <ellipse class="top" cx="55" cy="20" rx="55" ry="20" />
+      <path d="M0 46C0 72 110 72 110 46M0 73C0 99 110 99 110 73" fill="none" />
+    </g>
+    <path d="M630 135h80v70h66M630 290h80v-85" fill="none" />
+    <circle class="node" cx="710" cy="205" r="4" />
+  </g>
+</svg>

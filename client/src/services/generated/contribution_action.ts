@@ -1,0 +1,1 @@
+export type ContributionAction = "read" | "validate" | "create" | "edit" | "publish" | "new_version" | "import" | "relationships" | "ownership" | "delete" | "archive" | "retire" | "restore" | "approve" | "transition" | "ingest" | "materialize" | "generate" | "cancel" | "reject" | "decline" | "discard_draft"

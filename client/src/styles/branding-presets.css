@@ -1,0 +1,151 @@
+/* Shared dimensions for the Settings branding preview. */
+:root {
+  --branding-name-max: 18rem;
+  --branding-logo-max: 8rem;
+  --branding-preview-min: 20rem;
+  --branding-preview-hero-height: 16rem;
+  --branding-mobile-preview-width: 23rem;
+}
+/* Coordinated preset overrides are shared by installation rendering and scoped Settings previews. */
+/* Blue coordinates decoration, accessible actions and light/dark text centrally. */
+[data-brand='blue'] {
+  --brand-motif: var(--brand-orange);
+  --brand-orange: #2563eb;
+  --data-product-publication-accent: #2563eb;
+  --brand-text: #1d4ed8;
+  --brand-text-hover: #1e40af;
+  --brand-text-dark: #93c5fd;
+  --brand-action: #1d4ed8;
+  --brand-action-hover: #1e40af;
+  --brand-action-active: #1e3a8a;
+  --brand-soft: #eff6ff;
+  --brand-light: #dbeafe;
+  --brand-hover-soft: #dbeafe;
+  --brand-avatar-hover: #dbeafe;
+  --brand-focus: #93c5fd;
+}
+
+/* Teal coordinates decoration, accessible actions and light/dark text centrally. */
+[data-brand='teal'] {
+  --brand-motif: var(--brand-orange);
+  --brand-orange: #0f766e;
+  --data-product-publication-accent: #0f766e;
+  --brand-text: #0f766e;
+  --brand-text-hover: #115e59;
+  --brand-text-dark: #5eead4;
+  --brand-action: #0f766e;
+  --brand-action-hover: #115e59;
+  --brand-action-active: #134e4a;
+  --brand-soft: #f0fdfa;
+  --brand-light: #ccfbf1;
+  --brand-hover-soft: #ccfbf1;
+  --brand-avatar-hover: #ccfbf1;
+  --brand-focus: #5eead4;
+}
+
+/* Purple coordinates decoration, accessible actions and light/dark text centrally. */
+[data-brand='purple'] {
+  --brand-motif: var(--brand-orange);
+  --brand-orange: #7e22ce;
+  --data-product-publication-accent: #7e22ce;
+  --brand-text: #7e22ce;
+  --brand-text-hover: #6b21a8;
+  --brand-text-dark: #d8b4fe;
+  --brand-action: #7e22ce;
+  --brand-action-hover: #6b21a8;
+  --brand-action-active: #581c87;
+  --brand-soft: #faf5ff;
+  --brand-light: #f3e8ff;
+  --brand-hover-soft: #f3e8ff;
+  --brand-avatar-hover: #f3e8ff;
+  --brand-focus: #d8b4fe;
+}
+
+/* Slate coordinates decoration, accessible actions and light/dark text centrally. */
+[data-brand='slate'] {
+  --brand-motif: var(--brand-orange);
+  --brand-orange: #475569;
+  --data-product-publication-accent: #475569;
+  --brand-text: #475569;
+  --brand-text-hover: #334155;
+  --brand-text-dark: #cbd5e1;
+  --brand-action: #475569;
+  --brand-action-hover: #334155;
+  --brand-action-active: #1e293b;
+  --brand-soft: #f8fafc;
+  --brand-light: #e2e8f0;
+  --brand-hover-soft: #e2e8f0;
+  --brand-avatar-hover: #e2e8f0;
+  --brand-focus: #cbd5e1;
+}
+
+/* An Orange draft also previews correctly while another saved preset is active. */
+[data-brand='orange'] {
+  --brand-motif: #f39200;
+  --brand-orange: #ff6600;
+  --data-product-publication-accent: #ea650d;
+  --brand-text: #ad4500;
+  --brand-text-hover: #a64200;
+  --brand-text-dark: #ffad70;
+  --brand-action: #cc4c00;
+  --brand-action-hover: #bf4900;
+  --brand-action-active: #b84a00;
+  --brand-soft: #fff3e9;
+  --brand-light: #ffe3d2;
+  --brand-hover-soft: #ffe9db;
+  --brand-avatar-hover: #ffd5bc;
+  --brand-focus: #ff8a33;
+}
+
+/* Alternate palettes also recolor the sign-in accent and breadcrumb shadow. */
+:root[data-brand]:not([data-brand='orange']) {
+  --brand-motif-dark: var(--brand-action);
+  --breadcrumb-shadow: var(--shadow-xs);
+}
+
+/* Preserve the Home gradient across routes and blend it into the dark surface in dark mode. */
+:root[data-theme='dark'],
+:root[data-brand]:not([data-brand='orange']) {
+  --breadcrumb-surface: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--bg-surface) 92%, transparent),
+    color-mix(in srgb, var(--bg-surface) 82%, var(--brand-orange) 12%)
+  );
+}
+
+/* Dark breadcrumbs need the lighter brand foreground, including at the frontpage. */
+:root[data-theme='dark'] {
+  --breadcrumb-text: var(--neutral-dark-300);
+  --breadcrumb-current: var(--brand-text-dark);
+  --breadcrumb-accent: var(--brand-text-dark);
+  --breadcrumb-soft-accent: var(--focus-ring-soft);
+}
+
+/* Each preview scope resolves the same semantic brand roles as the installation root. */
+[data-brand] {
+  --border-hover: color-mix(in srgb, var(--brand-orange) 35%, var(--bg-surface));
+  --action-bg: var(--brand-action);
+  --action-bg-hover: var(--brand-action-hover);
+  --action-bg-active: var(--brand-action-active);
+  --link-color: var(--brand-text);
+  --link-hover: var(--brand-text-hover);
+  --focus-ring: var(--brand-text);
+  --focus-ring-soft: color-mix(in srgb, var(--brand-orange) 16%, transparent);
+  --bg-subtle: var(--brand-soft);
+  --bg-hover: var(--brand-hover-soft);
+}
+
+[data-theme='dark'] [data-brand] {
+  --link-color: var(--brand-text-dark);
+  --link-hover: var(--brand-text-dark);
+  --focus-ring: var(--brand-text-dark);
+  --bg-subtle: color-mix(in srgb, var(--bg-surface) 88%, var(--brand-orange));
+  --bg-hover: var(--bg-subtle);
+}
+
+/* Custom organization marks are needed only when an upload or Settings preview is active. */
+img.organization-logo {
+  width: auto;
+  max-width: var(--branding-logo-max);
+  object-fit: contain;
+}

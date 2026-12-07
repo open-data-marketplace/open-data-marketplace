@@ -1,0 +1,59 @@
+<svg
+  id="dark"
+  xmlns="http://www.w3.org/2000/svg"
+  width="960"
+  height="360"
+  viewBox="0 0 960 360"
+  fill="none"
+>
+  <!-- Search connects catalogue records; the drawing stays decorative and leaves copy on the left. -->
+  <style>
+    :root {
+      color: #64748b;
+    }
+    :root:target {
+      color: #b5c4d5;
+    }
+    .geometry {
+      stroke: currentColor;
+      stroke-opacity: 0.38;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .plane {
+      fill: currentColor;
+      fill-opacity: 0.08;
+    }
+  </style>
+  <defs>
+    <linearGradient id="wash">
+      <stop stop-color="currentColor" stop-opacity=".06" />
+      <stop offset=".56" stop-color="currentColor" stop-opacity=".025" />
+      <stop offset="1" stop-color="currentColor" stop-opacity=".005" />
+    </linearGradient>
+  </defs>
+  <path d="M0 0H960V360H0Z" fill="url(#wash)" />
+  <g class="geometry">
+    <path
+      d="M568 112 660 154M554 248 658 205M783 132 840 98M791 220 854 270"
+      stroke-dasharray="4 7"
+    />
+    <g transform="translate(470 66) rotate(12 48 34)">
+      <rect class="plane" width="96" height="68" rx="7" />
+      <path d="M16 20H80M16 34H68M16 48H74" />
+    </g>
+    <g transform="translate(462 222) rotate(-10 48 34)">
+      <rect class="plane" width="96" height="68" rx="7" />
+      <path d="M16 20H80M16 34H68M16 48H74" />
+    </g>
+    <g transform="translate(818 45)">
+      <rect class="plane" width="80" height="60" rx="7" />
+      <path d="M14 18H66M14 30H58M14 42H62" />
+    </g>
+    <circle class="plane" cx="718" cy="174" r="77" />
+    <circle cx="718" cy="174" r="58" />
+    <path d="m774 230 66 66a13 13 0 0 0 18-18l-66-66M691 158h54M691 174h43M691 190h49" />
+    <circle class="plane" cx="864" cy="276" r="13" />
+  </g>
+</svg>

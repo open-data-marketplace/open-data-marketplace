@@ -1,0 +1,24 @@
+[server]
+address = "127.0.0.1"
+port = 8500
+runOnSave = true
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+font = "'Segoe UI', Arial, Helvetica, sans-serif"
+baseRadius = "medium"
+buttonRadius = "medium"
+
+[theme.light]
+primaryColor = "#185c3a"
+backgroundColor = "#f7f8f6"
+secondaryBackgroundColor = "#edf6f0"
+textColor = "#101820"
+
+[theme.dark]
+primaryColor = "#185c3a"
+backgroundColor = "#141816"
+secondaryBackgroundColor = "#1d2320"
+textColor = "#f5f7f5"

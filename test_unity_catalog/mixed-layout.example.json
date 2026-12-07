@@ -1,0 +1,38 @@
+{
+  "groups": [
+    {
+      "catalog_suffixes": [
+        "_normal01",
+        "_normal02",
+        "_normal03",
+        "_normal04",
+        "_normal05",
+        "_normal06"
+      ]
+    },
+    {
+      "catalogs": [
+        "customer_data",
+        "finance_ledger",
+        "banking_data",
+        "risk_analytics",
+        "workforce_data"
+      ],
+      "catalog_suffixes": [
+        "_large"
+      ],
+      "schema_suffixes": [
+        "_copy01",
+        "_copy02",
+        "_copy03",
+        "_copy04",
+        "_copy05",
+        "_copy06",
+        "_copy07",
+        "_copy08",
+        "_copy09",
+        "_copy10"
+      ]
+    }
+  ]
+}

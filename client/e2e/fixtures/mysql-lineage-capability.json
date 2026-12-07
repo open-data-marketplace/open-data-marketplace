@@ -1,0 +1,8 @@
+{
+  "supported": true,
+  "provider": "mysql_view_table_usage",
+  "label": "MySQL declared view dependencies",
+  "granularity": ["table", "view"],
+  "reason": "Reads VIEW_TABLE_USAGE on MySQL 8.0.13+. Only dependencies visible to the source account are available; runtime query/ETL lineage is not inferred.",
+  "fixture_available": false
+}

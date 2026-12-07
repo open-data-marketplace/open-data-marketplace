@@ -1,0 +1,68 @@
+/* Discover resolves its own hero roles when its page is opened, keeping sign-in styles small. */
+.welcome {
+  /* Derive the daylight badge and leaf fold from the installation palette. */
+  --landing-promo-label-surface: var(--brand-soft);
+  --landing-promo-label-text: var(--brand-text);
+  --landing-promo-label-border: transparent;
+  --landing-leaf-fold-start: var(--brand-motif);
+  --landing-leaf-fold-start-opacity: 0.42;
+  --landing-leaf-fold-mid: var(--brand-light);
+  --landing-leaf-fold-mid-opacity: 0.78;
+  --landing-leaf-fold-highlight: var(--neutral-050);
+  --landing-leaf-fold-highlight-opacity: 0.94;
+  --landing-leaf-fold-end: var(--brand-motif);
+  --landing-leaf-fold-end-opacity: 0.18;
+  --landing-hero-heading: var(--landing-hero-ink);
+  --landing-hero-secondary: var(--neutral-700);
+  --landing-hero-background: var(--neutral-000);
+  --landing-hero-control-background: var(--neutral-000);
+  --landing-hero-control-border: var(--neutral-200);
+  --landing-hero-link: var(--brand-text);
+  --landing-hero-link-hover: var(--brand-text-hover);
+  --landing-hero-selected: var(--brand-soft);
+}
+
+/* Night artwork and charcoal controls belong to Discover; daylight and workspace surfaces stay independent. */
+:root[data-theme='dark'] .welcome {
+  /* Blend the selected accent into the night surface for the folded artwork. */
+  --landing-promo-label-surface: color-mix(in srgb, var(--bg-surface) 92%, var(--brand-orange));
+  --landing-promo-label-text: var(--brand-text-dark);
+  --landing-promo-label-border: color-mix(in srgb, var(--brand-text-dark) 55%, var(--bg-surface));
+  --landing-leaf-fold-start: color-mix(in srgb, var(--brand-motif) 38%, var(--bg-surface));
+  --landing-leaf-fold-start-opacity: 0.55;
+  --landing-leaf-fold-mid: var(--landing-leaf-fold-start);
+  --landing-leaf-fold-mid-opacity: 0.9;
+  --landing-leaf-fold-highlight: color-mix(
+    in srgb,
+    var(--brand-motif) 55%,
+    var(--neutral-dark-700)
+  );
+  --landing-leaf-fold-highlight-opacity: 1;
+  --landing-leaf-fold-end: var(--landing-leaf-fold-start);
+  --landing-leaf-fold-end-opacity: 0.55;
+  --landing-hero-heading: var(--neutral-dark-000);
+  --landing-hero-secondary: var(--neutral-dark-300);
+  --landing-hero-background: var(--neutral-dark-950);
+  --landing-hero-control-background: var(--neutral-dark-900);
+  --landing-hero-control-border: var(--neutral-dark-700);
+  --landing-hero-link: var(--brand-text-dark);
+  --landing-hero-link-hover: var(--brand-light);
+  --landing-hero-selected: var(--bg-subtle);
+  --landing-hero-surface: color-mix(in srgb, var(--neutral-dark-900) 94%, transparent);
+  --landing-hero-overlay: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--neutral-dark-950) 55%, transparent),
+    transparent 80%
+  );
+  --landing-hero-overlay-mobile: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--neutral-dark-950) 90%, transparent),
+    color-mix(in srgb, var(--neutral-dark-950) 60%, transparent)
+  );
+  --landing-promo-surface: linear-gradient(
+    115deg,
+    var(--bg-surface),
+    color-mix(in srgb, var(--bg-surface) 90%, var(--neutral-dark-700))
+  );
+  --landing-side-surface: var(--landing-promo-surface);
+}

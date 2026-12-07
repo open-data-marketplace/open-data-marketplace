@@ -1,0 +1,41 @@
+apiVersion: v1.1.0
+kind: DataProduct
+id: 10000000-0000-4000-8000-000000000001
+name: Customer reference v2
+version: 2.0.0
+domain: Customer
+type: subject-oriented
+status: active
+description:
+  purpose: Publish a new major baseline for customer identity consumers.
+  limitations: Table publication retains complete physical schema and does not filter columns.
+team:
+  members:
+    - username: publisher.example
+      role: owner
+customProperties:
+  - property: marketplace
+    vendor: marketplace
+    value:
+      profile: marketplace-publishing-v1
+      domain_id: 1
+      environment: catalog
+      owner_reference_kind: username
+      update_frequency: daily
+      predecessor_id: 101
+outputPorts:
+  - name: customers
+    description: Shares selected Assets with the explicitly targeted predecessor.
+    customProperties:
+      - property: marketplace
+        vendor: marketplace
+        value:
+          profile: marketplace-publishing-v1
+          elements:
+            - logical_name: customers
+              kind: table
+              qualified_name: mysql://example/customer/customers
+              schema:
+                primary_key: null
+                foreign_keys: []
+                indexes: []

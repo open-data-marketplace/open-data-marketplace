@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "preset": "blue",
+  "organization_name": "Your organization",
+  "organization_short_name": "your organization",
+  "application_name": "Marketplace",
+  "browser_title": "Open Data Marketplace",
+  "logo_alt": "Open Data Marketplace",
+  "logo": null,
+  "favicon": null,
+  "hero": null,
+  "headline": "Discover trusted data",
+  "introduction": "Find and reuse governed data products across your organization.",
+  "focal_x": 100,
+  "focal_y": 50,
+  "overlay": 0
+}

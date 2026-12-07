@@ -1,0 +1,6 @@
+streamlit==1.68.0
+openai-agents==0.26.2
+openai==3.35.1
+mcp==1.30.0
+httpx>=0.29,<0.30
+python-dotenv>=1,<2

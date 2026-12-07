@@ -1,0 +1,156 @@
+{
+  "ro": {
+    "last_name": {
+      "definition": "Numele de familie oficial al unei persoane fizice, așa cum este înregistrat în documentele de identitate sau în registrele autorităților publice."
+    },
+    "given_name": {
+      "definition": "Prenumele reprezinta totalitatea numelor unei persoane fizice, cu exceptia numelui de familie, asa cum sunt acestea inregistrate in documentele oficiale emise de autoritati, cum ar fi pasaportul sau cartea de identitate. Numele sunt inregistrate integral, fara a fi prescurtate la initiale."
+    },
+    "date_of_birth": {
+      "definition": "Data nașterii este data când o persoană s-a născut. Aceasta trebuie să corespundă unui document de identificare valid sau datelor înregistrate la autoritățile locale."
+    },
+    "place_of_birth": {
+      "definition": "Țara și, acolo unde este disponibil, detalii suplimentare despre locația în care o persoană s-a născut, așa cum sunt înregistrate pe un document de identitate."
+    },
+    "national_identification_number": {
+      "definition": "Un identificator unic atribuit de o autoritate guvernamentală națională unei persoane, utilizat pentru identificarea oficială a acesteia în cadrul țării respective."
+    },
+    "business_activity_code": {
+      "definition": "Un cod CAEN reprezintă o clasificare standardizată utilizată la nivelul Uniunii Europene pentru a identifica activitățile economice ale unei companii. Clasificările naționale sunt derivate din CAEN și pot include detalii suplimentare specifice fiecărei țări."
+    }
+  },
+  "gr": {
+    "date_of_birth": {
+      "definition": "Η ημερομηνία γέννησης είναι η ημερομηνία κατά την οποία γεννήθηκε ένα φυσικό πρόσωπο. Πρέπει να αντιστοιχεί με τα στοιχεία που αναγράφονται σε έγκυρο έγγραφο ταυτοποίησης ή με τα δεδομένα που είναι καταχωρημένα στις αρμόδιες τοπικές αρχές."
+    },
+    "place_of_birth": {
+      "definition": "Η χώρα και, όπου είναι διαθέσιμες, πρόσθετες πληροφορίες τοποθεσίας στην οποία γεννήθηκε ένα φυσικό πρόσωπο, όπως καταγράφονται σε έγγραφο ταυτοποίησης."
+    },
+    "national_identification_number": {
+      "definition": "Αριθμός Ταυτoποίησης: Μοναδικός αναγνωριστικός αριθμός που αποδίδεται από εθνική κρατική αρχή σε ένα φυσικό πρόσωπο και χρησιμοποιείται για την επίσημη ταυτοποίησή του εντός της συγκεκριμένης χώρας."
+    },
+    "country_code": {
+      "definition": "Η χώρα (μέσω του σχετικού κωδικού) που περιλαμβάνεται σε μια διεύθυνση. Ο κωδικός χώρας συμμορφώνεται με το πρότυπο ISO 3166-1 alpha-2, δηλαδή αποτελεί διγράμματο κωδικό που χρησιμοποιείται για την αναπαράσταση χωρών, εξαρτημένων εδαφών και ειδικών γεωγραφικών περιοχών ενδιαφέροντος."
+    },
+    "post_box": {
+      "definition": "Ο αριθμός ταχυδρομικής θυρίδας είναι ο μοναδικός αριθμός που αντιστοιχεί σε ταχυδρομική θυρίδα (Τ.Θ), δηλαδή σε ειδικό, κλειδόμενο χώρο που βρίσκεται σε εγκατάσταση ταχυδρομικής υπηρεσίας και χρησιμοποιείται για την παραλαβή αλληλογραφίας.\nΣημείωση: Στο συγκεκριμένο πεδίο καταχωρείται μόνο ο αριθμός της ταχυδρομικής θυρίδας."
+    }
+  },
+  "hu": {
+    "date_of_birth": {
+      "definition": "A születési dátum annak az időpontja, amikor a személy megszületett. Ennek meg kell egyeznie egy érvényes személyazonosító okmányban szereplő adattal vagy a helyi hatóságok nyilvántartásában rögzített adatokkal."
+    },
+    "place_of_birth": {
+      "definition": "Az ország, valamint - ha rendelkezésre állnak - a további helymeghatározási adatok, ahol a személy született, azonosító okmányban rögzített módon."
+    },
+    "national_identification_number": {
+      "definition": "Egy nemzeti kormányzati hatóság által egy személyhez rendelt egyedi azonosító, amelyet az adott országon belül a személy hivatalos azonosítására használnak."
+    },
+    "post_box": {
+      "definition": "Postafiókszám\nA postafiók (gyakori rövidítése: P.O. box, más néven postaláda) egy egyedileg címezhető, zárható szekrény/postaláda, amely egy postahivatal területén található.\nMegjegyzés: ebben a mezőben kizárólag a postafiók száma adandó meg."
+    }
+  },
+  "be": {
+    "last_name": {
+      "definition": "De officiële familienaam van een natuurlijk persoon, zoals vastgelegd op identificatiedocumenten of in overheidsregisters."
+    },
+    "given_name": {
+      "definition": "Een voornaam bestaat uit alle voornamen (behalve de achternaam) die zijn geregistreerd in officiële overheidsdocumenten, zoals een paspoort of een overheids-ID. De namen worden niet afgekort tot initialen."
+    },
+    "date_of_birth": {
+      "definition": "De geboortedatum is de datum waarop een persoon is geboren. Deze moet overeenkomen met een geldig identificatiedocument of met gegevens zoals geregistreerd bij lokale autoriteiten."
+    },
+    "place_of_birth": {
+      "definition": "Het land, en waar beschikbaar aanvullende locatiegegevens, waar een persoon is geboren, zoals vastgelegd op een identiteitsdocument."
+    },
+    "national_identification_number": {
+      "definition": "Een unieke identificatiecode die door een nationale overheidsinstantie aan een individu wordt toegekend en wordt gebruikt om de persoon officieel binnen dat land te identificeren."
+    },
+    "registration_number": {
+      "definition": "Een unieke identificatiecode die aan een rechtspersoon wordt toegekend door een officieel nationaal register of een bevoegde autoriteit in het rechtsgebied waar de rechtspersoon is geregistreerd (KBO nummer)"
+    },
+    "business_activity_code": {
+      "definition": "Classificatie van de bedrijfs- en economische activiteit van de klant, gebaseerd op de NACE-code die wordt gebruikt om de primaire economische activiteit van de klant te categoriseren."
+    }
+  },
+  "pl": {
+    "last_name": {
+      "definition": "Oficjalne nazwisko osoby fizycznej, zgodne z danymi widniejącymi w dokumentach tożsamości lub rejestrach prowadzonych przez właściwe organy administracji publicznej."
+    },
+    "given_name": {
+      "definition": "Imię obejmuje wszystkie imiona (z wyłączeniem nazwiska) ujawnione w oficjalnych dokumentach wydawanych przez właściwe organy państwowe, takich jak paszport lub dokument tożsamości. Imiona należy podawać w pełnym brzmieniu, bez skracania ich do inicjałów."
+    },
+    "date_of_birth": {
+      "definition": "Data urodzenia to data, w której dana osoba się urodziła. Musi być zgodna z ważnym dokumentem tożsamości lub danymi zarejestrowanymi przez właściwe organy administracji publicznej."
+    },
+    "place_of_birth": {
+      "definition": "Kraj, w którym dana osoba się urodziła, oraz - jeżeli są dostępne - dodatkowe informacje dotyczące miejsca urodzenia, zgodnie z danymi zawartymi w dokumencie tożsamości."
+    },
+    "national_identification_number": {
+      "definition": "Unikalny identyfikator nadawany osobie fizycznej przez krajowy organ administracji publicznej, wykorzystywany do jej oficjalnej identyfikacji na terytorium danego kraju."
+    },
+    "registration_number": {
+      "definition": "Unikalny identyfikator nadany osobie prawnej przez oficjalny rejestr krajowy lub właściwy organ administracji w jurysdykcji, w której podmiot jest zarejestrowany."
+    },
+    "business_activity_code": {
+      "definition": "Klasyfikacja działalności gospodarczej i ekonomicznej klienta na podstawie kodu NACE używanego do kategoryzacji jego podstawowej działalności gospodarczej."
+    }
+  },
+  "es": {
+    "last_name": {
+      "definition": "El apellido oficial de una persona física, tal como figura en los documentos de identificación o en los registros públicos.\n\nEl apellido oficial de los clientes españoles normalmente constará de dos apellidos. Pudiendo ser uno o los dos apellidos compuestos."
+    },
+    "given_name": {
+      "definition": "El nombre de pila comprende todos los nombres (excepto los apellidos) registrados en documentos oficiales, como el pasaporte o el documento nacional de identidad. Los nombres no se abrevian mediante iniciales."
+    },
+    "date_of_birth": {
+      "definition": "La fecha de nacimiento es la fecha en que nació una persona. Debe coincidir con un documento de identificación válido o con los datos registrados ante las autoridades locales."
+    },
+    "place_of_birth": {
+      "definition": "El país y, cuando estén disponibles, otros datos adicionales del lugar donde nació una persona, tal como figuran en un documento de identidad."
+    },
+    "national_identification_number": {
+      "definition": "Identificador único asignado a una persona por una autoridad pública nacional, utilizado para identificarla oficialmente dentro de ese país.\n\nEl número de Identificacion nacional que figura en el DNI o en el NIE."
+    },
+    "registration_number": {
+      "definition": "Identificador único asignado a una persona jurídica por un registro nacional oficial o por la autoridad competente de la jurisdicción en la que está registrada.\n\nNúmero de identificación nacional según figura en el documento identificativo de la entidad jurídica (CIF)."
+    },
+    "business_activity_code": {
+      "definition": "Clasificación de la actividad empresarial y económica del cliente, basada en el código NACE utilizado para categorizar su actividad económica principal.\n\nEn España, el código CNAE identifica la actividad económica principal conforme a la clasificación nacional, alineada con la clasificación europea NACE."
+    }
+  },
+  "cz": {
+    "date_of_birth": {
+      "definition": "Datum narození osoby uvedené v oficiálních identifikačních dokumentech. Společně se jménem pomáhá jednoznačně identifikovat konkrétní osobu."
+    },
+    "place_of_birth": {
+      "definition": "Místo narození osoby, zpravidla město nebo obec uvedené v rodném listě či jiném úředním dokumentu. V některých případech může zahrnovat i stát narození."
+    },
+    "national_identification_number": {
+      "definition": "Národní identifikační číslo osoby, například rodné číslo nebo obdobný identifikátor používaný v dané zemi. Umožňuje jednoznačnou identifikaci osoby."
+    },
+    "registration_number": {
+      "definition": "Registrační číslo subjektu přidělené příslušným registrem nebo orgánem. Například IČO v České republice."
+    },
+    "business_activity_code": {
+      "definition": "Obor podnikání nebo ekonomická činnost zákazníka. Může být definována například podle NACE klasifikace."
+    }
+  },
+  "sk": {
+    "date_of_birth": {
+      "definition": "Dátum narodenia je dátum, kedy sa osoba narodila. Tento dátum musí zodpovedať platnému identifikačnému dokladu alebo údajom evidovaným miestnymi úradmi."
+    },
+    "place_of_birth": {
+      "definition": "Krajina a, ak sú k dispozícii, aj doplňujúce údaje o mieste, kde sa osoba narodila, tak ako sú zaznamenané v identifikačnom doklade."
+    },
+    "national_identification_number": {
+      "definition": "Jedinečný identifikátor pridelený osobám národným orgánom verejnej správy, ktorý sa používa na oficiálnu identifikáciu osoby v rámci danej krajiny."
+    },
+    "country_code": {
+      "definition": "Kód krajiny zahrnutý v adrese.\nKód krajiny je v súlade s normou ISO 3166-1 alpha-2.\nKódy ISO 3166-1 alpha-2 sú dvojpísmenové kódy krajín definované v norme ISO 3166-1, ktorá je súčasťou štandardu ISO 3166 vydaného Medzinárodnou organizáciou pre normalizáciu (ISO), a slúžia na označenie krajín, závislých území a špeciálnych oblastí so zemepisným významom."
+    },
+    "post_box": {
+      "definition": "Číslo poštovej priehradky\nPoštová priehradka (bežne skracovaná ako P.O. box, alebo nazývaná aj poštová schránka) je jedinečne adresovateľná uzamykateľná schránka umiestnená v priestoroch pošty.\nPoznámka: v tomto poli sa očakáva iba číslo poštovej priehradky."
+    }
+  }
+}

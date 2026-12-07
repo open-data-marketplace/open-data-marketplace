@@ -1,0 +1,416 @@
+/* Operation history shares the Marketplace shell and semantic theme roles. */
+.scan-operation-history {
+  --scan-history-modal-width: 52rem;
+  --scan-history-table-width: 64rem;
+  --scan-history-card-min-width: 12rem;
+  --scan-history-fact-min-width: 10rem;
+  display: grid;
+  gap: var(--space-5);
+  color: var(--fg-primary);
+}
+.oph-heading,
+.oph-actions,
+.oph-pagination,
+.oph-diagnostic header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.source-detail-page .oph-heading h2 {
+  font-size: var(--font-size-section-heading);
+  margin: 0;
+}
+.oph-heading p,
+.oph-card span,
+.oph-facts dt,
+.oph-detail small {
+  color: var(--fg-secondary);
+}
+.oph-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--scan-history-card-min-width), 1fr));
+  gap: var(--space-4);
+}
+.oph-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-card);
+}
+.oph-card > strong {
+  font-size: var(--font-size-section-heading);
+  color: var(--fg-heading);
+}
+.oph-filters {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.oph-filters label {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+}
+.oph-filters label:first-child {
+  flex: 1;
+}
+.oph-filters input,
+.oph-filters select {
+  /* Search and native selects share one control box regardless of browser defaults. */
+  box-sizing: border-box;
+  height: var(--form-control-height);
+  min-height: var(--form-control-height);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  font: inherit;
+  line-height: var(--line-height-body);
+}
+/* Keep the disclosure text centered beside the filter controls. */
+.oph-filters summary {
+  min-height: var(--form-control-height);
+  line-height: var(--form-control-height);
+  font-size: var(--font-size-small);
+}
+.oph-table {
+  min-width: 0;
+  overflow-x: auto;
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.oph-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-small);
+}
+.oph-table th {
+  background: var(--bg-subtle);
+  color: var(--fg-secondary);
+  font-weight: 600;
+  text-align: left;
+}
+.oph-table th,
+.oph-table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-width) solid var(--border-subtle);
+  vertical-align: middle;
+}
+.oph-table small {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--fg-secondary);
+}
+.oph-notice {
+  padding: var(--space-4) var(--space-5);
+  background: var(--status-warning-bg);
+  border: var(--border-width) solid var(--status-warning);
+  border-radius: var(--radius-md);
+}
+.oph-danger {
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger);
+}
+.oph-detail {
+  display: grid;
+  gap: var(--space-4);
+}
+.oph-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--scan-history-fact-min-width), 1fr));
+  gap: var(--space-5);
+  margin: 0;
+}
+.oph-facts dd {
+  margin: var(--space-2) 0 0;
+  font-weight: 600;
+}
+.oph-diagnostic {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  margin-top: var(--space-3);
+}
+.oph-disclosure {
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+}
+.oph-disclosure summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.oph-disclosure pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.oph-modal {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: min(calc(100vw - var(--space-6)), var(--scan-history-modal-width));
+  max-width: calc(100vw - var(--space-6));
+  height: min(48rem, calc(100dvh - var(--space-9)));
+  max-height: calc(100dvh - var(--space-6));
+  margin: auto;
+  padding: 0;
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-card);
+  box-shadow: var(--navigation-panel-shadow);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  overflow: hidden;
+}
+.oph-modal:has(.scope-report) {
+  width: min(calc(100vw - var(--space-6)), var(--usage-review-dialog-width));
+  height: calc(100dvh - var(--space-6));
+}
+@media (width <= 48rem) {
+  .oph-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+  .oph-filters label {
+    flex: 1;
+  }
+}
+/* Compact summaries keep operations visible beside their configuration context. */
+.oph-summary .oph-card {
+  padding: var(--space-4);
+  gap: var(--space-4);
+  align-items: center;
+  flex-direction: row;
+}
+.oph-filters > label:first-child {
+  flex: 1 1 16rem;
+}
+.oph-table .button {
+  padding: var(--space-2);
+  min-height: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.oph-table td:first-child {
+  white-space: nowrap;
+}
+.scan-operation-history > .oph-heading {
+  margin-bottom: calc(-1 * var(--space-3));
+}
+@media (width <= 48rem) {
+  .oph-filters > label:first-child {
+    flex-basis: 100%;
+  }
+  .oph-table table {
+    min-width: var(--scan-history-table-width);
+  }
+}
+
+/* Facts and result tiles remain compact enough to expose grouped guidance in the drawer. */
+.oph-detail .oph-facts {
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  gap: var(--space-4);
+}
+.oph-detail .oph-card {
+  padding: var(--space-3) var(--space-4);
+  gap: var(--space-2);
+}
+.source-detail-page .oph-detail p {
+  margin: var(--space-2) 0;
+}
+.oph-detail section > h3 {
+  margin: 0 0 var(--space-3);
+}
+.oph-diagnostic p {
+  margin: var(--space-1) 0;
+}
+.oph-detail .oph-eyebrow {
+  margin: 0;
+}
+.oph-legacy {
+  justify-self: start;
+}
+
+/* Listing failures place the cause beside recovery steps; scans retain the wide diagnostic drawer. */
+.oph-detail-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.oph-detail-intro {
+  display: grid;
+}
+.oph-listing .oph-detail-intro,
+.oph-listing-outcome {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: var(--space-4);
+}
+.oph-detail-intro .oph-notice {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  background: color-mix(in srgb, var(--status-warning-bg) 55%, var(--bg-surface));
+  border-color: color-mix(in srgb, var(--status-warning) 25%, var(--border-default));
+}
+.oph-guidance h3,
+.oph-guidance ol {
+  margin: 0;
+}
+.oph-guidance ol {
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-3);
+}
+.oph-result-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.oph-result-strip > strong {
+  color: var(--fg-heading);
+}
+.oph-result-strip > div {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  border-left: var(--border-width) solid var(--border-subtle);
+  padding-left: var(--space-4);
+}
+.oph-result-strip > div strong {
+  font-size: var(--font-size-section-heading);
+}
+.oph-result-strip span,
+.oph-diagnostic-summary {
+  color: var(--fg-secondary);
+  font-size: var(--font-size-small);
+}
+.oph-diagnostic header {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+}
+.oph-diagnostic header strong,
+.oph-diagnostic header small {
+  display: block;
+}
+.oph-diagnostic header small {
+  margin: var(--space-1) 0;
+}
+.oph-diagnostic p > strong {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  margin-right: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  font-size: var(--font-size-small);
+}
+
+.oph-disclosure summary span {
+  margin-left: var(--space-5);
+  color: var(--fg-secondary);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.oph-listing-outcome > section:first-child {
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  min-width: 0;
+}
+@media (width <= 48rem) {
+  .oph-listing .oph-detail-intro,
+  .oph-listing-outcome {
+    grid-template-columns: 1fr;
+  }
+  .oph-result-strip {
+    flex-wrap: wrap;
+  }
+  .oph-result-strip > strong {
+    flex-basis: 100%;
+  }
+  .oph-result-strip > div {
+    min-width: var(--space-10);
+  }
+  .oph-diagnostic header {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Source-colored summary icons echo the approved source-system mockups without carrying status meaning. */
+.oph-summary .oph-card > div {
+  display: grid;
+  gap: var(--space-2);
+}
+.oph-summary .oph-card strong {
+  font-size: var(--font-size-card-title);
+  color: var(--fg-heading);
+}
+.oph-summary .oph-card span {
+  color: var(--fg-secondary);
+}
+.oph-summary-icon {
+  box-sizing: content-box;
+  width: var(--entity-icon-lg);
+  height: var(--entity-icon-lg);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--entity-data-domain-color);
+  background: var(--entity-data-domain-background);
+  flex-shrink: 0;
+}
+.oph-warning-icon {
+  color: var(--status-warning);
+  background: var(--status-warning-bg);
+}
+@media (width <= 48rem) {
+  .oph-summary .oph-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.oph-error-icon {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+
+/* Status washes remain secondary to the plain-language cause and recovery guidance. */
+
+.oph-detail-intro .oph-danger {
+  background: color-mix(in srgb, var(--status-danger-bg) 35%, var(--bg-surface));
+  border-color: color-mix(in srgb, var(--status-danger) 25%, var(--border-default));
+}
+.source-detail-page .oph-heading > div > h2 {
+  font-size: var(--font-size-page-heading);
+}
+.source-detail-page .oph-detail-title h2 {
+  font-size: var(--font-size-section-heading);
+}
+
+/* Intrinsic table and selector widths stay inside the source workspace on phones. */
+.scan-operation-history > * {
+  min-width: 0;
+}
+.oph-heading > div {
+  min-width: 0;
+  max-width: 100%;
+}

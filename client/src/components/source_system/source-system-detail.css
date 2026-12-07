@@ -1,0 +1,439 @@
+.source-detail-page {
+  min-width: 0;
+  padding-bottom: var(--space-7);
+  color: var(--fg-primary);
+  font-size: var(--font-size-small);
+}
+.source-detail-page .source-card {
+  min-width: 0;
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.source-detail-page h2,
+.source-detail-page h3 {
+  margin: 0;
+  color: var(--fg-heading);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-body);
+}
+.source-detail-page p {
+  margin: var(--space-2) 0 var(--space-4);
+}
+.source-detail-page .source-nested-tabs {
+  /* Nested inventory sections retain their compact spacing within the selected container. */
+  gap: var(--space-2);
+}
+.source-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.source-detail-page .source-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  color: var(--fg-secondary);
+  margin-block: var(--space-2);
+}
+.source-meta span {
+  border-left: var(--border-width) solid var(--border-default);
+  padding-left: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.source-meta span:first-child {
+  border: 0;
+  padding-left: 0;
+}
+.source-detail-page .source-description {
+  color: var(--fg-secondary);
+  margin: 0;
+}
+.source-header-actions {
+  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+.source-header-buttons,
+.source-last-scan {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+.source-last-scan {
+  margin-top: var(--space-4);
+  color: var(--hero-heading);
+  font-size: var(--font-size-caption);
+}
+.source-detail-page .secondary-button,
+.source-detail-page .save-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--space-7);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-caption);
+}
+.source-detail-page button:focus-visible,
+.source-detail-page input:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.source-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.source-card-heading > div {
+  min-width: 0;
+}
+.source-card-heading p {
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+  margin-bottom: 0;
+}
+.source-properties {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-4) 0;
+  line-height: var(--line-height-body);
+}
+/* Explain how shared source ownership is resolved without implying one source-wide Domain. */
+.source-domain-guidance {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.source-properties dt {
+  color: var(--fg-secondary);
+}
+.source-properties dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.source-operational-info {
+  margin-block: var(--space-5);
+}
+.source-with-icon {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.source-with-icon svg {
+  flex-shrink: 0;
+}
+.source-scan-summary {
+  padding-top: var(--space-5);
+  margin-top: var(--space-5);
+  border-top: var(--border-width) solid var(--border-default);
+}
+.source-scan-summary > p {
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.source-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.source-summary-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+.source-summary-card strong {
+  display: block;
+  font-size: var(--font-size-card-title);
+}
+/* Availability is a compact status, while numeric totals retain their stronger hierarchy. */
+.source-summary-card strong.source-summary-availability {
+  font-size: var(--font-size-caption);
+}
+.source-summary-card span {
+  display: block;
+  font-size: var(--font-size-caption);
+  color: var(--fg-secondary);
+}
+.source-browser-column {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.source-browser-toolbar {
+  display: flex;
+  align-items: start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.source-search {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--space-6);
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--fg-secondary);
+  background: var(--bg-surface);
+}
+.source-search svg {
+  flex-shrink: 0;
+}
+.source-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg-primary);
+  padding-block: var(--space-2);
+  font-size: var(--font-size-caption);
+}
+.source-browser-toolbar .app-select {
+  flex: 0 1 13rem;
+  min-width: 0;
+}
+.source-detail-page .marketplace-table-scroll {
+  position: relative;
+  border-radius: var(--radius-sm);
+}
+.source-detail-page .marketplace-table {
+  table-layout: auto;
+  font-size: var(--font-size-caption);
+}
+.source-detail-page .marketplace-table th,
+.source-detail-page .marketplace-table td {
+  padding: var(--space-1) var(--space-3);
+}
+.source-detail-page .marketplace-table th {
+  height: var(--space-6);
+  background: var(--bg-subtle);
+  white-space: nowrap;
+}
+.source-detail-page .marketplace-table td {
+  height: var(--space-6);
+  overflow-wrap: normal;
+}
+.source-detail-page .marketplace-table th:last-child:has(.sr-only) {
+  width: var(--space-6);
+}
+.source-detail-page .source-selected-row {
+  background: var(--bg-subtle);
+}
+.source-entity-link,
+.source-entity-heading {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.source-entity-link {
+  min-height: var(--space-5);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--link-color);
+  font-size: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+}
+.source-entity-link svg {
+  flex-shrink: 0;
+}
+.source-icon-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: var(--space-6);
+  min-height: var(--space-6);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--fg-secondary);
+}
+.source-detail-page td .source-icon-button {
+  min-width: var(--space-5);
+  min-height: var(--space-5);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.source-text-button {
+  border: 0;
+  padding: var(--space-1);
+  color: var(--link-color);
+  background: transparent;
+  font-size: inherit;
+}
+.source-detail-page .source-selected-database {
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.source-detail-page .source-asset-details {
+  margin-top: var(--space-4);
+}
+.source-detail-page .source-asset-details .source-card-heading {
+  margin-bottom: 0;
+}
+.source-detail-page .source-muted {
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.source-detail-page .source-error {
+  padding: var(--space-3);
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+  border-radius: var(--radius-sm);
+}
+.source-detail-page .source-error .source-text-button {
+  color: inherit;
+  text-decoration: underline;
+}
+.source-detail-page .source-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  color: var(--fg-primary);
+  background: var(--status-info-bg);
+  border-radius: var(--radius-sm);
+}
+.source-info-card .source-card-heading .secondary-button {
+  min-height: var(--space-6);
+  padding: var(--space-1) var(--space-2);
+}
+.source-empty {
+  padding: var(--space-5);
+  color: var(--fg-secondary);
+  text-align: center;
+}
+.source-skeleton {
+  min-height: var(--space-10);
+  color: var(--fg-secondary);
+  background: var(--bg-subtle);
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+}
+.source-settings {
+  max-width: 50rem;
+}
+.source-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4);
+}
+.source-settings-page > :is(.source-lineage-settings, .source-card) {
+  margin-top: var(--space-5);
+}
+.source-settings-page > .source-card-heading h2 {
+  font-size: var(--font-size-section-heading);
+}
+.source-lineage-settings {
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.source-settings-text-button {
+  display: inline-flex;
+  min-height: var(--space-8);
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.source-settings-text-button:hover {
+  text-decoration: underline;
+}
+.source-settings-text-button:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.source-settings-section {
+  min-width: 0;
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--border-default);
+}
+@media (max-width: 1100px) {
+  .source-header-buttons,
+  .source-last-scan {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 700px) {
+  .source-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .source-detail-page .source-card {
+    padding: var(--space-4);
+  }
+  .source-header-buttons,
+  .source-last-scan,
+  .source-card-heading {
+    flex-wrap: wrap;
+  }
+  .source-browser-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .source-browser-toolbar .app-select {
+    flex-basis: auto;
+  }
+}
+
+/* Scan history keeps its execution summary in the worklist, with a compact source identity above it. */
+.source-detail-page--history .source-header-buttons button {
+  min-height: var(--space-7);
+}
+
+@media (max-width: 1100px) {
+  .source-detail-page--history .source-header-buttons {
+    justify-content: flex-start;
+  }
+}
+
+/* Description-only editing keeps owner controls compact and usable on narrow screens. */
+.source-description-editor {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.source-description-editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.source-detail-page--overview .source-meta {
+  margin-block: var(--space-1);
+}
+
+@media (max-width: 1100px) {
+  /* Give source identity the full tablet width before laying out operational actions. */
+  .source-detail-page--overview .source-header-buttons {
+    justify-content: flex-start;
+  }
+}

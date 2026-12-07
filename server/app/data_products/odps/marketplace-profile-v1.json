@@ -1,0 +1,428 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:marketplace:publishing-profile:v1",
+  "title": "Marketplace publishing profile v1",
+  "$defs": {
+    "ReleaseProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repository"
+        },
+        "commit": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Commit"
+        },
+        "pipeline": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipeline"
+        },
+        "run": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run"
+        }
+      },
+      "title": "ReleaseProvenance",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "OutputElement": {
+      "additionalProperties": false,
+      "properties": {
+        "logical_name": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Logical Name",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "database",
+            "schema",
+            "table",
+            "view",
+            "column",
+            "collection",
+            "field"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "qualified_name": {
+          "maxLength": 700,
+          "minLength": 1,
+          "title": "Qualified Name",
+          "type": "string"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit catalog Asset description intent: omit to preserve, text to set, null/blank to clear. Requires independent Asset metadata authority.",
+          "title": "Description"
+        },
+        "schema": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "description": "Optional physical schema assertions, verified against catalog evidence; never used to update Assets.",
+          "title": "Schema",
+          "type": "object"
+        }
+      },
+      "required": [
+        "logical_name",
+        "kind",
+        "qualified_name"
+      ],
+      "title": "OutputElement",
+      "type": "object"
+    },
+    "root": {
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "const": "marketplace-publishing-v1",
+          "title": "Profile",
+          "type": "string"
+        },
+        "domain_id": {
+          "exclusiveMinimum": 0,
+          "title": "Domain Id",
+          "type": "integer"
+        },
+        "environment": {
+          "const": "catalog",
+          "title": "Environment",
+          "type": "string"
+        },
+        "owner_reference_kind": {
+          "enum": [
+            "username",
+            "email"
+          ],
+          "title": "Owner Reference Kind",
+          "type": "string"
+        },
+        "update_frequency": {
+          "enum": [
+            "real-time",
+            "hourly",
+            "daily",
+            "weekly",
+            "monthly",
+            "one-off extract"
+          ],
+          "title": "Update Frequency",
+          "type": "string"
+        },
+        "predecessor_id": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional document assertion; must match the trusted new-major operation's explicit predecessor.",
+          "title": "Predecessor Id"
+        },
+        "deployment_provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReleaseProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "profile",
+        "domain_id",
+        "environment",
+        "owner_reference_kind",
+        "update_frequency"
+      ],
+      "title": "RootProfile",
+      "type": "object"
+    },
+    "port": {
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "const": "marketplace-publishing-v1",
+          "title": "Profile",
+          "type": "string"
+        },
+        "elements": {
+          "items": {
+            "$ref": "#/$defs/OutputElement"
+          },
+          "maxItems": 500,
+          "minItems": 1,
+          "title": "Elements",
+          "type": "array"
+        }
+      },
+      "required": [
+        "profile",
+        "elements"
+      ],
+      "title": "PortProfile",
+      "type": "object"
+    },
+    "programmatic_root": {
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "const": "marketplace-publishing-v1",
+          "title": "Profile",
+          "type": "string"
+        },
+        "domain_id": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Domain Id"
+        },
+        "environment": {
+          "const": "catalog",
+          "title": "Environment",
+          "type": "string"
+        },
+        "owner_reference_kind": {
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner Reference Kind"
+        },
+        "owner_email_reference_kind": {
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner Email Reference Kind"
+        },
+        "update_frequency": {
+          "enum": [
+            "real-time",
+            "hourly",
+            "daily",
+            "weekly",
+            "monthly",
+            "one-off extract"
+          ],
+          "title": "Update Frequency",
+          "type": "string"
+        },
+        "predecessor_id": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Predecessor Id"
+        },
+        "deployment_provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReleaseProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "profile",
+        "environment",
+        "update_frequency"
+      ],
+      "title": "ProgrammaticRootProfile",
+      "type": "object"
+    },
+    "ProgrammaticOutputElement": {
+      "additionalProperties": false,
+      "properties": {
+        "logical_name": {
+          "default": "",
+          "title": "Logical Name",
+          "type": "string"
+        },
+        "kind": {
+          "const": "table",
+          "title": "Kind",
+          "type": "string"
+        },
+        "qualified_name": {
+          "maxLength": 700,
+          "minLength": 1,
+          "title": "Qualified Name",
+          "type": "string"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit catalog Asset description intent: omit to preserve, text to set, null/blank to clear. Requires independent Asset metadata authority.",
+          "title": "Description"
+        },
+        "schema": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "description": "Optional physical schema assertions, verified against catalog evidence; never used to update Assets.",
+          "title": "Schema",
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "qualified_name"
+      ],
+      "title": "ProgrammaticOutputElement",
+      "type": "object"
+    },
+    "programmatic_port": {
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "const": "marketplace-publishing-v1",
+          "title": "Profile",
+          "type": "string"
+        },
+        "elements": {
+          "items": {
+            "$ref": "#/$defs/ProgrammaticOutputElement"
+          },
+          "maxItems": 500,
+          "minItems": 1,
+          "title": "Elements",
+          "type": "array"
+        }
+      },
+      "required": [
+        "profile",
+        "elements"
+      ],
+      "title": "ProgrammaticPortProfile",
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,75 @@
+<svg
+  id="dark"
+  xmlns="http://www.w3.org/2000/svg"
+  width="960"
+  height="360"
+  viewBox="0 0 960 360"
+  fill="none"
+>
+  <!-- Critical data elements: One protected core within a network of data elements. -->
+  <style>
+    :root {
+      color: #dc2626;
+    }
+    :root:target {
+      color: #ffaaa5;
+    }
+    .geometry {
+      stroke: currentColor;
+      stroke-opacity: 0.38;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .plane {
+      fill: currentColor;
+      fill-opacity: 0.12;
+    }
+    .side {
+      fill: currentColor;
+      fill-opacity: 0.18;
+    }
+    .top {
+      fill: currentColor;
+      fill-opacity: 0.05;
+    }
+    .node {
+      fill: currentColor;
+      fill-opacity: 0.48;
+      stroke: none;
+    }
+  </style>
+  <defs>
+    <linearGradient id="wash">
+      <stop stop-color="currentColor" stop-opacity=".06" />
+      <stop offset=".56" stop-color="currentColor" stop-opacity=".025" />
+      <stop offset="1" stop-color="currentColor" stop-opacity=".005" />
+    </linearGradient>
+  </defs>
+  <path d="M0 0H960V360H0Z" fill="url(#wash)" />
+  <g class="geometry">
+    <g transform="translate(672 113) scale(1.1)">
+      <path class="plane" d="M0 35 60 0 120 35v70l-60 35-60-35Z" />
+      <path class="top" d="M0 35 60 0 120 35 60 70Z" />
+      <path class="side" d="M60 70 120 35v70l-60 35Z" />
+      <path d="M0 35 60 70v70" fill="none" />
+    </g>
+    <ellipse cx="738" cy="190" rx="102" ry="119" />
+    <ellipse cx="738" cy="190" rx="115" ry="132" stroke-opacity=".35" />
+    <g transform="translate(548 230) scale(0.4)">
+      <path class="" d="M0 35 60 0 120 35v70l-60 35-60-35Z" />
+      <path class="" d="M0 35 60 0 120 35 60 70Z" />
+      <path class="" d="M60 70 120 35v70l-60 35Z" />
+      <path d="M0 35 60 70v70" fill="none" />
+    </g>
+    <g transform="translate(854 97) scale(0.4)">
+      <path class="" d="M0 35 60 0 120 35v70l-60 35-60-35Z" />
+      <path class="" d="M0 35 60 0 120 35 60 70Z" />
+      <path class="" d="M60 70 120 35v70l-60 35Z" />
+      <path d="M0 35 60 70v70" fill="none" />
+    </g>
+    <path d="M636 190h-50v56M840 190h36v-37" fill="none" />
+    <circle class="node" cx="636" cy="190" r="4" />
+    <circle class="node" cx="840" cy="190" r="4" />
+  </g>
+</svg>

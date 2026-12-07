@@ -1,0 +1,193 @@
+/* Brand interactions and semantic outcomes have separate palettes in both themes. */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --brand-navigation-text: var(--brand-text);
+  --bg-canvas: var(--neutral-050);
+  --bg-surface: var(--neutral-000);
+  /* Dim the page with a darker shade of the selected brand while keeping it visible. */
+  --modal-backdrop: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--brand-orange) 82%, black) 42%,
+    transparent
+  );
+  --bg-subtle: var(--brand-soft);
+  --status-neutral-bg: #edf6f0;
+  --bg-hover: var(--brand-hover-soft);
+  --fg-heading: var(--landing-hero-ink);
+  --fg-primary: var(--neutral-800);
+  --fg-secondary: var(--neutral-700);
+  /* Coverage and supporting explanations remain readable on light surfaces. */
+  --fg-muted: var(--workspace-slate);
+  /* Icon-derived washes remain secondary to orange actions and neutral content surfaces. */
+  --entity-accent-overview-strength: 8%;
+  --entity-accent-detail-strength: 6%;
+  --entity-accent-fade-strength: 2%;
+  --border-default: var(--neutral-200);
+  --border-subtle: var(--neutral-100);
+  --border-hover: color-mix(in srgb, var(--brand-orange) 35%, var(--bg-surface));
+  --action-bg: var(--brand-action);
+  --action-bg-hover: var(--brand-action-hover);
+  --action-bg-active: var(--brand-action-active);
+  --action-text: #ffffff;
+  --standard-action-background: var(--neutral-000);
+  --standard-action-text: var(--workspace-navy);
+  --standard-action-border: var(--workspace-slate);
+  --standard-action-hover-background: var(--workspace-surface);
+  /* Filled destructive actions need a dark surface even when status text becomes light. */
+  --action-danger-bg: #b42318;
+  --action-danger-bg-hover: #8e1b13;
+  --link-color: var(--brand-text);
+  --link-hover: var(--brand-text-hover);
+  --focus-ring: var(--brand-text);
+  --focus-ring-soft: color-mix(in srgb, var(--brand-orange) 16%, transparent);
+  --status-success: #1f7a4d;
+  --status-success-bg: #e1f3e8;
+  /* Compact amber labels need normal-text contrast, independently of their tint. */
+  --status-warning: #8f5200;
+  --status-warning-bg: #fff0d5;
+  --status-danger: #b42318;
+  --status-danger-bg: #fbd5d2;
+  --status-info: #175cd3;
+  --status-info-bg: #e8efff;
+  /* Revision comparisons: pale highlights with dark text for deleted and added wording. */
+  --revision-deleted-color: #912018;
+  --revision-deleted-background: #fdeceb;
+  --revision-added-color: #15603b;
+  --revision-added-background: #e6f5ec;
+  --activity-favorites: #5b3290;
+  --activity-favorites-bg: #f2edfa;
+  --activity-discovery-bg: #f4f8fc;
+  --activity-discovery-glow: rgba(105, 160, 219, 0.16);
+  --hero-heading: #101820;
+  --hero-text: #596169;
+  --hero-brand: var(--fg-heading);
+  --hero-interaction: var(--link-color);
+  --hero-bg: #fafaf7;
+  --hero-border: #dce1de;
+  --hero-divider: #e8ece9;
+  --hero-selected: var(--bg-subtle);
+  --hero-focus: var(--brand-light);
+  --hero-brand-divider: color-mix(in srgb, var(--hero-brand) 10%, transparent);
+  --hero-brand-line-height: 1.2;
+  --hero-overlay:
+    linear-gradient(
+      90deg,
+      rgba(247, 248, 246, 0.99) 0%,
+      rgba(247, 248, 246, 0.97) 28%,
+      rgba(247, 248, 246, 0.94) 35%,
+      rgba(247, 248, 246, 0.72) 44%,
+      rgba(247, 248, 246, 0.4) 53%,
+      rgba(247, 248, 246, 0.1) 64%,
+      rgba(247, 248, 246, 0) 78%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(247, 248, 246, 0.5) 0%,
+      rgba(247, 248, 246, 0.44) 45%,
+      rgba(247, 248, 246, 0.04) 78%,
+      rgba(247, 248, 246, 0.02) 100%
+    );
+  --hero-overlay-tablet: linear-gradient(
+    90deg,
+    rgba(247, 248, 246, 0.98) 0%,
+    rgba(247, 248, 246, 0.94) 45%,
+    rgba(247, 248, 246, 0.82) 70%,
+    rgba(247, 248, 246, 0.35) 100%
+  );
+  --hero-overlay-mobile: linear-gradient(
+    90deg,
+    rgba(247, 248, 246, 0.98) 0%,
+    rgba(247, 248, 246, 0.94) 55%,
+    rgba(247, 248, 246, 0.84) 100%
+  );
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --brand-navigation-text: var(--brand-text-dark);
+  --bg-canvas: var(--neutral-dark-950);
+  --bg-surface: var(--neutral-dark-900);
+  --bg-subtle: color-mix(in srgb, var(--bg-surface) 88%, var(--brand-orange));
+  --status-neutral-bg: #26382e;
+  --bg-hover: var(--bg-subtle);
+  --fg-heading: var(--neutral-dark-000);
+  --fg-primary: var(--neutral-dark-100);
+  --fg-secondary: var(--neutral-dark-300);
+  --fg-muted: var(--neutral-dark-500);
+  /* Lighter dark-theme icon foregrounds need a lower decorative opacity. */
+  --entity-accent-overview-strength: 6%;
+  --entity-accent-detail-strength: 6%;
+  --entity-accent-fade-strength: 1.5%;
+  --border-default: var(--neutral-dark-700);
+  --border-subtle: var(--neutral-dark-800);
+  --border-hover: color-mix(in srgb, var(--brand-text-dark) 45%, var(--bg-surface));
+  --action-bg: var(--brand-action);
+  --action-bg-hover: var(--brand-action-hover);
+  --action-bg-active: var(--brand-action-active);
+  --action-text: #ffffff;
+  --standard-action-background: var(--bg-surface);
+  --standard-action-text: var(--neutral-dark-000);
+  --standard-action-border: var(--workspace-dark-slate);
+  --standard-action-hover-background: var(--workspace-dark-hover);
+  --link-color: var(--brand-text-dark);
+  --link-hover: var(--brand-light);
+  --focus-ring: var(--brand-text-dark);
+  --focus-ring-soft: color-mix(in srgb, var(--brand-orange) 20%, transparent);
+  --status-success: #98d2b1;
+  --status-success-bg: #21392c;
+  --status-warning: #f2c16d;
+  --status-warning-bg: #3d331f;
+  --status-danger: #ff8a80;
+  --status-danger-bg: #5a2925;
+  --status-info: #a9c7ff;
+  --status-info-bg: #243655;
+  --revision-deleted-color: var(--status-danger);
+  --revision-deleted-background: var(--status-danger-bg);
+  --revision-added-color: var(--status-success);
+  --revision-added-background: var(--status-success-bg);
+  --activity-favorites: #d0b4ff;
+  --activity-favorites-bg: #342945;
+  --activity-discovery-bg: #202b35;
+  --activity-discovery-glow: rgba(105, 160, 219, 0.14);
+  --hero-heading: #f5f7f5;
+  --hero-text: #d0d8d2;
+  --hero-brand: var(--fg-heading);
+  --hero-interaction: var(--link-color);
+  --hero-bg: #141816;
+  --hero-border: #3a443e;
+  --hero-divider: #303c34;
+  --hero-selected: var(--bg-subtle);
+  --hero-focus: var(--bg-subtle);
+  --hero-brand-divider: rgba(225, 240, 229, 0.22);
+  --hero-overlay:
+    linear-gradient(
+      90deg,
+      rgba(20, 24, 22, 0.99) 0%,
+      rgba(20, 24, 22, 0.97) 28%,
+      rgba(20, 24, 22, 0.94) 35%,
+      rgba(20, 24, 22, 0.78) 48%,
+      rgba(20, 24, 22, 0.48) 62%,
+      rgba(20, 24, 22, 0.12) 78%,
+      rgba(20, 24, 22, 0) 90%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(20, 24, 22, 0.62) 0%,
+      rgba(20, 24, 22, 0.48) 45%,
+      rgba(20, 24, 22, 0.08) 100%
+    );
+  --hero-overlay-tablet: linear-gradient(
+    90deg,
+    rgba(20, 24, 22, 0.99) 0%,
+    rgba(20, 24, 22, 0.94) 45%,
+    rgba(20, 24, 22, 0.82) 70%,
+    rgba(20, 24, 22, 0.4) 100%
+  );
+  --hero-overlay-mobile: linear-gradient(
+    90deg,
+    rgba(20, 24, 22, 0.99) 0%,
+    rgba(20, 24, 22, 0.94) 55%,
+    rgba(20, 24, 22, 0.84) 100%
+  );
+}

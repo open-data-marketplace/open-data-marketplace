@@ -1,0 +1,217 @@
+name: Linux Docker acceptance
+
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - deploy/docker/**
+      - server/**
+      - client/**
+      - .github/workflows/linux-docker.yml
+  workflow_dispatch:
+    inputs:
+      release_revision:
+        description: Reviewed release commit SHA (defaults to the workflow commit)
+        type: string
+        required: false
+      baseline_revision:
+        description: Known same-schema revision for upgrade and rollback testing
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_REVISION: ${{ inputs.release_revision || github.sha }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.RELEASE_REVISION }}
+          persist-credentials: false
+      - name: Native amd64 locked build and smoke
+        shell: bash
+        run: |
+          test "$(uname -m)" = x86_64
+          test "$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}')" = linux/amd64
+          test "$(git rev-parse HEAD)" = "$RELEASE_REVISION"
+          mkdir -p test-results/docker/artifact
+          docker buildx build --platform linux/amd64 --load \
+            --metadata-file test-results/docker/artifact/build-metadata.json \
+            --build-arg ODM_REVISION="$RELEASE_REVISION" -t odm-local:release .
+          # Platform-only saves can omit an index or attestations. Compare the loaded runtime configuration and layers.
+          docker image inspect odm-local:release --format '{{json .RootFS.Layers}} {{json .Config}}' \
+            > test-results/docker/artifact/image-runtime.txt
+          built_image_id=$(docker image inspect odm-local:release --format '{{.Id}}')
+          jq -e --arg image_id "$built_image_id" \
+            '[."containerimage.digest", ."containerimage.config.digest"] | index($image_id) != null' \
+            test-results/docker/artifact/build-metadata.json >/dev/null
+          docker save --platform linux/amd64 -o test-results/docker/artifact/odm-linux-amd64.tar odm-local:release
+          (cd test-results/docker/artifact; sha256sum odm-linux-amd64.tar > image-sha256.txt)
+          deploy/docker/acceptance.sh odm-local:release test-results/docker/smoke smoke
+      - name: Compare release dependency manifests after an uncached build
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          docker buildx build --no-cache --platform linux/amd64 --load \
+            --build-arg ODM_REVISION="$RELEASE_REVISION" -t odm-local:repeat .
+          for tag in release repeat; do
+            docker run --rm --network none --entrypoint cat "odm-local:$tag" \
+              /opt/odm/dependency-manifest.json > "test-results/docker/artifact/dependencies-$tag.json"
+          done
+          cmp test-results/docker/artifact/dependencies-release.json test-results/docker/artifact/dependencies-repeat.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: docker-smoke
+          path: |
+            test-results/docker/smoke/*.log
+            test-results/docker/smoke/*.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: linux-amd64-release
+          path: test-results/docker/artifact/
+          compression-level: 0
+
+  drills:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-amd64-release
+          path: test-results/docker/artifact
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+      - name: Import the exact release and prepare the isolated browser and baseline
+        env:
+          BASELINE_REVISION: ${{ inputs.baseline_revision }}
+        run: |
+          test "$(uname -m)" = x86_64
+          test "$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}')" = linux/amd64
+          (cd test-results/docker/artifact; sha256sum -c image-sha256.txt)
+          docker load -i test-results/docker/artifact/odm-linux-amd64.tar
+          imported_revision=$(docker image inspect odm-local:release --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
+          test "$imported_revision" = "$RELEASE_REVISION"
+          printf '%s\n' "$imported_revision" > test-results/docker/imported-release-revision.txt
+          docker image inspect odm-local:release --format '{{json .RootFS.Layers}} {{json .Config}}' \
+            > test-results/docker/imported-runtime.txt
+          cmp test-results/docker/artifact/image-runtime.txt test-results/docker/imported-runtime.txt
+          npm ci --no-audit --no-fund --prefix client
+          docker build -t odm-local:acceptance-browser - < deploy/docker/browser.Dockerfile
+          # A fresh-install baseline can change while retaining its pre-release ledger.
+          if [[ -n "$BASELINE_REVISION" ]]; then
+            baseline_commit=$(git rev-parse --verify --end-of-options "$BASELINE_REVISION^{commit}")
+          elif ! baseline_commit=$(git rev-parse --verify --quiet --end-of-options "$RELEASE_REVISION^^{commit}"); then
+            printf 'No parent for %s; upgrade and image rollback are outside this run.\n' \
+              "$RELEASE_REVISION" > test-results/docker/baseline-revision.txt
+            exit 0
+          fi
+          test "$baseline_commit" != "$RELEASE_REVISION"
+          if ! git diff --quiet "$baseline_commit" "$RELEASE_REVISION" -- server/migrations/versions; then
+            if [[ -n "$BASELINE_REVISION" ]]; then
+              echo 'The requested rollback baseline has different migration definitions.' >&2
+              exit 1
+            fi
+            printf 'No same-schema parent for %s; upgrade and image rollback are outside this run.\n' \
+              "$RELEASE_REVISION" > test-results/docker/baseline-revision.txt
+            exit 0
+          fi
+          printf '%s\n' "$baseline_commit" > test-results/docker/baseline-revision.txt
+          deploy/docker/build-baseline.sh "$baseline_commit" test-results/docker/baseline odm-local:baseline
+          echo 'ODM_TEST_BASELINE_IMAGE=odm-local:baseline' >> "$GITHUB_ENV"
+      - name: Scan the imported release and generate its SBOM
+        env:
+          TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        run: |
+          mkdir -p test-results/docker/security/cache
+          input="$PWD/test-results/docker/artifact/odm-linux-amd64.tar"
+          output="$PWD/test-results/docker/security"
+          trivy() {
+            docker run --rm \
+              --mount "type=bind,src=$input,dst=/release.tar,readonly" \
+              --mount "type=bind,src=$output,dst=/results" \
+              "$TRIVY_IMAGE" --cache-dir /results/cache "$@"
+          }
+          trivy --version > "$output/trivy-version.txt"
+          # Bind the scan receipts to the archive already verified by this job.
+          (cd test-results/docker/artifact; sha256sum -c image-sha256.txt)
+          cp test-results/docker/artifact/image-sha256.txt "$output/scanned-image-sha256.txt"
+          trivy image --input /release.tar --scanners vuln --list-all-pkgs --format json --output /results/vulnerabilities.json
+          trivy image --input /release.tar --scanners secret --format json --output /results/secrets.private.json
+          jq -e '(.SchemaVersion | type == "number") and .ArtifactType == "container_image"' "$output/secrets.private.json" >/dev/null
+          jq '[.Results[]?.Secrets[]?] | length' "$output/secrets.private.json" > "$output/secret-count.txt"
+          rm "$output/secrets.private.json"
+          cp "$output/cache/db/metadata.json" "$output/db-metadata.json"
+          trivy image --input /release.tar --scanners license --license-full --format json --output /results/licenses.json
+          trivy image --input /release.tar --format cyclonedx --output /results/image.cdx.json
+          # Keep the exact build subject and raw findings together for a separate binary review.
+          cp test-results/docker/artifact/build-metadata.json "$output/build-metadata.json"
+          image_id=$(docker image inspect odm-local:release --format '{{.Id}}')
+          build_digest=$(jq -er '."containerimage.digest"' "$output/build-metadata.json")
+          platform=$(docker image inspect odm-local:release --format '{{.Os}}/{{.Architecture}}')
+          archive_sha=$(cut -d ' ' -f 1 "$output/scanned-image-sha256.txt")
+          jq -n --arg revision "$RELEASE_REVISION" --arg workflow_revision "$GITHUB_WORKFLOW_SHA" \
+            --arg archive_sha "$archive_sha" --arg image_id "$image_id" --arg build_digest "$build_digest" \
+            --arg platform "$platform" \
+            --arg run "$GITHUB_RUN_ID" \
+            '{source_revision: $revision, workflow_revision: $workflow_revision, archive_sha256: $archive_sha,
+              build_digest: $build_digest, image_id: $image_id, platform: $platform, run_id: $run,
+              disposition: "pending-binary-review"}' \
+            > "$output/binary-review-subject.json"
+          jq -r '
+            ["advisory", "target", "package", "installed", "fixed", "severity", "status"],
+            (.Results[] | .Target as $target | .Vulnerabilities[]? |
+              select(.Severity == "HIGH" or .Severity == "CRITICAL" or .Severity == "UNKNOWN") |
+              [.VulnerabilityID, $target, .PkgName, .InstalledVersion, .FixedVersion, .Severity, .Status]) | @tsv
+          ' "$output/vulnerabilities.json" > "$output/advisory-review.tsv"
+          (cd "$output"; sha256sum binary-review-subject.json build-metadata.json image.cdx.json \
+            vulnerabilities.json advisory-review.tsv licenses.json scanned-image-sha256.txt \
+            db-metadata.json trivy-version.txt secret-count.txt > binary-review-sha256.txt)
+          # Missing advisory coverage or an empty SBOM must fail the artifact check.
+          jq -e '.UpdatedAt | type == "string" and length > 0' "$output/db-metadata.json"
+          jq -e '(.Metadata.OS.Family | type == "string" and length > 0) and
+            any(.Results[]?; (.Packages | type == "array" and length > 0)) and
+            all(.Results[].Vulnerabilities[]?; (.Severity | type == "string" and length > 0) and .Severity != "CRITICAL")' "$output/vulnerabilities.json"
+          jq -e '.Results | type == "array" and length > 0' "$output/licenses.json"
+          jq -e '.bomFormat == "CycloneDX" and (.components | type == "array" and length > 0)' "$output/image.cdx.json"
+          grep -qx 0 "$output/secret-count.txt"
+      - name: Run HTTPS, browser, scan, outage, restore and rollback checks
+        if: ${{ !cancelled() }}
+        env:
+          ODM_TEST_BROWSER: "1"
+        run: deploy/docker/acceptance.sh odm-local:release test-results/docker/drills drills
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: docker-acceptance
+          path: |
+            test-results/docker/imported-release-revision.txt
+            test-results/docker/baseline-revision.txt
+            test-results/docker/drills/*.log
+            test-results/docker/drills/*.txt
+            test-results/docker/drills/*.json
+            test-results/docker/security/image.cdx.json
+            test-results/docker/security/build-metadata.json
+            test-results/docker/security/binary-review-subject.json
+            test-results/docker/security/binary-review-sha256.txt
+            test-results/docker/security/advisory-review.tsv
+            test-results/docker/security/vulnerabilities.json
+            test-results/docker/security/licenses.json
+            test-results/docker/security/scanned-image-sha256.txt
+            test-results/docker/security/db-metadata.json
+            test-results/docker/security/trivy-version.txt
+            test-results/docker/security/secret-count.txt

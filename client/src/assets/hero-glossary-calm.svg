@@ -1,0 +1,74 @@
+<svg
+  id="dark"
+  xmlns="http://www.w3.org/2000/svg"
+  width="960"
+  height="360"
+  viewBox="0 0 960 360"
+  fill="none"
+>
+  <!-- Glossaries: A collection of indexed reference planes. -->
+  <style>
+    :root {
+      color: #7c3aed;
+    }
+    :root:target {
+      color: #c3a3ff;
+    }
+    .geometry {
+      stroke: currentColor;
+      stroke-opacity: 0.38;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .plane {
+      fill: currentColor;
+      fill-opacity: 0.12;
+    }
+    .side {
+      fill: currentColor;
+      fill-opacity: 0.18;
+    }
+    .top {
+      fill: currentColor;
+      fill-opacity: 0.05;
+    }
+    .node {
+      fill: currentColor;
+      fill-opacity: 0.48;
+      stroke: none;
+    }
+  </style>
+  <defs>
+    <linearGradient id="wash">
+      <stop stop-color="currentColor" stop-opacity=".06" />
+      <stop offset=".56" stop-color="currentColor" stop-opacity=".025" />
+      <stop offset="1" stop-color="currentColor" stop-opacity=".005" />
+    </linearGradient>
+  </defs>
+  <path d="M0 0H960V360H0Z" fill="url(#wash)" />
+  <g class="geometry">
+    <g transform="translate(591 217)">
+      <g transform="matrix(1 .28 -.60 .58 0 0)">
+        <path class="side" d="M0 105H182v6H0ZM182 0v111l6-4V-4Z" />
+        <rect class="plane" width="182" height="105" rx="5" />
+        <path d="M14 20H168M14 37H168M14 54H148M14 71H132" fill="none" />
+      </g>
+    </g>
+    <g transform="translate(620 169)">
+      <g transform="matrix(1 .28 -.60 .58 0 0)">
+        <path class="side" d="M0 105H182v6H0ZM182 0v111l6-4V-4Z" />
+        <rect class="plane" width="182" height="105" rx="5" />
+        <path d="M14 20H168M14 37H168M14 54H148M14 71H132" fill="none" />
+      </g>
+    </g>
+    <g transform="translate(649 121)">
+      <g transform="matrix(1 .28 -.60 .58 0 0)">
+        <path class="side" d="M0 105H182v6H0ZM182 0v111l6-4V-4Z" />
+        <rect class="plane" width="182" height="105" rx="5" />
+        <path d="M14 20H168M14 37H168M14 54H148M14 71H132" fill="none" />
+      </g>
+    </g>
+    <path d="M819 158l32-17 27 8M792 204l32-17 27 8M762 252l32-17 27 8" fill="none" />
+  </g>
+</svg>

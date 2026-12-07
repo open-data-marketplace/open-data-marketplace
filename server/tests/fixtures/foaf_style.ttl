@@ -1,0 +1,21 @@
+# Synthetic regression vocabulary for FOAF-style constructs.
+# This is not the unavailable FOAF attachment supplied by the user.
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix vs: <http://www.w3.org/2003/06/sw-vocab-status/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix external: <https://external.example/> .
+
+foaf:Agent a owl:Class ; rdfs:label "Agent" ; rdfs:subClassOf owl:Thing .
+foaf:Person a owl:Class ; rdfs:label "Person" ; rdfs:subClassOf foaf:Agent ;
+    owl:equivalentClass external:Person .
+foaf:Document a owl:Class ; rdfs:label "Document" ; rdfs:subClassOf external:Resource .
+foaf:familyName a rdf:Property, owl:DatatypeProperty ;
+    rdfs:label "family name" ; rdfs:domain foaf:Person ; rdfs:range xsd:string .
+foaf:family_name a rdf:Property ;
+    rdfs:label "family name" ; vs:term_status "archaic" ;
+    rdfs:domain foaf:Person ; rdfs:range rdfs:Literal .
+foaf:knows a rdf:Property, owl:ObjectProperty ;
+    rdfs:label "knows" ; rdfs:domain foaf:Person ; rdfs:range foaf:Person .

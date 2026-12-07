@@ -1,0 +1,210 @@
+.scope-report {
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  min-width: 0;
+  padding: var(--space-3);
+}
+.scope-report-heading,
+.scope-report-filters,
+.scope-report-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.scope-report-heading {
+  justify-content: space-between;
+}
+.scope-report-heading p,
+.scope-report-notes {
+  color: var(--fg-secondary);
+  font-size: var(--font-size-badge);
+}
+.scope-report-filters {
+  margin: var(--space-3) 0;
+}
+.scope-report-filters input:not([type='checkbox']),
+.scope-report-filters select,
+.scope-report-pagination select {
+  min-height: var(--space-7);
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--fg-primary);
+  background: var(--bg-surface);
+  font: inherit;
+}
+.scope-report-search {
+  display: flex;
+  align-items: center;
+  position: relative;
+  flex: 1;
+  min-width: var(--table-date-width);
+}
+.scope-report-search svg {
+  position: absolute;
+  left: var(--space-2);
+  color: var(--fg-secondary);
+}
+.scope-report-search input {
+  width: 100%;
+}
+.scope-report-filters .scope-report-search input {
+  padding-left: var(--space-6);
+}
+.scope-report-changes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.scope-report-scroll {
+  overflow: auto;
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+.scope-report-table {
+  width: 100%;
+  min-width: var(--scan-history-table-width);
+  border-collapse: collapse;
+  font-size: var(--font-size-badge);
+}
+.scope-report-table th,
+.scope-report-table td {
+  padding: var(--space-2);
+  border-bottom: var(--border-width) solid var(--border-subtle);
+  text-align: left;
+  vertical-align: middle;
+}
+.scope-report-table thead {
+  color: var(--fg-heading);
+  background: var(--bg-subtle);
+}
+.scope-report-table .scope-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.scope-parent-row {
+  background: color-mix(in srgb, var(--entity-data-domain-background) 35%, var(--bg-surface));
+}
+.scope-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-left: calc(var(--scope-depth) * var(--space-4));
+  min-width: var(--table-date-width);
+}
+.scope-name > span {
+  max-width: var(--table-date-width);
+  overflow-wrap: anywhere;
+}
+.scope-name > svg {
+  flex-shrink: 0;
+  color: var(--entity-data-domain-color);
+}
+.scope-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-heading);
+  cursor: pointer;
+}
+.scope-icon-button:hover {
+  background: var(--bg-subtle);
+}
+.scope-times {
+  min-width: var(--table-actions-pair-width);
+  color: var(--fg-secondary);
+}
+.scope-times time,
+.scope-times span {
+  display: block;
+}
+.scope-information {
+  min-width: var(--table-actions-pair-width);
+  color: var(--fg-secondary);
+}
+.scope-detail-row > td {
+  background: var(--bg-surface);
+}
+.scope-timeline {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+.scope-timeline-content {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+.scope-timeline ol {
+  list-style: none;
+  margin: 0 0 0 var(--space-2);
+  padding: 0 0 0 var(--space-4);
+  border-left: var(--border-width) solid var(--entity-data-domain-color);
+}
+.scope-timeline li {
+  display: grid;
+  grid-template-columns: var(--table-date-width) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+.scope-timeline time {
+  font-weight: var(--font-weight-semibold);
+  color: var(--fg-heading);
+}
+.scope-explanation {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--status-warning-bg);
+  color: var(--fg-primary);
+}
+.scope-explanation svg {
+  color: var(--status-warning);
+  flex-shrink: 0;
+}
+.scope-report-notes {
+  margin-top: var(--space-3);
+}
+.scope-report-pagination {
+  justify-content: flex-end;
+  border-top: var(--border-width) solid var(--border-subtle);
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  font-size: var(--font-size-badge);
+}
+.scope-report-pagination > span {
+  margin-right: auto;
+  color: var(--fg-secondary);
+}
+.scope-report .button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-7);
+  padding: var(--space-2);
+  font-size: var(--font-size-badge);
+}
+.scope-report-message {
+  padding: var(--space-4);
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+}
+.scope-report-error {
+  color: var(--status-danger);
+}
+@media (width <= 48rem) {
+  .scope-timeline-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

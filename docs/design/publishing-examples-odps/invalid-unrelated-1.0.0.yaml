@@ -1,0 +1,34 @@
+apiVersion: v1.1.0
+kind: DataProduct
+id: 10000000-0000-4000-8000-000000000002
+name: Unrelated customer export
+version: 1.0.0
+domain: Customer
+type: subject-oriented
+status: active
+description:
+  purpose: Demonstrate an invalid attempt to claim another family's live outputs.
+team:
+  members:
+    - username: publisher.example
+      role: owner
+customProperties:
+  - property: marketplace
+    vendor: marketplace
+    value:
+      profile: marketplace-publishing-v1
+      domain_id: 1
+      environment: catalog
+      owner_reference_kind: username
+      update_frequency: daily
+outputPorts:
+  - name: customers
+    customProperties:
+      - property: marketplace
+        vendor: marketplace
+        value:
+          profile: marketplace-publishing-v1
+          elements:
+            - logical_name: customers
+              kind: table
+              qualified_name: mysql://example/customer/customers

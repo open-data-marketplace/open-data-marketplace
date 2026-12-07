@@ -1,0 +1,909 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue';
+import { Info, Search, ShieldCheck, X } from '@lucide/vue';
+import AppSelect from '../shared/AppSelect.vue';
+import MarketplaceConfirmationDialog from '../shared/MarketplaceConfirmationDialog.vue';
+import type { AgentToolOption } from '../../services/generated/agent_tool_option';
+
+const props = defineProps<{
+  modelValue: string[];
+  tools: AgentToolOption[];
+  prefix: string;
+  disabled?: boolean;
+}>();
+const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>();
+// Filters describe a view of the parent-owned draft, never a second permission store.
+const query = ref('');
+const category = ref('all');
+const status = ref<'all' | 'enabled' | 'disabled'>('all');
+const details = ref<string | null>(null);
+const reviewing = ref(false);
+const search = ref<HTMLInputElement | null>(null);
+const reviewPanel = ref<HTMLElement | null>(null);
+const reviewButton = ref<HTMLButtonElement | null>(null);
+const detailPanel = ref<HTMLElement | null>(null);
+const detailTrigger = ref<HTMLElement | null>(null);
+const pending = ref<AgentToolOption[] | null>(null);
+const bulkTrigger = ref<HTMLElement | null>(null);
+const categories = [
+  { id: 'discovery', label: 'Discovery' },
+  { id: 'products_assets', label: 'Data products & assets' },
+  { id: 'quality', label: 'Data quality' },
+  { id: 'governance', label: 'Governance & maturity' },
+  { id: 'workflows', label: 'Issues & workflows' },
+  { id: 'other', label: 'Other tools' },
+];
+const scopeLabels: Record<string, string> = {
+  all_domains: 'All domains',
+  assigned_domain: 'Assigned domain',
+  own_requests: 'Own requests',
+  enterprise: 'Enterprise',
+  restricted: 'Restricted',
+  unspecified: 'Scope unspecified',
+};
+const typeLabels: Record<string, string> = {
+  read: 'READ',
+  action: 'ACTION',
+  capability: 'CAPABILITY',
+  unclassified: 'UNCLASSIFIED',
+};
+const selected = computed(() => new Set(props.modelValue));
+const allTools = computed(() => {
+  // A saved, unavailable identifier stays visible until deliberately removed; never silently drop grants.
+  const result = new Map(props.tools.map((tool) => [tool.name, tool]));
+  for (const name of props.modelValue) {
+    if (!result.has(name))
+      result.set(name, {
+        name,
+        label: name,
+        description:
+          'Saved permission is not in the current catalog. Remove it or refresh the catalog before saving.',
+        available: false,
+        category: 'other',
+        permission_type: 'unclassified',
+        scope: 'unspecified',
+      });
+  }
+  return [...result.values()];
+});
+function groupOf(tool: AgentToolOption) {
+  // Unknown metadata has a visible fallback instead of a guessed name-based classification.
+  return categories.some((item) => item.id === tool.category) ? tool.category! : 'other';
+}
+function labelOf(id: string) {
+  // A stable group label is used in search and accessible category controls.
+  return categories.find((item) => item.id === id)?.label ?? 'Other tools';
+}
+function typeOf(tool: AgentToolOption) {
+  // Missing classification is uncertainty, never implied read-only authority.
+  return typeLabels[tool.permission_type ?? 'unclassified'] ?? 'UNCLASSIFIED';
+}
+function scopeOf(tool: AgentToolOption) {
+  // Scope text comes from reviewed metadata and does not authorize a request.
+  return scopeLabels[tool.scope ?? 'unspecified'] ?? 'Scope unspecified';
+}
+const groups = computed(() =>
+  categories
+    .map((item) => ({
+      ...item,
+      tools: allTools.value.filter((tool) => groupOf(tool) === item.id),
+    }))
+    .filter((item) => item.tools.length),
+);
+const enabled = computed(() => allTools.value.filter((tool) => selected.value.has(tool.name)));
+const eligible = computed(() => allTools.value.filter((tool) => tool.available === true));
+const categoryTools = computed(() =>
+  category.value === 'all'
+    ? allTools.value
+    : allTools.value.filter((tool) => groupOf(tool) === category.value),
+);
+const stateCounts = computed(() => ({
+  all: categoryTools.value.length,
+  enabled: categoryTools.value.filter((tool) => selected.value.has(tool.name)).length,
+  disabled: categoryTools.value.filter((tool) => !selected.value.has(tool.name)).length,
+}));
+const filtered = computed(() => {
+  // The loaded catalog supports immediate local search without replacing or blurring its input.
+  const text = query.value.trim().toLocaleLowerCase();
+  return categoryTools.value.filter((tool) => {
+    const checked = selected.value.has(tool.name);
+    const searchText = [
+      tool.name,
+      tool.label,
+      tool.description,
+      labelOf(groupOf(tool)),
+      scopeOf(tool),
+      typeOf(tool),
+      ...(tool.restrictions ?? []),
+      ...(tool.required_permissions ?? []),
+    ]
+      .join(' ')
+      .toLocaleLowerCase();
+    return (
+      (!text || searchText.includes(text)) &&
+      (status.value === 'all' || (status.value === 'enabled' ? checked : !checked))
+    );
+  });
+});
+const visibleGroups = computed(() =>
+  groups.value
+    .map((item) => ({
+      ...item,
+      visible: filtered.value.filter((tool) => groupOf(tool) === item.id),
+    }))
+    .filter((item) => item.visible.length),
+);
+const reviewGroups = computed(() =>
+  groups.value
+    .map((item) => ({
+      ...item,
+      visible: item.tools.filter((tool) => selected.value.has(tool.name)),
+    }))
+    .filter((item) => item.visible.length),
+);
+const currentDetail = computed(() => allTools.value.find((tool) => tool.name === details.value));
+const summaries = computed(() => ({
+  read: enabled.value.filter((tool) => tool.permission_type === 'read').length,
+  action: enabled.value.filter((tool) => tool.permission_type === 'action').length,
+  capability: enabled.value.filter((tool) => tool.permission_type === 'capability').length,
+  unknown: enabled.value.filter(
+    (tool) => !tool.permission_type || tool.permission_type === 'unclassified',
+  ).length,
+}));
+const pendingMessage = computed(() => {
+  const rows = pending.value ?? [];
+  const actions = rows.filter((tool) => tool.permission_type === 'action').length;
+  return `Enable ${rows.length} permissions, including ${actions} action permissions and ${rows.filter((tool) => tool.permission_type !== 'read' && tool.permission_type !== 'action').length} capability or unclassified permissions? ${rows.map((tool) => tool.label).join(', ')}. This includes all selectable permissions in the category, even those hidden by search or status filters. Nothing is saved until you save the agent.`;
+});
+function toggle(tool: AgentToolOption, checked: boolean) {
+  // Availability limits adding a grant; previously saved unavailable grants may still be removed.
+  if (props.disabled || (checked && tool.available !== true)) return;
+  const next = new Set(props.modelValue);
+  if (checked) next.add(tool.name);
+  else next.delete(tool.name);
+  emit('update:modelValue', [...next].sort());
+}
+function categoryState(id: string) {
+  // Bulk scope is the full category, independent of the current filtered view.
+  const tools = allTools.value.filter((tool) => groupOf(tool) === id && tool.available === true);
+  const count = tools.filter((tool) => selected.value.has(tool.name)).length;
+  return {
+    tools,
+    checked: tools.length > 0 && count === tools.length,
+    partial: count > 0 && count < tools.length,
+  };
+}
+function applyBulk(rows: AgentToolOption[], checked: boolean) {
+  // Other categories and unsupported saved identifiers are preserved exactly.
+  if (props.disabled) return;
+  const next = new Set(props.modelValue);
+  for (const tool of rows) {
+    if (tool.available !== true) continue;
+    if (checked) next.add(tool.name);
+    else next.delete(tool.name);
+  }
+  emit('update:modelValue', [...next].sort());
+}
+function bulk(id: string, checked: boolean, event: Event) {
+  // Action, capability and uncertain grants require a separate explicit decision before bulk enabling.
+  const rows = categoryState(id).tools;
+  const additions = rows.filter((tool) => !selected.value.has(tool.name));
+  if (checked && additions.some((tool) => tool.permission_type !== 'read')) {
+    // Native checkbox activation precedes the decision; show the unchanged draft until confirmation.
+    const input = event.target as HTMLInputElement;
+    input.checked = categoryState(id).checked;
+    input.indeterminate = categoryState(id).partial;
+    bulkTrigger.value = input;
+    pending.value = additions;
+  } else applyBulk(rows, checked);
+}
+async function decideBulk(accepted: boolean) {
+  // Apply only the reviewed additions, then return keyboard focus to the category control.
+  if (accepted && pending.value) applyBulk(pending.value, true);
+  pending.value = null;
+  await nextTick();
+  if (bulkTrigger.value?.isConnected) bulkTrigger.value.focus();
+  else search.value?.focus();
+}
+async function showDetails(tool: AgentToolOption, event: Event) {
+  // Details are a non-modal expandable panel; opening it never toggles the adjacent checkbox.
+  details.value = tool.name;
+  detailTrigger.value = event.currentTarget as HTMLElement;
+  await nextTick();
+  detailPanel.value?.focus();
+}
+async function closeDetails() {
+  // Escape and the close button restore the exact information control that opened this panel.
+  details.value = null;
+  await nextTick();
+  if (detailTrigger.value?.isConnected) detailTrigger.value.focus();
+  else search.value?.focus();
+}
+async function review() {
+  // Review is a separate view of the draft, with its own focus target.
+  details.value = null;
+  reviewing.value = !reviewing.value;
+  await nextTick();
+  if (reviewing.value) reviewPanel.value?.focus();
+  else reviewButton.value?.focus();
+}
+async function clearFilters() {
+  // Restore the full view without changing any pending permission.
+  query.value = '';
+  status.value = 'all';
+  category.value = 'all';
+  await nextTick();
+  search.value?.focus();
+}
+</script>
+
+<template>
+  <section
+    class="mcp-permissions"
+    :aria-labelledby="`${prefix}-tools-title`"
+    :aria-describedby="`${prefix}-tools-description`"
+  >
+    <header class="mcp-tools-header">
+      <div class="mcp-tools-heading">
+        <h3 :id="`${prefix}-tools-title`">Allowed MCP tools</h3>
+        <span class="mcp-tools-count" aria-live="polite"
+          >{{ enabled.length }} of {{ eligible.length }} enabled</span
+        >
+      </div>
+      <p :id="`${prefix}-tools-description`">
+        Select which Marketplace tools this external agent is allowed to use.
+      </p>
+      <small
+        >Counts include action and capability grants. Unavailable entries cannot be enabled.</small
+      >
+    </header>
+    <div v-show="!reviewing" class="mcp-tools-toolbar">
+      <label class="mcp-tool-search"
+        ><Search aria-hidden="true" /><span class="sr-only">Search MCP tools</span
+        ><input
+          ref="search"
+          v-model="query"
+          type="search"
+          placeholder="Search MCP tools…"
+          @input="details = null"
+          @keydown.enter.prevent
+          @keydown.esc.stop.prevent="query = ''"
+      /></label>
+      <div class="mcp-state-filters" role="group" aria-label="Filter tools by permission state">
+        <button
+          v-for="item in ['all', 'enabled', 'disabled'] as const"
+          :key="item"
+          type="button"
+          :aria-pressed="status === item"
+          @click="
+            status = item;
+            details = null;
+          "
+        >
+          {{ item === 'all' ? 'All' : item === 'enabled' ? 'Enabled' : 'Disabled' }}
+          <span>{{ stateCounts[item] }}</span>
+        </button>
+      </div>
+    </div>
+    <div class="mcp-mobile-category" v-show="!reviewing">
+      <AppSelect
+        :id="`${prefix}-category`"
+        label="MCP tool category"
+        :model-value="category"
+        :options="[
+          { value: 'all', label: 'All tools' },
+          ...groups.map((item) => ({
+            value: item.id,
+            label: `${item.label} (${item.tools.length})`,
+          })),
+        ]"
+        @update:model-value="
+          category = $event ?? 'all';
+          details = null;
+        "
+      />
+    </div>
+    <div class="mcp-tools-workspace">
+      <nav v-show="!reviewing" class="mcp-categories" aria-label="MCP tool categories">
+        <button
+          type="button"
+          :aria-current="category === 'all' ? 'true' : undefined"
+          @click="
+            category = 'all';
+            details = null;
+          "
+        >
+          All tools <span>{{ allTools.length }}</span>
+        </button>
+        <button
+          v-for="item in groups"
+          :key="item.id"
+          type="button"
+          :aria-current="category === item.id ? 'true' : undefined"
+          @click="
+            category = item.id;
+            details = null;
+          "
+        >
+          {{ item.label }}
+          <span
+            >{{ item.tools.filter((tool) => selected.has(tool.name)).length }}/{{
+              item.tools.length
+            }}</span
+          >
+        </button>
+      </nav>
+      <div
+        v-if="reviewing"
+        ref="reviewPanel"
+        class="mcp-tool-list mcp-review"
+        tabindex="-1"
+        role="region"
+        aria-label="Selected MCP permissions"
+        @keydown.esc.stop.prevent="review"
+      >
+        <h4>Review permissions</h4>
+        <p>
+          {{ enabled.length }} permissions selected. Broad scopes and additional capabilities are
+          informational; backend restrictions still apply.
+        </p>
+        <section v-for="item in reviewGroups" :key="item.id">
+          <h4>{{ item.label }}</h4>
+          <div v-for="tool in item.visible" :key="tool.name" class="mcp-review-row">
+            <strong>{{ tool.label }}</strong
+            ><code>{{ tool.name }}</code
+            ><span class="mcp-tool-badge" :class="tool.permission_type">{{ typeOf(tool) }}</span
+            ><span
+              class="mcp-tool-badge scope"
+              :class="{ broad: ['all_domains', 'enterprise'].includes(tool.scope ?? '') }"
+              >{{ scopeOf(tool) }}</span
+            ><span v-if="!tool.available" class="mcp-tool-badge">Unavailable selection</span>
+          </div>
+        </section>
+        <p v-if="!enabled.length">No permissions selected. This agent cannot invoke any tool.</p>
+      </div>
+      <div
+        v-else
+        v-show="!currentDetail"
+        class="mcp-tool-list"
+        tabindex="0"
+        role="region"
+        aria-label="MCP tool permissions"
+      >
+        <section
+          v-for="item in visibleGroups"
+          :key="item.id"
+          class="mcp-category-group"
+          :aria-label="item.label"
+        >
+          <header class="mcp-category-header">
+            <h4>
+              {{ item.label }} <span>{{ item.tools.length }}</span>
+            </h4>
+            <label class="mcp-bulk"
+              ><input
+                type="checkbox"
+                :checked="categoryState(item.id).checked"
+                :indeterminate="categoryState(item.id).partial"
+                :aria-describedby="
+                  query.trim() || status !== 'all' ? `${prefix}-bulk-scope-${item.id}` : undefined
+                "
+                :disabled="disabled || !categoryState(item.id).tools.length"
+                @change="bulk(item.id, ($event.target as HTMLInputElement).checked, $event)"
+              />Select all in {{ item.label }}</label
+            ><small v-if="query.trim() || status !== 'all'" :id="`${prefix}-bulk-scope-${item.id}`"
+              >All selectable permissions in this category, including those hidden by
+              filters.</small
+            >
+          </header>
+          <div
+            v-for="tool in item.visible"
+            :key="tool.name"
+            class="mcp-tool-row"
+            :class="{ unavailable: tool.available !== true }"
+          >
+            <label class="mcp-tool-selection" :for="`${prefix}-${tool.name}`"
+              ><input
+                :id="`${prefix}-${tool.name}`"
+                type="checkbox"
+                :checked="selected.has(tool.name)"
+                :aria-describedby="`${prefix}-metadata-${tool.name}`"
+                :disabled="disabled || (tool.available !== true && !selected.has(tool.name))"
+                @change="toggle(tool, ($event.target as HTMLInputElement).checked)"
+              /><span :title="tool.label">{{ tool.label }}</span></label
+            >
+            <div :id="`${prefix}-metadata-${tool.name}`" class="mcp-tool-metadata">
+              <span class="mcp-tool-badge" :class="tool.permission_type">{{ typeOf(tool) }}</span
+              ><span class="mcp-tool-badge scope">{{ scopeOf(tool) }}</span>
+              <span v-if="tool.available !== true" class="mcp-tool-badge">Unavailable</span>
+              <span v-if="tool.available !== true" class="mcp-tool-badge">Unavailable</span>
+            </div>
+            <button
+              type="button"
+              class="mcp-tool-info"
+              :aria-label="`View ${tool.label} details`"
+              :aria-expanded="details === tool.name"
+              :aria-controls="`${prefix}-tool-details`"
+              @click="showDetails(tool, $event)"
+            >
+              <Info aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+        <div v-if="!filtered.length" class="mcp-empty">
+          <p>No MCP tools match your search.</p>
+          <button class="button button-secondary" type="button" @click="clearFilters">
+            Clear filters
+          </button>
+        </div>
+      </div>
+      <section
+        v-if="currentDetail"
+        :id="`${prefix}-tool-details`"
+        ref="detailPanel"
+        class="mcp-tool-details"
+        tabindex="-1"
+        role="region"
+        :aria-labelledby="`${prefix}-details-title`"
+        @keydown.esc.stop.prevent="closeDetails"
+      >
+        <header>
+          <h4 :id="`${prefix}-details-title`">{{ currentDetail.label }}</h4>
+          <button
+            class="mcp-tool-info"
+            type="button"
+            aria-label="Close tool details"
+            @click="closeDetails"
+          >
+            <X aria-hidden="true" />
+          </button>
+        </header>
+        <dl>
+          <dt>Technical identifier</dt>
+          <dd>
+            <code>{{ currentDetail.name }}</code>
+          </dd>
+          <dt>Description</dt>
+          <dd>{{ currentDetail.description }}</dd>
+          <dt>Permission type</dt>
+          <dd>{{ typeOf(currentDetail) }}</dd>
+          <dt>Access scope</dt>
+          <dd>{{ scopeOf(currentDetail) }}</dd>
+          <template v-if="currentDetail.restrictions?.length"
+            ><dt>Restrictions</dt>
+            <dd>
+              <ul>
+                <li v-for="restriction in currentDetail.restrictions" :key="restriction">
+                  {{ restriction }}
+                </li>
+              </ul>
+            </dd></template
+          ><template v-if="currentDetail.required_permissions?.length"
+            ><dt>Required permissions</dt>
+            <dd>{{ currentDetail.required_permissions.join(', ') }}</dd></template
+          ><template v-if="currentDetail.required_roles?.length"
+            ><dt>Required roles</dt>
+            <dd>{{ currentDetail.required_roles.join(' or ') }}</dd></template
+          ><template v-if="!currentDetail.available"
+            ><dt>Availability</dt>
+            <dd>
+              Not selectable for this external agent. No permission is granted by displaying this
+              tool.
+            </dd></template
+          >
+        </dl>
+      </section>
+    </div>
+
+    <footer class="mcp-permission-summary">
+      <div>
+        <ShieldCheck aria-hidden="true" /><strong>{{ enabled.length }} permissions enabled</strong
+        ><span>{{ summaries.read }} read-only</span><span>{{ summaries.action }} actions</span
+        ><span v-if="summaries.capability">{{ summaries.capability }} capabilities</span
+        ><span v-if="summaries.unknown">{{ summaries.unknown }} unclassified</span>
+      </div>
+      <button ref="reviewButton" type="button" class="text-link" @click="review">
+        {{ reviewing ? 'Back to tools' : 'Review permissions' }}
+      </button>
+    </footer>
+    <MarketplaceConfirmationDialog
+      :open="pending !== null"
+      title="Review category permissions"
+      :message="pendingMessage"
+      confirm-label="Enable reviewed permissions"
+      @decide="decideBulk"
+    />
+  </section>
+</template>
+
+<style scoped>
+.mcp-permissions {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.mcp-tools-header p,
+.mcp-tools-header small {
+  margin: var(--space-2) 0 0;
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.mcp-tools-header small {
+  display: block;
+}
+.mcp-tools-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.mcp-tools-heading h3 {
+  margin: 0;
+  font-size: var(--font-size-card-title);
+  color: var(--fg-heading);
+}
+.mcp-tools-count {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--status-info-bg);
+  color: var(--status-info);
+  font-size: var(--font-size-caption);
+  white-space: nowrap;
+}
+.mcp-tools-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.mcp-tool-search {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+}
+.mcp-tool-search svg {
+  position: absolute;
+  left: var(--space-3);
+  width: var(--icon-size-small);
+  color: var(--fg-muted);
+  pointer-events: none;
+}
+.mcp-tool-search input {
+  width: 100%;
+  min-height: var(--form-select-height);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-7);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  font: inherit;
+  font-size: var(--font-size-caption);
+}
+.mcp-state-filters {
+  display: flex;
+  gap: var(--space-1);
+}
+.mcp-state-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+  cursor: pointer;
+}
+.mcp-state-filters button[aria-pressed='true'] {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+  border-color: var(--status-info);
+}
+.mcp-tools-workspace {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  min-width: 0;
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.mcp-categories {
+  background: var(--bg-canvas);
+  border-right: var(--border-width) solid var(--border-default);
+  min-height: 0;
+  overflow-y: auto;
+}
+.mcp-categories button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--form-control-height);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-left: var(--space-1) solid transparent;
+  background: transparent;
+  color: var(--fg-primary);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  text-align: left;
+  cursor: pointer;
+}
+.mcp-categories button[aria-current] {
+  background: var(--bg-hover);
+  border-left-color: var(--action-bg);
+  color: var(--fg-heading);
+  font-weight: var(--font-weight-semibold);
+}
+.mcp-categories span {
+  color: var(--fg-secondary);
+  white-space: nowrap;
+  font-size: var(--font-size-caption);
+}
+.mcp-tool-list {
+  min-width: 0;
+  max-height: clamp(15rem, 37dvh, 28rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.mcp-category-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-canvas);
+  border-bottom: var(--border-width) solid var(--border-default);
+}
+.mcp-category-header h4 {
+  margin: 0;
+  font-size: var(--font-size-small);
+}
+.mcp-category-header h4 span {
+  margin-left: var(--space-2);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.mcp-category-header small {
+  width: 100%;
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.mcp-bulk {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-caption);
+}
+.mcp-permissions input[type='checkbox'] {
+  flex: 0 0 auto;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin: 0;
+  accent-color: var(--action-bg);
+}
+.mcp-tool-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto var(--space-6);
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--form-control-height);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: var(--border-width) solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+.mcp-tool-row:hover {
+  background: var(--bg-hover);
+}
+.mcp-tool-selection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  cursor: pointer;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+.mcp-tool-selection span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mcp-tool-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+.mcp-tool-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-badge);
+  line-height: var(--line-height-heading);
+}
+.mcp-tool-badge.read {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+.mcp-tool-badge.action,
+.mcp-tool-badge.capability,
+.mcp-tool-badge.broad {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+.mcp-tool-badge.scope {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+.mcp-tool-info {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  min-height: var(--space-6);
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--fg-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+.mcp-tool-info svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+.mcp-tool-info:hover {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+.mcp-tool-row.unavailable .mcp-tool-selection {
+  color: var(--fg-muted);
+}
+.mcp-permission-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--status-info);
+  background: var(--status-info-bg);
+  font-size: var(--font-size-caption);
+}
+.mcp-permission-summary > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.mcp-permission-summary svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+.mcp-tool-details,
+.mcp-review {
+  padding: var(--space-4);
+  font-size: var(--font-size-small);
+}
+.mcp-tool-details {
+  grid-column: 2;
+  min-height: 0;
+  overflow-y: auto;
+  max-height: clamp(15rem, 37dvh, 28rem);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.mcp-tool-details header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.mcp-tool-details h4,
+.mcp-review h4 {
+  margin: 0 0 var(--space-2);
+  color: var(--fg-heading);
+}
+.mcp-tool-details dl {
+  margin: 0;
+}
+.mcp-tool-details dt {
+  font-weight: var(--font-weight-semibold);
+  margin-top: var(--space-3);
+}
+.mcp-tool-details dd {
+  margin: var(--space-1) 0 0;
+  white-space: pre-line;
+}
+.mcp-tool-details ul {
+  padding-left: var(--space-5);
+}
+.mcp-review {
+  grid-column: 1 / -1;
+}
+.mcp-review-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-width) solid var(--border-subtle);
+}
+.mcp-review-row code {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+.mcp-empty {
+  padding: var(--space-6);
+  text-align: center;
+}
+.mcp-mobile-category {
+  display: none;
+}
+@media (width <= 60rem) {
+  .mcp-tools-workspace {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+  .mcp-tool-row {
+    grid-template-columns: minmax(0, 1fr) var(--space-6);
+  }
+  .mcp-tool-metadata {
+    grid-column: 1;
+    padding-left: var(--space-7);
+    padding-bottom: var(--space-2);
+  }
+  .mcp-tool-info {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}
+@media (width <= 40rem) {
+  .mcp-tool-details {
+    grid-column: 1;
+  }
+  .mcp-categories {
+    display: none;
+  }
+  .mcp-mobile-category {
+    display: block;
+  }
+  .mcp-tools-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mcp-tool-info {
+    min-height: var(--form-select-height);
+  }
+  .mcp-tool-selection span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .mcp-state-filters {
+    flex-wrap: wrap;
+  }
+}
+
+.mcp-tool-badge.scope.broad {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+@media (height <= 50rem) and (width > 40rem) {
+  .mcp-tools-header > p {
+    display: none;
+  }
+}
+</style>

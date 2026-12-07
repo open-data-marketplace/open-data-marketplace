@@ -1,0 +1,14 @@
+/* Entity surfaces load with their visual registry, not the standalone sign-in screen. */
+.entity-color-surface {
+  --entity-accent-strength: var(--entity-accent-overview-strength);
+  --entity-accent-gradient: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--entity-accent-color) var(--entity-accent-strength), transparent),
+    color-mix(in srgb, var(--entity-accent-color) var(--entity-accent-fade-strength), transparent)
+      55%,
+    transparent 85%
+  );
+}
+.entity-color-surface[data-entity-emphasis='detail'] {
+  --entity-accent-strength: var(--entity-accent-detail-strength);
+}

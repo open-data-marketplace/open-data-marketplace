@@ -1,0 +1,216 @@
+name: Marketplace CI
+
+# Every pull request gets a check GitHub can require, including documentation-only changes.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplace-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ENV: test
+  PYTHON_DOTENV_DISABLED: "1"
+  DB_HOST: 127.0.0.1
+  DB_PORT: "5432"
+  DB_USER: postgres
+  DB_PASSWORD: ci-only
+  AUTH_MODE: local
+  OIDC_ENABLED: "false"
+  OPENAI_API_KEY: ""
+  EMBEDDING_MODEL_DOWNLOAD_ENABLED: "false"
+  EMBEDDING_MODEL_DOWNLOAD_ON_STARTUP: "false"
+  EMBEDDING_MODEL_LOAD_ON_STARTUP: "false"
+  EMBEDDING_MODEL_LOCAL_FILES_ONLY: "true"
+
+jobs:
+  concurrency-selection:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    outputs:
+      required: ${{ steps.select.outputs.required }}
+    steps:
+      - name: Require concurrency checks for manual validation
+        id: select
+        run: echo "required=true" >> "$GITHUB_OUTPUT"
+
+  required-concurrency:
+    needs: concurrency-selection
+    if: ${{ needs.concurrency-selection.outputs.required == 'true' }}
+    uses: ./.github/workflows/postgresql-concurrency.yml
+
+  concurrency-receipt:
+    name: Required concurrency receipt
+    needs: [concurrency-selection, required-concurrency]
+    if: ${{ always() && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Reject absent, skipped or failed required execution
+        env:
+          SELECTION_RESULT: ${{ needs.concurrency-selection.result }}
+          CONCURRENCY_REQUIRED: ${{ needs.concurrency-selection.outputs.required }}
+          CONCURRENCY_RESULT: ${{ needs.required-concurrency.result }}
+          CONCURRENCY_VERIFIED: ${{ needs.required-concurrency.outputs.verified }}
+        working-directory: server
+        run: python -m scripts.ci_concurrency_policy receipt
+
+  backend:
+    name: Backend (${{ matrix.suite }})
+    runs-on: ubuntu-24.04
+    # Give long seed rehearsals their own runners and disposable PostgreSQL services.
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [application, bootstrap, bootstrap-rerun, product-seeds, governance-seeds, other-scripts]
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: server
+    services:
+      postgres:
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: marketplace_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s --health-timeout=5s --health-retries=5
+    env:
+      DB_NAME: marketplace_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check the tracked source export
+        if: matrix.suite == 'application'
+        working-directory: .
+        run: |
+          python -m unittest discover -s scripts/tests
+          mkdir -p test-results/source-export-check
+          git archive HEAD | tar -xf - -C test-results/source-export-check
+          python scripts/check-source-export.py test-results/source-export-check
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --group dev
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+        working-directory: client
+      - run: uv run --no-sync ruff check .
+        if: matrix.suite == 'application'
+      - run: uv run --no-sync ruff format --check .
+        if: matrix.suite == 'application'
+      - run: uv run --no-sync pyright
+        if: matrix.suite == 'application'
+        env:
+          # Pyright uses Node 24 and checks the full application and test suite.
+          NODE_OPTIONS: --max-old-space-size=4096
+      - name: Generate the disposable test encryption key
+        run: |
+          key=$(openssl rand -base64 32 | tr '/+' '_-')
+          echo "::add-mask::$key"
+          printf 'ENCRYPTION_KEY=%s\n' "$key" >> "$GITHUB_ENV"
+      - name: Run the PostgreSQL test group
+        env:
+          BACKEND_SUITE: ${{ matrix.suite }}
+        shell: bash
+        run: |
+          bootstrap=tests/scripts/test_seed_bootstrap_mysql.py
+          product_seeds=(tests/scripts/test_data_product_seed_mysql.py tests/scripts/test_reference_data_mysql.py)
+          governance_seeds=(
+            tests/scripts/test_business_layer_seed_mysql.py
+            tests/scripts/test_data_issue_seed_mysql.py
+            tests/scripts/test_data_use_contract_odcs_seed_catalogue_mysql.py
+          )
+          case "$BACKEND_SUITE" in
+            application) selectors=(tests --ignore=tests/scripts) ;;
+            bootstrap) selectors=("$bootstrap" -k 'not test_empty_database_full_seed_and_rerun') ;;
+            bootstrap-rerun) selectors=("$bootstrap" -k test_empty_database_full_seed_and_rerun) ;;
+            product-seeds) selectors=("${product_seeds[@]}") ;;
+            governance-seeds) selectors=("${governance_seeds[@]}") ;;
+            other-scripts)
+              selectors=(tests/scripts)
+              for file in "$bootstrap" "${product_seeds[@]}" "${governance_seeds[@]}"; do
+                selectors+=("--ignore=$file")
+              done
+              ;;
+            *) echo "Unknown backend test group: $BACKEND_SUITE" >&2; exit 2 ;;
+          esac
+          uv run --no-sync pytest "${selectors[@]}"
+
+  backend-release-receipt:
+    name: Backend release receipt
+    needs: [backend, concurrency-receipt]
+    if: ${{ always() && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require successful integration and concurrency checks
+        env:
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          CONCURRENCY_RESULT: ${{ needs.concurrency-receipt.result }}
+        run: |
+          if [[ "$BACKEND_RESULT" != success || "$CONCURRENCY_RESULT" != success ]]; then
+            echo "Backend checks: $BACKEND_RESULT. Concurrency receipt: $CONCURRENCY_RESULT."
+            exit 1
+          fi
+
+  client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run lint:css
+      - run: npm run format:check
+      - run: npm run type-check
+        env:
+          # The full Vue program exceeds Node 24's default heap on this runner.
+          NODE_OPTIONS: --max-old-space-size=4096
+      - run: npm run test
+      - run: npm run build
+
+  application-checks:
+    name: Required application checks
+    needs: [backend, client]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require successful backend and client checks
+        env:
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          CLIENT_RESULT: ${{ needs.client.result }}
+        run: |
+          if [[ "$BACKEND_RESULT" != success || "$CLIENT_RESULT" != success ]]; then
+            echo "Backend checks: $BACKEND_RESULT. Client checks: $CLIENT_RESULT."
+            exit 1
+          fi

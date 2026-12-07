@@ -1,0 +1,2307 @@
+{
+  "id": "urn:marketplace:data-use-contract:267",
+  "kind": "DataContract",
+  "name": "Data Use Contract 267",
+  "schema": [
+    {
+      "id": "product-390-table-3777",
+      "name": "product-390:odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0:prod.customer.customer_profile",
+      "properties": [
+        {
+          "id": "column-3778",
+          "name": "column_0",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "integer",
+          "physicalName": "column_0",
+          "physicalType": "BIGINT",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_0",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/customer_profile/column_0",
+                  "physical_name": "prod.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3777,
+                "column_asset_id": 3778,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3779",
+          "name": "column_1",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "string",
+          "physicalName": "column_1",
+          "physicalType": "VARCHAR(40)",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_1",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/customer_profile/column_1",
+                  "physical_name": "prod.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3777,
+                "column_asset_id": 3779,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3780",
+          "name": "column_2",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "number",
+          "physicalName": "column_2",
+          "physicalType": "DECIMAL(12,2)",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_2",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/customer_profile/column_2",
+                  "physical_name": "prod.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3777,
+                "column_asset_id": 3780,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3781",
+          "name": "column_3",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "boolean",
+          "physicalName": "column_3",
+          "physicalType": "BOOLEAN",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_3",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/customer_profile/column_3",
+                  "physical_name": "prod.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3777,
+                "column_asset_id": 3781,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3782",
+          "name": "column_4",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "date",
+          "physicalName": "column_4",
+          "physicalType": "DATE",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_4",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/customer_profile/column_4",
+                  "physical_name": "prod.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3777,
+                "column_asset_id": 3782,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3783",
+          "name": "column_5",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "timestamp",
+          "physicalName": "column_5",
+          "physicalType": "TIMESTAMP",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_5",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/customer_profile/column_5",
+                  "physical_name": "prod.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3777,
+                "column_asset_id": 3783,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3784",
+          "name": "column_6",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "number",
+          "physicalName": "column_6",
+          "physicalType": "DOUBLE",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_6",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/customer_profile/column_6",
+                  "physical_name": "prod.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3777,
+                "column_asset_id": 3784,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3785",
+          "name": "column_7",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "integer",
+          "physicalName": "column_7",
+          "physicalType": "INT",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_7",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/customer_profile/column_7",
+                  "physical_name": "prod.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3777,
+                "column_asset_id": 3785,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        }
+      ],
+      "description": "Actual requested table",
+      "logicalType": "object",
+      "businessName": "Customer profile",
+      "physicalName": "prod.customer.customer_profile",
+      "physicalType": "table",
+      "customProperties": [
+        {
+          "value": {
+            "location": {
+              "cloud": "azure",
+              "table": "customer_profile",
+              "column": null,
+              "catalog": "prod",
+              "database": null,
+              "metastore": "metastore-a",
+              "workspace": "workspace-a",
+              "environment": "prod",
+              "schema_name": "customer",
+              "source_type": "databricks_unity_catalog",
+              "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/customer_profile",
+              "physical_name": "prod.customer.customer_profile",
+              "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+              "source_system_id": 205,
+              "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+            },
+            "table_asset_id": 3777,
+            "column_asset_id": null,
+            "data_product_id": 390,
+            "classification_code": "CONFIDENTIAL"
+          },
+          "vendor": "marketplace",
+          "property": "assetIdentity"
+        }
+      ]
+    },
+    {
+      "id": "product-390-table-3788",
+      "name": "product-390:odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0:finance.customer.customer_profile",
+      "properties": [
+        {
+          "id": "column-3789",
+          "name": "column_0",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "integer",
+          "physicalName": "column_0",
+          "physicalType": "BIGINT",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_0",
+                  "catalog": "finance",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer/customer_profile/column_0",
+                  "physical_name": "finance.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3788,
+                "column_asset_id": 3789,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3790",
+          "name": "column_1",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "string",
+          "physicalName": "column_1",
+          "physicalType": "VARCHAR(40)",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_1",
+                  "catalog": "finance",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer/customer_profile/column_1",
+                  "physical_name": "finance.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3788,
+                "column_asset_id": 3790,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3791",
+          "name": "column_2",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "number",
+          "physicalName": "column_2",
+          "physicalType": "DECIMAL(12,2)",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_2",
+                  "catalog": "finance",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer/customer_profile/column_2",
+                  "physical_name": "finance.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3788,
+                "column_asset_id": 3791,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3792",
+          "name": "column_3",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "boolean",
+          "physicalName": "column_3",
+          "physicalType": "BOOLEAN",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_3",
+                  "catalog": "finance",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer/customer_profile/column_3",
+                  "physical_name": "finance.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3788,
+                "column_asset_id": 3792,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3793",
+          "name": "column_4",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "date",
+          "physicalName": "column_4",
+          "physicalType": "DATE",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_4",
+                  "catalog": "finance",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer/customer_profile/column_4",
+                  "physical_name": "finance.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3788,
+                "column_asset_id": 3793,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3794",
+          "name": "column_5",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "timestamp",
+          "physicalName": "column_5",
+          "physicalType": "TIMESTAMP",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_5",
+                  "catalog": "finance",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer/customer_profile/column_5",
+                  "physical_name": "finance.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3788,
+                "column_asset_id": 3794,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3795",
+          "name": "column_6",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "number",
+          "physicalName": "column_6",
+          "physicalType": "DOUBLE",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_6",
+                  "catalog": "finance",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer/customer_profile/column_6",
+                  "physical_name": "finance.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3788,
+                "column_asset_id": 3795,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3796",
+          "name": "column_7",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "integer",
+          "physicalName": "column_7",
+          "physicalType": "INT",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_7",
+                  "catalog": "finance",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer/customer_profile/column_7",
+                  "physical_name": "finance.customer.customer_profile",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3788,
+                "column_asset_id": 3796,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        }
+      ],
+      "description": "Actual requested table",
+      "logicalType": "object",
+      "businessName": "Customer profile",
+      "physicalName": "finance.customer.customer_profile",
+      "physicalType": "table",
+      "customProperties": [
+        {
+          "value": {
+            "location": {
+              "cloud": "azure",
+              "table": "customer_profile",
+              "column": null,
+              "catalog": "finance",
+              "database": null,
+              "metastore": "metastore-a",
+              "workspace": "workspace-a",
+              "environment": "prod",
+              "schema_name": "customer",
+              "source_type": "databricks_unity_catalog",
+              "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer/customer_profile",
+              "physical_name": "finance.customer.customer_profile",
+              "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer",
+              "source_system_id": 205,
+              "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+            },
+            "table_asset_id": 3788,
+            "column_asset_id": null,
+            "data_product_id": 390,
+            "classification_code": "CONFIDENTIAL"
+          },
+          "vendor": "marketplace",
+          "property": "assetIdentity"
+        }
+      ]
+    },
+    {
+      "id": "product-390-table-3797",
+      "name": "product-390:odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0:prod.customer.transactions",
+      "properties": [
+        {
+          "id": "column-3798",
+          "name": "column_0",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "integer",
+          "physicalName": "column_0",
+          "physicalType": "BIGINT",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "transactions",
+                  "column": "column_0",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/transactions/column_0",
+                  "physical_name": "prod.customer.transactions",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3797,
+                "column_asset_id": 3798,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3799",
+          "name": "column_1",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "string",
+          "physicalName": "column_1",
+          "physicalType": "VARCHAR(40)",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "transactions",
+                  "column": "column_1",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/transactions/column_1",
+                  "physical_name": "prod.customer.transactions",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3797,
+                "column_asset_id": 3799,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3800",
+          "name": "column_2",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "number",
+          "physicalName": "column_2",
+          "physicalType": "DECIMAL(12,2)",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "transactions",
+                  "column": "column_2",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/transactions/column_2",
+                  "physical_name": "prod.customer.transactions",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3797,
+                "column_asset_id": 3800,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3801",
+          "name": "column_3",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "boolean",
+          "physicalName": "column_3",
+          "physicalType": "BOOLEAN",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "transactions",
+                  "column": "column_3",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/transactions/column_3",
+                  "physical_name": "prod.customer.transactions",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3797,
+                "column_asset_id": 3801,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3802",
+          "name": "column_4",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "date",
+          "physicalName": "column_4",
+          "physicalType": "DATE",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "transactions",
+                  "column": "column_4",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/transactions/column_4",
+                  "physical_name": "prod.customer.transactions",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3797,
+                "column_asset_id": 3802,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3803",
+          "name": "column_5",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "timestamp",
+          "physicalName": "column_5",
+          "physicalType": "TIMESTAMP",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "transactions",
+                  "column": "column_5",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/transactions/column_5",
+                  "physical_name": "prod.customer.transactions",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3797,
+                "column_asset_id": 3803,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3804",
+          "name": "column_6",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "number",
+          "physicalName": "column_6",
+          "physicalType": "DOUBLE",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "transactions",
+                  "column": "column_6",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/transactions/column_6",
+                  "physical_name": "prod.customer.transactions",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3797,
+                "column_asset_id": 3804,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3805",
+          "name": "column_7",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "integer",
+          "physicalName": "column_7",
+          "physicalType": "INT",
+          "classification": "CONFIDENTIAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "transactions",
+                  "column": "column_7",
+                  "catalog": "prod",
+                  "database": null,
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "prod",
+                  "schema_name": "customer",
+                  "source_type": "databricks_unity_catalog",
+                  "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/transactions/column_7",
+                  "physical_name": "prod.customer.transactions",
+                  "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+                  "source_system_id": 205,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+                },
+                "table_asset_id": 3797,
+                "column_asset_id": 3805,
+                "data_product_id": 390,
+                "classification_code": "CONFIDENTIAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        }
+      ],
+      "description": "Actual requested table",
+      "logicalType": "object",
+      "businessName": "Customer profile",
+      "physicalName": "prod.customer.transactions",
+      "physicalType": "table",
+      "customProperties": [
+        {
+          "value": {
+            "location": {
+              "cloud": "azure",
+              "table": "transactions",
+              "column": null,
+              "catalog": "prod",
+              "database": null,
+              "metastore": "metastore-a",
+              "workspace": "workspace-a",
+              "environment": "prod",
+              "schema_name": "customer",
+              "source_type": "databricks_unity_catalog",
+              "canonical_uri": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer/transactions",
+              "physical_name": "prod.customer.transactions",
+              "server_reference": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+              "source_system_id": 205,
+              "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+            },
+            "table_asset_id": 3797,
+            "column_asset_id": null,
+            "data_product_id": 390,
+            "classification_code": "CONFIDENTIAL"
+          },
+          "vendor": "marketplace",
+          "property": "assetIdentity"
+        }
+      ]
+    },
+    {
+      "id": "product-391-table-3807",
+      "name": "product-391:odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1:db_0.customer_profile",
+      "properties": [
+        {
+          "id": "column-3808",
+          "name": "column_0",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "integer",
+          "physicalName": "column_0",
+          "physicalType": "BIGINT",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_0",
+                  "catalog": null,
+                  "database": "db_0",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0/customer_profile/column_0",
+                  "physical_name": "db_0.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3807,
+                "column_asset_id": 3808,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3809",
+          "name": "column_1",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "string",
+          "physicalName": "column_1",
+          "physicalType": "VARCHAR(40)",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_1",
+                  "catalog": null,
+                  "database": "db_0",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0/customer_profile/column_1",
+                  "physical_name": "db_0.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3807,
+                "column_asset_id": 3809,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3810",
+          "name": "column_2",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "number",
+          "physicalName": "column_2",
+          "physicalType": "DECIMAL(12,2)",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_2",
+                  "catalog": null,
+                  "database": "db_0",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0/customer_profile/column_2",
+                  "physical_name": "db_0.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3807,
+                "column_asset_id": 3810,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3811",
+          "name": "column_3",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "boolean",
+          "physicalName": "column_3",
+          "physicalType": "BOOLEAN",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_3",
+                  "catalog": null,
+                  "database": "db_0",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0/customer_profile/column_3",
+                  "physical_name": "db_0.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3807,
+                "column_asset_id": 3811,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3812",
+          "name": "column_4",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "date",
+          "physicalName": "column_4",
+          "physicalType": "DATE",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_4",
+                  "catalog": null,
+                  "database": "db_0",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0/customer_profile/column_4",
+                  "physical_name": "db_0.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3807,
+                "column_asset_id": 3812,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3813",
+          "name": "column_5",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "timestamp",
+          "physicalName": "column_5",
+          "physicalType": "TIMESTAMP",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_5",
+                  "catalog": null,
+                  "database": "db_0",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0/customer_profile/column_5",
+                  "physical_name": "db_0.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3807,
+                "column_asset_id": 3813,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3814",
+          "name": "column_6",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "number",
+          "physicalName": "column_6",
+          "physicalType": "DOUBLE",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_6",
+                  "catalog": null,
+                  "database": "db_0",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0/customer_profile/column_6",
+                  "physical_name": "db_0.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3807,
+                "column_asset_id": 3814,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3815",
+          "name": "column_7",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "integer",
+          "physicalName": "column_7",
+          "physicalType": "INT",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_7",
+                  "catalog": null,
+                  "database": "db_0",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0/customer_profile/column_7",
+                  "physical_name": "db_0.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3807,
+                "column_asset_id": 3815,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        }
+      ],
+      "description": "Actual requested table",
+      "logicalType": "object",
+      "businessName": "Customer profile",
+      "physicalName": "db_0.customer_profile",
+      "physicalType": "table",
+      "customProperties": [
+        {
+          "value": {
+            "location": {
+              "cloud": null,
+              "table": "customer_profile",
+              "column": null,
+              "catalog": null,
+              "database": "db_0",
+              "metastore": null,
+              "workspace": null,
+              "environment": "test",
+              "schema_name": null,
+              "source_type": "mysql",
+              "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0/customer_profile",
+              "physical_name": "db_0.customer_profile",
+              "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0",
+              "source_system_id": 206,
+              "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+            },
+            "table_asset_id": 3807,
+            "column_asset_id": null,
+            "data_product_id": 391,
+            "classification_code": "INTERNAL"
+          },
+          "vendor": "marketplace",
+          "property": "assetIdentity"
+        }
+      ]
+    },
+    {
+      "id": "product-391-table-3817",
+      "name": "product-391:odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1:db_1.customer_profile",
+      "properties": [
+        {
+          "id": "column-3818",
+          "name": "column_0",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "integer",
+          "physicalName": "column_0",
+          "physicalType": "BIGINT",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_0",
+                  "catalog": null,
+                  "database": "db_1",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1/customer_profile/column_0",
+                  "physical_name": "db_1.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3817,
+                "column_asset_id": 3818,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3819",
+          "name": "column_1",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "string",
+          "physicalName": "column_1",
+          "physicalType": "VARCHAR(40)",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_1",
+                  "catalog": null,
+                  "database": "db_1",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1/customer_profile/column_1",
+                  "physical_name": "db_1.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3817,
+                "column_asset_id": 3819,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3820",
+          "name": "column_2",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "number",
+          "physicalName": "column_2",
+          "physicalType": "DECIMAL(12,2)",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_2",
+                  "catalog": null,
+                  "database": "db_1",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1/customer_profile/column_2",
+                  "physical_name": "db_1.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3817,
+                "column_asset_id": 3820,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3821",
+          "name": "column_3",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "boolean",
+          "physicalName": "column_3",
+          "physicalType": "BOOLEAN",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_3",
+                  "catalog": null,
+                  "database": "db_1",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1/customer_profile/column_3",
+                  "physical_name": "db_1.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3817,
+                "column_asset_id": 3821,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3822",
+          "name": "column_4",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "date",
+          "physicalName": "column_4",
+          "physicalType": "DATE",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_4",
+                  "catalog": null,
+                  "database": "db_1",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1/customer_profile/column_4",
+                  "physical_name": "db_1.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3817,
+                "column_asset_id": 3822,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3823",
+          "name": "column_5",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "timestamp",
+          "physicalName": "column_5",
+          "physicalType": "TIMESTAMP",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_5",
+                  "catalog": null,
+                  "database": "db_1",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1/customer_profile/column_5",
+                  "physical_name": "db_1.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3817,
+                "column_asset_id": 3823,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3824",
+          "name": "column_6",
+          "required": true,
+          "description": "Discovered source column",
+          "logicalType": "number",
+          "physicalName": "column_6",
+          "physicalType": "DOUBLE",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_6",
+                  "catalog": null,
+                  "database": "db_1",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1/customer_profile/column_6",
+                  "physical_name": "db_1.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3817,
+                "column_asset_id": 3824,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        },
+        {
+          "id": "column-3825",
+          "name": "column_7",
+          "required": false,
+          "description": "Discovered source column",
+          "logicalType": "integer",
+          "physicalName": "column_7",
+          "physicalType": "INT",
+          "classification": "INTERNAL",
+          "customProperties": [
+            {
+              "value": {
+                "location": {
+                  "cloud": null,
+                  "table": "customer_profile",
+                  "column": "column_7",
+                  "catalog": null,
+                  "database": "db_1",
+                  "metastore": null,
+                  "workspace": null,
+                  "environment": "test",
+                  "schema_name": null,
+                  "source_type": "mysql",
+                  "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1/customer_profile/column_7",
+                  "physical_name": "db_1.customer_profile",
+                  "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1",
+                  "source_system_id": 206,
+                  "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+                },
+                "table_asset_id": 3817,
+                "column_asset_id": 3825,
+                "data_product_id": 391,
+                "classification_code": "INTERNAL"
+              },
+              "vendor": "marketplace",
+              "property": "assetIdentity"
+            }
+          ]
+        }
+      ],
+      "description": "Actual requested table",
+      "logicalType": "object",
+      "businessName": "Customer profile",
+      "physicalName": "db_1.customer_profile",
+      "physicalType": "view",
+      "customProperties": [
+        {
+          "value": {
+            "location": {
+              "cloud": null,
+              "table": "customer_profile",
+              "column": null,
+              "catalog": null,
+              "database": "db_1",
+              "metastore": null,
+              "workspace": null,
+              "environment": "test",
+              "schema_name": null,
+              "source_type": "mysql",
+              "canonical_uri": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1/customer_profile",
+              "physical_name": "db_1.customer_profile",
+              "server_reference": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1",
+              "source_system_id": 206,
+              "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+            },
+            "table_asset_id": 3817,
+            "column_asset_id": null,
+            "data_product_id": 391,
+            "classification_code": "INTERNAL"
+          },
+          "vendor": "marketplace",
+          "property": "assetIdentity"
+        }
+      ]
+    }
+  ],
+  "status": "proposed",
+  "servers": [
+    {
+      "type": "custom",
+      "server": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_0",
+      "environment": "test",
+      "customProperties": [
+        {
+          "value": {
+            "source_type": "mysql",
+            "source_system_id": 206,
+            "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+          },
+          "vendor": "marketplace",
+          "property": "sourceIdentity"
+        }
+      ]
+    },
+    {
+      "type": "custom",
+      "server": "mysql://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1/db_1",
+      "environment": "test",
+      "customProperties": [
+        {
+          "value": {
+            "source_type": "mysql",
+            "source_system_id": 206,
+            "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-1"
+          },
+          "vendor": "marketplace",
+          "property": "sourceIdentity"
+        }
+      ]
+    },
+    {
+      "type": "databricks",
+      "schema": "customer",
+      "server": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/finance/customer",
+      "catalog": "finance",
+      "environment": "prod",
+      "customProperties": [
+        {
+          "value": {
+            "source_type": "databricks_unity_catalog",
+            "source_system_id": 205,
+            "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+          },
+          "vendor": "marketplace",
+          "property": "sourceIdentity"
+        }
+      ]
+    },
+    {
+      "type": "databricks",
+      "schema": "customer",
+      "server": "unity_catalog://odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0/prod/customer",
+      "catalog": "prod",
+      "environment": "prod",
+      "customProperties": [
+        {
+          "value": {
+            "source_type": "databricks_unity_catalog",
+            "source_system_id": 205,
+            "source_system_code": "odcs-2da8606fb3c5483abcb7d2f5fe92ee8d-0"
+          },
+          "vendor": "marketplace",
+          "property": "sourceIdentity"
+        }
+      ]
+    }
+  ],
+  "version": "1.0.0",
+  "apiVersion": "v3.2.0",
+  "description": {
+    "usage": "Reviewed consumer intent",
+    "purpose": "Regional risk analysis"
+  },
+  "customProperties": [
+    {
+      "value": {
+        "policies": {
+          "target": "source_system",
+          "columns": [
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3777,
+              "column_asset_id": 3778,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3777,
+              "column_asset_id": 3779,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3777,
+              "column_asset_id": 3780,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3777,
+              "column_asset_id": 3781,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3777,
+              "column_asset_id": 3782,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3777,
+              "column_asset_id": 3783,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3777,
+              "column_asset_id": 3784,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3777,
+              "column_asset_id": 3785,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3788,
+              "column_asset_id": 3789,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3788,
+              "column_asset_id": 3790,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3788,
+              "column_asset_id": 3791,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3788,
+              "column_asset_id": 3792,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3788,
+              "column_asset_id": 3793,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3788,
+              "column_asset_id": 3794,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3788,
+              "column_asset_id": 3795,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3788,
+              "column_asset_id": 3796,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3797,
+              "column_asset_id": 3798,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3797,
+              "column_asset_id": 3799,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3797,
+              "column_asset_id": 3800,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3797,
+              "column_asset_id": 3801,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3797,
+              "column_asset_id": 3802,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3797,
+              "column_asset_id": 3803,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3797,
+              "column_asset_id": 3804,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3797,
+              "column_asset_id": 3805,
+              "data_product_id": 390,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3807,
+              "column_asset_id": 3808,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3807,
+              "column_asset_id": 3809,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3807,
+              "column_asset_id": 3810,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3807,
+              "column_asset_id": 3811,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3807,
+              "column_asset_id": 3812,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3807,
+              "column_asset_id": 3813,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3807,
+              "column_asset_id": 3814,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3807,
+              "column_asset_id": 3815,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3817,
+              "column_asset_id": 3818,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3817,
+              "column_asset_id": 3819,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3817,
+              "column_asset_id": 3820,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3817,
+              "column_asset_id": 3821,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3817,
+              "column_asset_id": 3822,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3817,
+              "column_asset_id": 3823,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3817,
+              "column_asset_id": 3824,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            },
+            {
+              "action": "include",
+              "reason": "Requested by the consumer",
+              "parameters": {},
+              "table_asset_id": 3817,
+              "column_asset_id": 3825,
+              "data_product_id": 391,
+              "masking_policy_id": null,
+              "expected_output_type": null,
+              "masking_policy_version": null
+            }
+          ],
+          "row_filters": [],
+          "shared_conditions": [],
+          "product_conditions": []
+        },
+        "filter_previews": [],
+        "data_product_ids": [
+          390,
+          391
+        ],
+        "extension_version": 1,
+        "data_use_contract_id": 267
+      },
+      "vendor": "marketplace",
+      "property": "contractScope"
+    }
+  ]
+}

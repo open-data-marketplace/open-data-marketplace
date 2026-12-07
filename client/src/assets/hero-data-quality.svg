@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="700" viewBox="0 0 1600 700" fill="none">
+  <defs>
+    <linearGradient id="wash" x1="0" y1="0" x2="1600" y2="700" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7FBFC"/>
+      <stop offset=".46" stop-color="#E9F5F7"/>
+      <stop offset="1" stop-color="#C8E3E8"/>
+    </linearGradient>
+    <linearGradient id="column" x1="936" y1="155" x2="1367" y2="593" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5FCFD"/>
+      <stop offset=".48" stop-color="#9FCBD3"/>
+      <stop offset="1" stop-color="#5B9BA7"/>
+    </linearGradient>
+    <linearGradient id="node" x1="1136" y1="233" x2="1279" y2="373" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D1EBEF"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(346 0 0 305 1215 356)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#78B7C2" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#78B7C2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft-shadow" x="830" y="92" width="654" height="553" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="17"/>
+    </filter>
+  </defs>
+  <path fill="url(#wash)" d="M0 0h1600v700H0z"/>
+  <g transform="translate(150 0)">
+  <path fill="url(#glow)" d="M800 0h800v700H800z"/>
+  <g opacity=".42" stroke="#7CAEB7" stroke-width="2">
+    <path d="m920 174 145 90 125-40 154 86"/>
+    <path d="m884 411 168-88 138 77 191-61"/>
+    <path d="m1010 549 42-226 158-99 31 176 129 25"/>
+    <path d="m1065 264 25 245 100 40 112-117"/>
+  </g>
+  <g fill="#F8FDFE" stroke="#6DA6B0" stroke-width="3">
+    <circle cx="920" cy="174" r="12"/>
+    <circle cx="1065" cy="264" r="11"/>
+    <circle cx="1190" cy="224" r="11"/>
+    <circle cx="1344" cy="310" r="12"/>
+    <circle cx="884" cy="411" r="10"/>
+    <circle cx="1052" cy="323" r="13"/>
+    <circle cx="1190" cy="400" r="12"/>
+    <circle cx="1381" cy="339" r="10"/>
+    <circle cx="1010" cy="549" r="10"/>
+    <circle cx="1090" cy="509" r="11"/>
+    <circle cx="1202" cy="549" r="12"/>
+    <circle cx="1314" cy="432" r="11"/>
+  </g>
+  <g filter="url(#soft-shadow)" opacity=".34">
+    <path fill="#376E79" d="M1013 183h287l113 102v236l-103 61h-265l-88-80V263l56-80Z"/>
+  </g>
+  <path fill="url(#column)" stroke="#6A9EA7" stroke-opacity=".48" stroke-width="2" d="M1009 187h278l101 91v230l-99 59h-258l-88-78V267l66-80Z"/>
+  <path stroke="#F8FFFF" stroke-opacity=".75" stroke-width="3" d="M1036 219h232l82 72v194l-78 48h-213l-69-62V280l46-61Z"/>
+  <g opacity=".52" stroke="#4F8994" stroke-width="3">
+    <path d="m1063 276 120 70 104-45 95 54"/>
+    <path d="m1035 421 145-76 120 75 82-25"/>
+    <path d="m1087 495 93-150 19-102"/>
+  </g>
+  <g fill="#F8FDFE" stroke="#4C8994" stroke-width="3">
+    <circle cx="1063" cy="276" r="9"/>
+    <circle cx="1183" cy="346" r="11"/>
+    <circle cx="1287" cy="301" r="9"/>
+    <circle cx="1382" cy="355" r="10"/>
+    <circle cx="1035" cy="421" r="9"/>
+    <circle cx="1300" cy="420" r="11"/>
+    <circle cx="1382" cy="395" r="8"/>
+    <circle cx="1087" cy="495" r="9"/>
+  </g>
+  <circle cx="1202" cy="346" r="75" fill="url(#node)" stroke="#43828D" stroke-width="4"/>
+  <circle cx="1202" cy="346" r="57" stroke="#71AEB8" stroke-opacity=".7" stroke-width="2"/>
+  <path d="M1168 346h18l10-17 16 34 10-17h24" stroke="#187A87" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/>
+  <path fill="#D9EDF0" d="M971 610h427v16H971z" opacity=".8"/>
+  <path fill="#B3D5DA" d="M1008 632h354v8h-354z" opacity=".75"/>
+  </g>
+</svg>

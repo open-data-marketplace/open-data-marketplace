@@ -1,0 +1,65 @@
+server {
+    listen 8080 default_server;
+    server_name ${ODM_HOSTNAME};
+    if ($host != "${ODM_HOSTNAME}") { return 421; }
+    return 308 https://${ODM_PUBLIC_AUTHORITY}$request_uri;
+}
+
+server {
+    listen 8443 ssl default_server;
+    server_name ${ODM_HOSTNAME};
+    if ($host != "${ODM_HOSTNAME}") { return 421; }
+
+    ssl_certificate /run/secrets/proxy_cert;
+    ssl_certificate_key /run/secrets/proxy_key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy $odm_referrer_policy always;
+    # Protect the static Marketplace shell and proxy error pages from framing.
+    add_header Content-Security-Policy "frame-ancestors 'none'" always;
+    add_header X-Frame-Options DENY always;
+    add_header Retry-After $odm_edge_retry_after always;
+    # Emit one copy and preserve a route's referrer policy, including no-referrer on OIDC.
+    proxy_hide_header X-Content-Type-Options;
+    proxy_hide_header Referrer-Policy;
+    proxy_hide_header X-Frame-Options;
+
+    client_max_body_size 32m;
+    client_body_timeout 30s;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 180s;
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    # Let the API deny unauthorized uploads before the proxy reads the whole body.
+    proxy_request_buffering off;
+    proxy_set_header Connection "";
+    proxy_set_header Host ${ODM_PUBLIC_AUTHORITY};
+    proxy_set_header X-Forwarded-Host "";
+    proxy_set_header Forwarded "";
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-Proto https;
+
+    # Docker can change the API address when its container is replaced.
+    resolver 127.0.0.11 valid=5s ipv6=off;
+    resolver_timeout 3s;
+    set $odm_api http://api:8000;
+
+    location ~ ^/(?:api/)?(?:health|ready|internal|docs|redoc|openapi\.json)(?:/|$) {
+        return 404;
+    }
+
+    # Each proxied location declares the site limit because location limits replace inherited rules.
+    location ~ ^/(?:api/)?auth/(?:login|register|oidc/login)(?:/|$) {
+        limit_req zone=authentication burst=8 nodelay;
+        client_max_body_size 64k;
+        limit_req zone=deployment_requests burst=120 nodelay;
+        proxy_pass $odm_api;
+    }
+
+    location / {
+        limit_req zone=deployment_requests burst=120 nodelay;
+        proxy_pass $odm_api;
+    }
+}

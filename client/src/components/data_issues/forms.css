@@ -1,0 +1,10 @@
+/* Issue forms keep keyboard focus visible without a broad dropdown halo. */
+.subtle-control-focus :is(input, select, textarea, .app-select__trigger) {
+  --focus-width: var(--border-width);
+  --focus-offset: var(--border-width);
+}
+.subtle-control-focus
+  .app-select
+  .app-select__trigger[role='combobox']:is(:focus-visible, [aria-expanded='true']) {
+  box-shadow: none;
+}

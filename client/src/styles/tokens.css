@@ -1,0 +1,318 @@
+:root {
+  /* Entity marks retain their identity without becoming action or lifecycle colors. */
+  --entity-icon-xs: 14px;
+  --entity-business-rule-primary: #087f8c;
+  --entity-business-rule-color: #00656d;
+  --entity-business-rule-background: #dff4f2;
+  --business-rule-table-min-width: 700px;
+  --entity-icon-sm: 16px;
+  --entity-icon-md: 20px;
+  --entity-icon-lg: 24px;
+  --entity-icon-xl: 32px;
+  /* Table actions keep usable targets while narrative columns receive the remaining width. */
+  --table-actions-pair-width: 8rem;
+  --table-action-width: 8.5rem;
+  --table-navigation-width: 7rem;
+  --table-state-width: 7rem;
+  --table-date-width: 10rem;
+  /* Relationship workspaces keep a usable narrow-screen floor and avoid oversized desktop canvases. */
+  --relationship-workspace-min-height: 24rem;
+  --relationship-workspace-max-height: 40rem;
+  /* Entity identity keeps a predictable footprint while long business content may grow. */
+  --entity-hero-photo-height: 13rem;
+  --entity-hero-graphic-height: 11rem;
+  --entity-hero-neutral-height: 8rem;
+  --entity-hero-compact-height: 6rem;
+  --entity-hero-expanded-height: 15rem;
+  --entity-hero-icon-size: 4rem;
+  --entity-hero-icon-glyph: 1.75rem;
+  --entity-hero-padding: var(--space-6);
+  --entity-hero-overlay: linear-gradient(
+    90deg,
+    var(--bg-surface) 0%,
+    color-mix(in srgb, var(--bg-surface) 96%, transparent) 30%,
+    color-mix(in srgb, var(--bg-surface) 72%, transparent) 68%,
+    color-mix(in srgb, var(--bg-surface) 38%, transparent) 100%
+  );
+  /* Breadcrumb identity stays compact while narrow-screen links retain touch targets. */
+  --breadcrumb-menu-layer: 30;
+  --breadcrumb-label-max-width: 48ch;
+  --breadcrumb-height: 36px;
+  --breadcrumb-dot-size: 6px;
+  --tag-dialog-width: 32rem;
+  /* Usage approvals include a complete table/column policy review in both owner and administrator flows. */
+  --usage-review-dialog-width: 70rem;
+  --tag-management-width: 52rem;
+  --tag-table-width: 40rem;
+  --tag-list-height: 22rem;
+  --tag-contrast-dark: #000000;
+  /* Orange identifies navigation and opted-in page actions; semantic status colors stay independent. */
+  --brand-orange: #ff6600;
+  --data-product-publication-accent: #ea650d;
+  --brand-text: #ad4500;
+  /* Text on peach surfaces keeps its own contrast independently of brighter filled actions. */
+  --brand-text-hover: #a64200;
+  --brand-text-dark: #ffad70;
+  --brand-action: #cc4c00;
+  --brand-action-hover: #bf4900;
+  --brand-action-active: #b84a00;
+  --brand-soft: #fff3e9;
+  --brand-light: #ffe3d2;
+  --brand-hover-soft: #ffe9db;
+  --brand-avatar-hover: #ffd5bc;
+  --brand-soft-ring: color-mix(in srgb, var(--brand-orange) 8%, transparent);
+  /* Workspace surfaces use a calm navy/slate hierarchy without recoloring the landing page. */
+  --workspace-navy: #10264a;
+  --workspace-navy-hover: #0d1e39;
+  --workspace-slate: #5b6b82;
+  --workspace-surface: #f5f7fa;
+  --workspace-border: #e2e8f0;
+  --workspace-hover: #edf1f7;
+  --workspace-dark-link: #b7c8e8;
+  --workspace-dark-link-hover: #d8e2f2;
+  --workspace-dark-slate: #8291a7;
+  --workspace-dark-hover: #293342;
+  --navigation-active-indicator: var(--brand-orange);
+  /* The landing photograph stays light and readable, independently of the surrounding theme. */
+  --landing-hero-ink: #071b3a;
+  --landing-hero-surface: rgba(255, 255, 255, 0.94);
+  --landing-hero-overlay: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.88) 22%,
+    rgba(255, 255, 255, 0.6) 42%,
+    rgba(255, 255, 255, 0.22) 62%,
+    rgba(255, 255, 255, 0) 82%
+  );
+  --landing-hero-overlay-mobile: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.97) 0%,
+    rgba(255, 255, 255, 0.88) 60%,
+    rgba(255, 255, 255, 0.58) 100%
+  );
+  --landing-hero-bottom-fade: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--bg-canvas) 35%, transparent) 55%,
+    var(--bg-canvas) 100%
+  );
+  /* Landing composition extends the existing container and palette without changing other pages. */
+  --landing-page-gutter: clamp(var(--space-5), 7vw, calc(var(--space-9) + var(--space-6)));
+  --landing-action-border: color-mix(in srgb, var(--brand-orange) 35%, transparent);
+  --landing-card-border: color-mix(in srgb, var(--brand-orange) 14%, var(--bg-surface));
+  --landing-promo-surface: linear-gradient(
+    115deg,
+    var(--bg-surface) 0%,
+    color-mix(in srgb, var(--bg-surface) 94%, var(--brand-light)) 55%,
+    color-mix(in srgb, var(--bg-surface) 65%, var(--brand-light)) 100%
+  );
+  --landing-side-surface: linear-gradient(
+    145deg,
+    var(--bg-surface),
+    color-mix(in srgb, var(--bg-surface) 75%, var(--brand-light))
+  );
+  --landing-card-shadow: 0 4px 18px rgba(7, 27, 58, 0.035);
+  --landing-leaf-highlight: #fff4dc;
+  --landing-leaf-peach: #ffd8b7;
+  --landing-leaf-orange: #ef761d;
+  --landing-explore-product: #fff0e8;
+  --landing-explore-domain: #eaf4ff;
+  --landing-explore-term: #fff6e6;
+  --landing-explore-use-case: #f4edff;
+  /* Landing controls share the application action palette; their geometry stays page-specific. */
+  --landing-action: var(--brand-action);
+  --landing-action-hover: var(--brand-action-hover);
+  --landing-action-active: var(--brand-action-active);
+  --landing-action-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --landing-search-height: clamp(46px, 3.65vw, 52px);
+  --landing-search-action-height: clamp(36px, 2.8vw, 40px);
+  --landing-search-max-width: clamp(55rem, calc(50vw + 10rem), 64rem);
+  --landing-search-radius: 10px;
+  --landing-search-action-radius: 9px;
+  /* Compact suggestions share existing brand surfaces, geometry and identity glyphs. */
+  --typeahead-width: 660px;
+  --typeahead-row-height: 56px;
+  --typeahead-small-font: 10px;
+  --typeahead-description-font: 11.5px;
+  --typeahead-surface: rgba(255, 255, 255, 0.98);
+  --typeahead-shadow: 0 18px 48px rgba(7, 27, 58, 0.11), 0 4px 12px rgba(7, 27, 58, 0.045);
+  --landing-search-shadow: 0 4px 16px rgba(7, 27, 58, 0.07), 0 1px 4px rgba(7, 27, 58, 0.03);
+  --brand-focus: #ff8a33;
+  --breadcrumb-surface: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.92),
+    rgba(255, 239, 225, 0.82)
+  );
+  --breadcrumb-border: color-mix(in srgb, var(--brand-orange) 18%, transparent);
+  --breadcrumb-text: #596169;
+  --breadcrumb-blur: 10px;
+  --breadcrumb-shadow: 0 2px 5px rgba(95, 50, 20, 0.05), 0 5px 12px rgba(95, 50, 20, 0.025);
+  --brand-motif: #f39200;
+  --brand-motif-dark: #d97706;
+  --green-900: #123f2b;
+  --green-800: #185c3a;
+  --green-700: #247049;
+  --green-100: #dceee3;
+  --green-050: #edf6f0;
+  --neutral-000: #ffffff;
+  --neutral-050: #f7f8f6;
+  --neutral-100: #e8ece9;
+  --neutral-200: #dce1de;
+  --neutral-600: #747d85;
+  --neutral-700: #596169;
+  --neutral-800: #1e2429;
+  --neutral-950: #101820;
+  --neutral-dark-000: #f5f7f5;
+  --neutral-dark-100: #e6ebe7;
+  --neutral-dark-300: #c0cbc3;
+  --neutral-dark-500: #adbcb2;
+  --neutral-dark-700: #3a443e;
+  --neutral-dark-800: #303c34;
+  --neutral-dark-900: #1d2320;
+  --neutral-dark-950: #141816;
+  --font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+  --font-size-hero: 2.5rem;
+  --font-size-page-heading: 2rem;
+  --font-size-page-title: var(--font-size-page-heading);
+  --font-size-section-heading: 1.5rem;
+  --font-size-section-title: var(--font-size-section-heading);
+  --font-size-brand: 1.875rem;
+  --font-size-body: 1rem;
+  --font-size-card-title: 1.1875rem;
+  --font-size-small: 0.875rem;
+  --font-size-caption: 0.8125rem;
+  --font-size-control: 0.9375rem;
+  --font-size-metadata: 0.875rem;
+  --font-size-badge: 0.75rem;
+  --font-size-avatar-large: 1.6875rem;
+  /* Equivalent entity cards share the Product detail emphasis. */
+  --font-weight-card-title: var(--font-weight-semibold);
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --line-height-heading: 1.35;
+  --line-height-page-title: 1.2;
+  --line-height-page-description: var(--line-height-body);
+  --line-height-body: 1.5;
+  /* Expanded quality histories scroll locally before their axis captions become too small. */
+  --chart-score-width: 34.375rem;
+  --chart-measurement-width: 45rem;
+  --form-control-height: 46px;
+  --form-select-height: 44px;
+  --form-textarea-height: 110px;
+  --editor-form-max-width: 56rem;
+  --focus-width: 3px;
+  --focus-offset: 1px;
+  --disabled-opacity: 0.55;
+  --icon-size-small: 16px;
+  --icon-size-control: 18px;
+  --icon-size-close: 28px;
+  --feature-icon-size: 52px;
+  --feature-icon-glyph-size: 28px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 48px;
+  --space-9: 64px;
+  --space-10: 80px;
+  /* Outer page caps include the gutters; narrative and technical pages share one alignment contract. */
+  --layout-container-standard: 1440px;
+  --layout-container-wide: 1680px;
+  --layout-sidebar-compact: 320px;
+  --layout-sidebar-expanded: 420px;
+  --layout-sidebar-filter: 260px;
+  --layout-sidebar-filter-narrow: 220px;
+  --layout-sidebar-source: 380px;
+  --layout-sidebar-tools: 290px;
+  --layout-column-gap: var(--space-5);
+  --layout-section-gap: var(--space-5);
+  --layout-card-gap: var(--space-4);
+  --layout-prose-measure: 75ch;
+  --app-content-max-width: var(--layout-container-wide);
+  --app-page-padding: var(--space-6);
+  --app-header-height: 68px;
+  /* The grouped navigation remains anchored and proportional to the approved reference. */
+  --navigation-panel-width: clamp(350px, 27.4vw, 400px);
+  --navigation-panel-radius: 14px;
+  --navigation-icon-box: 44px;
+  --navigation-panel-shadow: 0 12px 32px rgba(12, 28, 54, 0.08), 0 3px 8px rgba(12, 28, 54, 0.04);
+  /* Upper compositions share density and hit targets without changing outer page geometry. */
+  --upper-navigation-height: var(--space-8);
+  --upper-compact-min-height: var(--space-10);
+  --upper-photo-min-height: 12rem;
+  --page-header-min-height: 10rem;
+  --page-header-padding-block: var(--space-4);
+  --page-hero-padding-block: var(--space-6);
+  --motion: 180ms;
+  --card-arrow-shift: 3px;
+  --shadow-xs: 0 2px 8px rgba(16, 24, 32, 0.05);
+  --entity-data-product-primary: #e87722;
+  --entity-data-product-color: #bc5914;
+  --entity-data-product-background: #fff1e6;
+  --entity-use-case-primary: #d97706;
+  --entity-use-case-color: #a95b05;
+  --entity-use-case-background: #fff5dc;
+  --entity-data-asset-primary: #2563eb;
+  --entity-data-asset-color: #2563eb;
+  --entity-data-asset-background: #eaf2ff;
+  --entity-glossary-primary: #7c3aed;
+  --entity-glossary-color: #7c3aed;
+  --entity-glossary-background: #f2eaff;
+  --entity-critical-data-element-primary: #dc2626;
+  --entity-critical-data-element-color: #dc2626;
+  --entity-critical-data-element-background: #feecec;
+  --entity-data-domain-primary: #0d9488;
+  --entity-data-domain-color: #087f75;
+  --entity-data-domain-background: #e2f7f3;
+  --entity-application-domain-primary: #4f46e5;
+  --entity-application-domain-color: #4f46e5;
+  --entity-application-domain-background: #eeedff;
+  --entity-data-use-contract-primary: #0891b2;
+  --entity-data-use-contract-color: #036b80;
+  --entity-data-use-contract-background: #e4f6fb;
+  --entity-tag-primary: #64748b;
+  --entity-tag-color: #64748b;
+  --entity-tag-background: #f1f5f9;
+  --entity-classification-primary: #b45309;
+  --entity-classification-color: #b45309;
+  --entity-classification-background: #fff2dd;
+  --entity-logical-data-model-primary: #7c3aed;
+  --entity-logical-data-model-color: #7c3aed;
+  --entity-logical-data-model-background: #f2eaff;
+}
+
+/* Entity identity surfaces adapt independently of action and lifecycle colors. */
+:root[data-theme='dark'] {
+  --entity-data-product-color: #ffb57b;
+  --entity-data-product-background: #3e2a1e;
+  --entity-use-case-color: #f9c36b;
+  --entity-use-case-background: #3b301c;
+  --entity-data-asset-color: #91b8ff;
+  --entity-data-asset-background: #202e49;
+  --entity-glossary-color: #c3a3ff;
+  --entity-glossary-background: #312746;
+  --entity-critical-data-element-color: #ffaaa5;
+  --entity-critical-data-element-background: #442626;
+  --entity-data-domain-color: #71d9cd;
+  --entity-data-domain-background: #1c3736;
+  --entity-application-domain-color: #b6b0ff;
+  --entity-application-domain-background: #292944;
+  --entity-data-use-contract-color: #74d7ec;
+  --entity-data-use-contract-background: #173640;
+  --entity-tag-color: #b5c4d5;
+  --entity-tag-background: #29333e;
+  --entity-classification-color: #f0c081;
+  --entity-classification-background: #3e301f;
+  --entity-logical-data-model-color: #c3a3ff;
+  --entity-business-rule-color: #86dcd6;
+  --entity-business-rule-background: #173d40;
+  --entity-logical-data-model-background: #312746;
+}

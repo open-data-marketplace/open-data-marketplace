@@ -1,0 +1,62 @@
+<svg
+  id="dark"
+  xmlns="http://www.w3.org/2000/svg"
+  width="960"
+  height="360"
+  viewBox="0 0 960 360"
+  fill="none"
+>
+  <!-- Classifications: Nested translucent boundaries around grouped data. -->
+  <style>
+    :root {
+      color: #b45309;
+    }
+    :root:target {
+      color: #f0c081;
+    }
+    .geometry {
+      stroke: currentColor;
+      stroke-opacity: 0.38;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .plane {
+      fill: currentColor;
+      fill-opacity: 0.12;
+    }
+    .side {
+      fill: currentColor;
+      fill-opacity: 0.18;
+    }
+    .top {
+      fill: currentColor;
+      fill-opacity: 0.05;
+    }
+    .node {
+      fill: currentColor;
+      fill-opacity: 0.48;
+      stroke: none;
+    }
+  </style>
+  <defs>
+    <linearGradient id="wash">
+      <stop stop-color="currentColor" stop-opacity=".06" />
+      <stop offset=".56" stop-color="currentColor" stop-opacity=".025" />
+      <stop offset="1" stop-color="currentColor" stop-opacity=".005" />
+    </linearGradient>
+  </defs>
+  <path d="M0 0H960V360H0Z" fill="url(#wash)" />
+  <g class="geometry">
+    <path class="plane" d="M745 184 889 259 745 334 601 259Z" />
+    <path class="plane" d="M745 145 864 209 745 273 626 209Z" />
+    <path class="plane" d="M745 108 839 160 745 212 651 160Z" />
+    <g transform="translate(714 88) scale(0.52)">
+      <path class="plane" d="M0 35 60 0 120 35v70l-60 35-60-35Z" />
+      <path class="top" d="M0 35 60 0 120 35 60 70Z" />
+      <path class="side" d="M60 70 120 35v70l-60 35Z" />
+      <path d="M0 35 60 70v70" fill="none" />
+    </g>
+    <path d="M601 259v-40M889 259v-40M626 209v-30M864 209v-30" fill="none" />
+  </g>
+</svg>

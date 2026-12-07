@@ -1,0 +1,1 @@
+export type StrategicDriverCode = "regulatory_compliance" | "operational_resilience" | "financial_performance" | "customer_experience" | "risk_management" | "strategic_transformation" | "competitive_advantage"

@@ -1,0 +1,110 @@
+name: PostgreSQL concurrency checks
+
+# Run the heavier race checks explicitly against disposable databases.
+on:
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      verified:
+        description: All expected migration and concurrency receipts passed with zero skips
+        value: ${{ jobs.backend-concurrency.outputs.verified }}
+
+permissions:
+  contents: read
+
+env:
+  ENV: test
+  PYTHON_DOTENV_DISABLED: "1"
+  DB_HOST: 127.0.0.1
+  DB_PORT: "5432"
+  DB_USER: postgres
+  DB_PASSWORD: ci-only
+  AUTH_MODE: local
+  OIDC_ENABLED: "false"
+  OPENAI_API_KEY: ""
+  EMBEDDING_MODEL_DOWNLOAD_ENABLED: "false"
+  EMBEDDING_MODEL_DOWNLOAD_ON_STARTUP: "false"
+  EMBEDDING_MODEL_LOAD_ON_STARTUP: "false"
+  EMBEDDING_MODEL_LOCAL_FILES_ONLY: "true"
+
+jobs:
+  backend-concurrency:
+    runs-on: ubuntu-24.04
+    env:
+      CI: "true"
+    timeout-minutes: 90
+    outputs:
+      verified: ${{ steps.verify.outputs.verified }}
+    defaults:
+      run:
+        working-directory: server
+    services:
+      postgres:
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s --health-timeout=5s --health-retries=5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Prepare fresh PostgreSQL databases
+        id: prepare
+        env:
+          PGPASSWORD: ci-only
+        run: |
+          uv sync --locked --group dev
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE DATABASE "marketplace_ci_publication_concurrency_test";
+          CREATE DATABASE "marketplace_ci_duc_owner_concurrency_test";
+          CREATE DATABASE "marketplace_ci_duc_api_concurrency_test";
+          CREATE DATABASE "marketplace_ci_quality_concurrency_test";
+          SQL
+      - name: Generate the disposable test encryption key
+        run: |
+          key=$(openssl rand -base64 32 | tr '/+' '_-')
+          echo "::add-mask::$key"
+          printf 'ENCRYPTION_KEY=%s\n' "$key" >> "$GITHUB_ENV"
+      # Each independent gate runs even after an earlier gate fails, retaining its own receipts.
+      - name: Publication (4 cases, zero skips)
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        env:
+          DB_NAME: marketplace_ci_publication_concurrency_test
+        run: uv run --no-sync python -m scripts.ci_concurrency --suite publication
+      - name: Contract owner (3 cases, zero skips)
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        env:
+          DB_NAME: marketplace_ci_duc_owner_concurrency_test
+          RUN_DUC_OWNER_CONCURRENCY_TEST: "1"
+        run: uv run --no-sync python -m scripts.ci_concurrency --suite duc-owner
+      - name: Contract revision (2 cases, zero skips)
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        env:
+          DB_NAME: marketplace_ci_duc_api_concurrency_test
+          RUN_DUC_API_CONCURRENCY_TEST: "1"
+        run: uv run --no-sync python -m scripts.ci_concurrency --suite duc-revision
+      - name: Data Quality (5 cases, zero skips)
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        env:
+          DB_NAME: marketplace_ci_quality_concurrency_test
+          RUN_DATA_QUALITY_CONCURRENCY_TEST: "1"
+        run: uv run --no-sync python -m scripts.ci_concurrency --suite data-quality
+      - name: Verify all required execution receipts
+        id: verify
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        run: |
+          uv run --no-sync python -m scripts.ci_concurrency --verify-all
+          echo "verified=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: concurrency-results
+          path: server/test-results/concurrency/
+          retention-days: 14

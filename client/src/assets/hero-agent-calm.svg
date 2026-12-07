@@ -1,0 +1,59 @@
+<svg
+  id="dark"
+  xmlns="http://www.w3.org/2000/svg"
+  width="960"
+  height="360"
+  viewBox="0 0 960 360"
+  fill="none"
+>
+  <!-- The assistant connects a conversation with catalogue evidence; no text is baked into the artwork. -->
+  <style>
+    :root {
+      color: #2563eb;
+    }
+    :root:target {
+      color: #93b8ff;
+    }
+    .geometry {
+      stroke: currentColor;
+      stroke-opacity: 0.38;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .plane {
+      fill: currentColor;
+      fill-opacity: 0.08;
+    }
+  </style>
+  <defs>
+    <linearGradient id="wash">
+      <stop stop-color="currentColor" stop-opacity=".06" />
+      <stop offset=".56" stop-color="currentColor" stop-opacity=".025" />
+      <stop offset="1" stop-color="currentColor" stop-opacity=".005" />
+    </linearGradient>
+  </defs>
+  <path d="M0 0H960V360H0Z" fill="url(#wash)" />
+  <g class="geometry">
+    <path d="m585 116 66 32m-63 103 65-46m127-46 62-46m-60 92 60 49" stroke-dasharray="4 7" />
+    <path
+      class="plane"
+      d="M664 104h108a18 18 0 0 1 18 18v84a18 18 0 0 1-18 18h-62l-33 25v-25h-13a18 18 0 0 1-18-18v-84a18 18 0 0 1 18-18Z"
+    />
+    <path d="m718 133 9 24 24 9-24 9-9 24-9-24-24-9 24-9Z" />
+    <g transform="translate(491 68) rotate(10 44 32)">
+      <rect class="plane" width="88" height="64" rx="7" />
+      <path d="M15 19h58M15 32h46M15 45h52" />
+    </g>
+    <g transform="translate(492 232) rotate(-9 44 32)">
+      <rect class="plane" width="88" height="64" rx="7" />
+      <path d="M15 19h58M15 32h46M15 45h52" />
+    </g>
+    <g transform="translate(831 62)">
+      <rect class="plane" width="72" height="56" rx="7" />
+      <path d="M13 17h46M13 29h37M13 41h42" />
+    </g>
+    <circle class="plane" cx="860" cy="265" r="27" />
+    <path d="m848 265 8 8 16-17" />
+  </g>
+</svg>

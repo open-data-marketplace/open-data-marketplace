@@ -1,0 +1,411 @@
+/* Imports share catalogue gutters and calm enterprise controls rather than a separate editor width. */
+.logical-import__steps {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin: 0 0 var(--space-6);
+  padding: 0 var(--space-5);
+  list-style: none;
+}
+.logical-import__steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-small);
+}
+.logical-import__steps li > span {
+  display: inline-flex;
+  width: var(--space-7);
+  height: var(--space-7);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+}
+.logical-import__steps .is-current,
+.logical-import__steps .is-complete {
+  color: var(--fg-primary);
+  font-weight: 600;
+}
+.logical-import__steps .is-current > span,
+.logical-import__steps .is-complete > span {
+  background: var(--workspace-navy);
+  color: var(--neutral-000);
+}
+.logical-import__steps li:not(:last-child)::after {
+  content: '';
+  width: var(--space-9);
+  height: var(--border-width);
+  background: var(--border-default);
+  margin-left: var(--space-2);
+}
+.logical-import__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.logical-import__main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.logical-import__choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.logical-import__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-small);
+  color: var(--fg-primary);
+  cursor: pointer;
+}
+.logical-import__choice.is-selected {
+  background: var(--entity-logical-data-model-background);
+  border-color: var(--entity-logical-data-model-color);
+}
+.logical-import__choice:has(input:disabled) {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+.logical-import__choice:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.logical-import__choice input {
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--entity-logical-data-model-color);
+}
+.logical-import__mode-list {
+  display: grid;
+  gap: var(--space-3);
+}
+.logical-import__mode {
+  align-items: flex-start;
+}
+.logical-import__mode input {
+  margin-top: var(--space-1);
+}
+.logical-import__mode strong {
+  display: block;
+  margin-bottom: var(--space-1);
+}
+.logical-import__mode span span {
+  display: block;
+  color: var(--fg-secondary);
+  line-height: var(--line-height-body);
+}
+.logical-import__description {
+  padding-block: var(--space-3);
+  resize: vertical;
+}
+.logical-import__hint {
+  margin: var(--space-3) 0 0;
+  color: var(--fg-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+}
+.logical-import__info {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  margin-top: var(--space-5);
+  background: var(--bg-subtle);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-small);
+  color: var(--fg-secondary);
+}
+.logical-import__info p {
+  margin: 0;
+}
+.logical-import__file-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.logical-import__file-heading h2 {
+  margin: 0;
+  font-size: var(--font-size-card-title);
+}
+.logical-import__dropzone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  border: var(--border-width) dashed var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  text-align: center;
+}
+.logical-import__dropzone > svg {
+  color: var(--entity-logical-data-model-color);
+}
+.logical-import__dropzone p {
+  margin: 0;
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
+.logical-import__dropzone > span {
+  color: var(--fg-secondary);
+  font-size: var(--font-size-small);
+}
+.logical-import__dropzone.is-dragging {
+  background: var(--entity-logical-data-model-background);
+  border-color: var(--entity-logical-data-model-color);
+}
+.logical-import__browse {
+  padding: 0;
+  min-height: auto;
+  background: transparent;
+  border: 0;
+  color: var(--link-color);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.logical-import__file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-small);
+}
+.logical-import__file strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.logical-import__file > span {
+  color: var(--fg-secondary);
+  white-space: nowrap;
+}
+.logical-import__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--fg-secondary);
+  cursor: pointer;
+}
+.logical-import__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  margin-top: var(--space-5);
+}
+.logical-import__footer > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-small);
+}
+.logical-import__footer > div {
+  display: flex;
+  gap: var(--space-3);
+}
+.logical-import__button {
+  display: inline-flex;
+  min-height: var(--form-control-height);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--standard-action-border);
+  border-radius: var(--radius-md);
+  background: var(--standard-action-background);
+  color: var(--standard-action-text);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.logical-import__button:hover:not(:disabled) {
+  background: var(--standard-action-hover-background);
+  border-color: var(--focus-ring);
+}
+.logical-import__button--review {
+  background: var(--workspace-navy);
+  color: var(--neutral-000);
+  border-color: transparent;
+}
+.logical-import__button--review:hover:not(:disabled) {
+  background: var(--workspace-navy);
+  color: var(--neutral-000);
+}
+.logical-import__button--commit {
+  background: var(--brand-action);
+  color: var(--neutral-000);
+  border-color: transparent;
+}
+.logical-import__button--commit:hover:not(:disabled) {
+  background: var(--brand-action-hover);
+  color: var(--neutral-000);
+}
+.logical-import__button:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+}
+.logical-import__button:focus-visible,
+.logical-import__browse:focus-visible,
+.logical-import__remove:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.logical-import svg {
+  width: var(--icon-size-control);
+  height: var(--icon-size-control);
+  flex-shrink: 0;
+}
+.logical-import__message {
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-md);
+}
+.logical-import__message p {
+  margin: 0;
+}
+.logical-import__message--error {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+.logical-import__totals {
+  display: flex;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--entity-logical-data-model-background);
+}
+.logical-import__warnings {
+  padding: var(--space-4);
+  margin-block: var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-small);
+}
+.logical-import__warnings summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.logical-import__changes {
+  max-height: 480px;
+  overflow: auto;
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.logical-import__changes table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-small);
+}
+.logical-import__changes th,
+.logical-import__changes td {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  border-bottom: var(--border-width) solid var(--border-default);
+  overflow-wrap: anywhere;
+}
+.logical-import__confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  font-size: var(--font-size-small);
+}
+.logical-import__success {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-9);
+  text-align: center;
+}
+.logical-import__success h2,
+.logical-import__success p {
+  margin: 0;
+}
+@media (max-width: 960px) {
+  .logical-import__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .logical-import__steps {
+    gap: var(--space-4);
+    padding-inline: 0;
+  }
+  .logical-import__steps li:not(:last-child)::after {
+    width: var(--space-5);
+  }
+}
+@media (max-width: 600px) {
+  .logical-import__choices,
+  .logical-import .glossary-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .logical-import__footer {
+    align-items: stretch;
+    flex-direction: column;
+    padding: var(--space-4);
+  }
+  .logical-import__footer > div {
+    flex-wrap: wrap;
+  }
+  .logical-import__footer > div > * {
+    flex: 1;
+  }
+  .logical-import__steps {
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .logical-import__steps li {
+    flex: 1;
+    flex-direction: column;
+    text-align: center;
+    font-size: var(--font-size-caption);
+  }
+  .logical-import__steps li:not(:last-child)::after {
+    display: none;
+  }
+  .logical-import__success {
+    padding: var(--space-5);
+  }
+}
+
+/* The upload identity keeps the same hero footprint as catalogue Entity icons. */
+.logical-import__hero-icon {
+  display: inline-flex;
+  width: var(--space-9);
+  height: var(--space-9);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-card);
+  background: var(--entity-logical-data-model-background);
+  color: var(--entity-logical-data-model-color);
+}
+.logical-import__hero-icon svg {
+  width: var(--feature-icon-glyph-size);
+  height: var(--feature-icon-glyph-size);
+}

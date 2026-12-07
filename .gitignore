@@ -1,0 +1,44 @@
+node_modules/
+.npmrc
+uv.toml
+dist/
+# Client build output can also be a local artifact-output symlink.
+/client/dist
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+*Zone.Identifier
+*:sec.endpointdlp
+client/test-results/
+server/test-results/
+client/playwright-report/
+/models/*
+!/models/.gitkeep
+qdrant/
+server/var/data-issue-evidence/
+server/var/logging/
+server/.certificates/
+# Deployment-owned branding and all staging/derived assets must survive outside source control.
+server/var/branding/
+branding.local.*
+output/
+test-results/
+server/.pg-tests*.log
+docs/benchmarks/
+artifacts/
+work/
+
+# Keep generated layout-audit evidence local; written reports remain versionable.
+/docs/design/layout-audit/**/*.png
+/docs/design/layout-audit/**/*.jpg
+/docs/design/layout-audit/**/*.json
+/docs/design/layout-audit/**/*.log
+
+server/var/unity-volumes/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/

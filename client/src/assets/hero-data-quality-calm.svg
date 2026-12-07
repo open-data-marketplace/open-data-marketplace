@@ -1,0 +1,76 @@
+<svg
+  id="dark"
+  xmlns="http://www.w3.org/2000/svg"
+  width="960"
+  height="360"
+  viewBox="0 0 960 360"
+  fill="none"
+>
+  <!-- Data quality: Aligned records passing through a measured validation boundary. -->
+  <style>
+    :root {
+      color: #2563eb;
+    }
+    :root:target {
+      color: #91b8ff;
+    }
+    .geometry {
+      stroke: currentColor;
+      stroke-opacity: 0.38;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .plane {
+      fill: currentColor;
+      fill-opacity: 0.12;
+    }
+    .side {
+      fill: currentColor;
+      fill-opacity: 0.18;
+    }
+    .top {
+      fill: currentColor;
+      fill-opacity: 0.05;
+    }
+    .node {
+      fill: currentColor;
+      fill-opacity: 0.48;
+      stroke: none;
+    }
+  </style>
+  <defs>
+    <linearGradient id="wash">
+      <stop stop-color="currentColor" stop-opacity=".06" />
+      <stop offset=".56" stop-color="currentColor" stop-opacity=".025" />
+      <stop offset="1" stop-color="currentColor" stop-opacity=".005" />
+    </linearGradient>
+  </defs>
+  <path d="M0 0H960V360H0Z" fill="url(#wash)" />
+  <g class="geometry">
+    <g transform="translate(548 201)">
+      <g transform="matrix(1 .28 -.60 .58 0 0)">
+        <path class="side" d="M0 106H145v6H0ZM145 0v112l6-4V-4Z" />
+        <rect class="plane" width="145" height="106" rx="5" />
+        <path d="M12 17H130V74H12ZM12 36H130M12 55H130M50 17V74M90 17V74" fill="none" />
+      </g>
+    </g>
+    <g transform="translate(688 124)">
+      <g transform="matrix(1 .28 -.60 .58 0 0)">
+        <path class="side" d="M0 106H145v6H0ZM145 0v112l6-4V-4Z" />
+        <rect class="plane" width="145" height="106" rx="5" />
+        <path d="M12 17H130V74H12ZM12 36H130M12 55H130M50 17V74M90 17V74" fill="none" />
+      </g>
+    </g>
+    <g transform="translate(797 224)">
+      <g transform="matrix(1 .28 -.60 .58 0 0)">
+        <path class="side" d="M0 78H115v6H0ZM115 0v84l6-4V-4Z" />
+        <rect class="plane" width="115" height="78" rx="5" />
+        <path d="M12 17H130V74H12ZM12 36H130M12 55H130M50 17V74M90 17V74" fill="none" />
+      </g>
+    </g>
+    <path d="M662 251h51V171h29M713 251v30h85" fill="none" />
+    <ellipse cx="748" cy="197" rx="75" ry="104" stroke-opacity=".45" />
+    <circle class="node" cx="713" cy="251" r="4" />
+  </g>
+</svg>

@@ -1,0 +1,50 @@
+.asset-workbook__file {
+  display: grid;
+  gap: var(--space-2);
+}
+.asset-workbook__file input {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+}
+.asset-workbook__file small {
+  color: var(--fg-secondary);
+}
+.asset-workbook__error-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.asset-workbook__error-heading svg {
+  width: var(--space-5);
+  height: var(--space-5);
+  flex-shrink: 0;
+}
+.asset-workbook__preview {
+  overflow-x: auto;
+  margin-block: var(--space-3);
+}
+.asset-workbook__preview table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--font-size-small);
+}
+.asset-workbook__preview th,
+.asset-workbook__preview td {
+  padding: var(--space-3);
+  vertical-align: top;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  border-bottom: var(--border-width) solid var(--border-subtle);
+}
+.asset-workbook__preview small {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--fg-secondary);
+}

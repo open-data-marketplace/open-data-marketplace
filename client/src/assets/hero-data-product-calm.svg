@@ -1,0 +1,78 @@
+<svg
+  id="dark"
+  xmlns="http://www.w3.org/2000/svg"
+  width="960"
+  height="360"
+  viewBox="0 0 960 360"
+  fill="none"
+>
+  <!-- Data products: Connected modules assembled into one product. -->
+  <style>
+    :root {
+      color: #bc5914;
+    }
+    :root:target {
+      color: #ffb57b;
+    }
+    .geometry {
+      stroke: currentColor;
+      stroke-opacity: 0.38;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .plane {
+      fill: currentColor;
+      fill-opacity: 0.12;
+    }
+    .side {
+      fill: currentColor;
+      fill-opacity: 0.18;
+    }
+    .top {
+      fill: currentColor;
+      fill-opacity: 0.05;
+    }
+    .node {
+      fill: currentColor;
+      fill-opacity: 0.48;
+      stroke: none;
+    }
+  </style>
+  <defs>
+    <linearGradient id="wash">
+      <stop stop-color="currentColor" stop-opacity=".06" />
+      <stop offset=".56" stop-color="currentColor" stop-opacity=".025" />
+      <stop offset="1" stop-color="currentColor" stop-opacity=".005" />
+    </linearGradient>
+  </defs>
+  <path d="M0 0H960V360H0Z" fill="url(#wash)" />
+  <g class="geometry">
+    <g transform="translate(583 172) scale(1.05)">
+      <path class="plane" d="M0 35 60 0 120 35v70l-60 35-60-35Z" />
+      <path class="top" d="M0 35 60 0 120 35 60 70Z" />
+      <path class="side" d="M60 70 120 35v70l-60 35Z" />
+      <path d="M0 35 60 70v70" fill="none" />
+    </g>
+    <g transform="translate(706 104) scale(1.05)">
+      <path class="plane" d="M0 35 60 0 120 35v70l-60 35-60-35Z" />
+      <path class="top" d="M0 35 60 0 120 35 60 70Z" />
+      <path class="side" d="M60 70 120 35v70l-60 35Z" />
+      <path d="M0 35 60 70v70" fill="none" />
+    </g>
+    <g transform="translate(795 202) scale(0.68)">
+      <path class="" d="M0 35 60 0 120 35v70l-60 35-60-35Z" />
+      <path class="" d="M0 35 60 0 120 35 60 70Z" />
+      <path class="" d="M60 70 120 35v70l-60 35Z" />
+      <path d="M0 35 60 70v70" fill="none" />
+    </g>
+    <path d="M649 172V130H724M770 245h35M646 319v18" fill="none" />
+    <circle class="node" cx="649" cy="130" r="4" />
+    <g transform="translate(552 307)">
+      <g transform="matrix(1 .28 -.60 .58 0 0)">
+        <path class="side" d="M0 40H105v6H0ZM105 0v46l6-4V-4Z" />
+        <rect class="plane" width="105" height="40" rx="5" />
+      </g>
+    </g>
+  </g>
+</svg>

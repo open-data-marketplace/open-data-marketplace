@@ -1,0 +1,40 @@
+apiVersion: v1.1.0
+kind: DataProduct
+id: 10000000-0000-4000-8000-000000000001
+name: Customer reference
+version: 1.1.0
+domain: Customer
+type: subject-oriented
+status: active
+description:
+  purpose: Document the optional contact attribute on the existing customer table.
+  usage: Join customer identifiers to approved analytical datasets.
+team:
+  members:
+    - username: publisher.example
+      role: owner
+customProperties:
+  - property: marketplace
+    vendor: marketplace
+    value:
+      profile: marketplace-publishing-v1
+      domain_id: 1
+      environment: catalog
+      owner_reference_kind: username
+      update_frequency: daily
+outputPorts:
+  - name: customers
+    description: Existing table output with refined consumer documentation.
+    customProperties:
+      - property: marketplace
+        vendor: marketplace
+        value:
+          profile: marketplace-publishing-v1
+          elements:
+            - logical_name: customers
+              kind: table
+              qualified_name: mysql://example/customer/customers
+              schema:
+                primary_key: null
+                foreign_keys: []
+                indexes: []

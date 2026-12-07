@@ -1,0 +1,16 @@
+.maturity-status {
+  --maturity-status-color: var(--fg-secondary);
+  --maturity-status-surface: var(--bg-subtle);
+}
+.maturity-status--good {
+  --maturity-status-color: var(--status-success);
+  --maturity-status-surface: color-mix(in srgb, var(--status-success-bg) 45%, var(--bg-surface));
+}
+.maturity-status--watch {
+  --maturity-status-color: var(--status-warning);
+  --maturity-status-surface: color-mix(in srgb, var(--status-warning-bg) 45%, var(--bg-surface));
+}
+.maturity-status--attention {
+  --maturity-status-color: var(--status-danger);
+  --maturity-status-surface: color-mix(in srgb, var(--status-danger-bg) 45%, var(--bg-surface));
+}

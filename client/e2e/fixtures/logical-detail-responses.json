@@ -1,0 +1,261 @@
+{
+  "entity": {
+    "model": {
+      "id": 3,
+      "name": "Customer & Party Logical Data Model",
+      "code": "CUSTOMER_PARTY",
+      "description": "Customer concepts.",
+      "version": "1.0",
+      "status": "published",
+      "data_domain": {
+        "id": 11,
+        "name": "Customer"
+      },
+      "application_domain": {
+        "id": 1,
+        "name": "Customer management"
+      }
+    },
+    "created_at": "2026-11-01T09:00:00Z",
+    "updated_at": "2026-11-06T12:30:00Z",
+    "status": "published",
+    "ordinal": 0,
+    "id": 11,
+    "logical_data_model_id": 3,
+    "name": "Customer",
+    "code": "CUSTOMER",
+    "definition": "A person or organisation that holds a relationship with your organization as a policyholder or recipient of its products and services.",
+    "attribute_count": 1,
+    "primary_identifier_attribute_count": 1,
+    "foreign_identifier_attribute_count": 0,
+    "business_mappings": {
+      "items": [
+        {
+          "id": 101,
+          "name": "Customer",
+          "kind": "business_object",
+          "context": "Customer collection",
+          "qualified_name": null,
+          "mapping_type": "EXACT"
+        }
+      ],
+      "total": 1,
+      "offset": 0,
+      "limit": 10
+    },
+    "physical_mappings": {
+      "items": [
+        {
+          "id": 401,
+          "name": "customer_master",
+          "kind": "table",
+          "context": "CRM",
+          "qualified_name": "crm.core.customer_master",
+          "mapping_type": "EXACT"
+        }
+      ],
+      "total": 1,
+      "offset": 0,
+      "limit": 10
+    }
+  },
+  "attribute": {
+    "model": {
+      "id": 3,
+      "name": "Customer & Party Logical Data Model",
+      "code": "CUSTOMER_PARTY",
+      "description": "Customer concepts.",
+      "version": "1.0",
+      "status": "published",
+      "data_domain": {
+        "id": 11,
+        "name": "Customer"
+      },
+      "application_domain": {
+        "id": 1,
+        "name": "Customer management"
+      }
+    },
+    "created_at": "2026-11-01T09:00:00Z",
+    "updated_at": "2026-11-06T12:30:00Z",
+    "status": "published",
+    "ordinal": 0,
+    "id": 31,
+    "logical_entity_id": 11,
+    "name": "Customer identifier",
+    "code": "CUSTOMER_ID",
+    "definition": "A stable identifier that uniquely distinguishes a customer within the organisation.",
+    "data_type": "VARCHAR",
+    "display_type": "VARCHAR(36)",
+    "length": 36,
+    "precision": 0,
+    "scale": null,
+    "is_primary_identifier": true,
+    "is_foreign_identifier": false,
+    "is_mandatory": true,
+    "is_functionally_mandatory": true,
+    "is_personal_data": true,
+    "gdpr_rating": null,
+    "logical_data_type": {
+      "id": 8,
+      "name": "Identifier",
+      "code": "IDENTIFIER"
+    },
+    "entity": {
+      "id": 11,
+      "logical_data_model_id": 3,
+      "name": "Customer",
+      "code": "CUSTOMER"
+    },
+    "business_mappings": {
+      "items": [
+        {
+          "id": 102,
+          "name": "Customer identifier",
+          "kind": "business_attribute",
+          "context": "Customer collection",
+          "qualified_name": null,
+          "mapping_type": "EXACT"
+        }
+      ],
+      "total": 1,
+      "offset": 0,
+      "limit": 10
+    },
+    "physical_mappings": {
+      "items": [
+        {
+          "id": 402,
+          "name": "customer_id",
+          "kind": "column",
+          "context": "CRM",
+          "qualified_name": "crm.core.customer_master.customer_id",
+          "mapping_type": "EXACT"
+        }
+      ],
+      "total": 1,
+      "offset": 0,
+      "limit": 10
+    }
+  },
+  "attributes": {
+    "model": {
+      "id": 3,
+      "name": "Customer & Party Logical Data Model",
+      "code": "CUSTOMER_PARTY",
+      "status": "published",
+      "entity_count": 1,
+      "attribute_count": 1
+    },
+    "entity": {
+      "id": 11,
+      "logical_data_model_id": 3,
+      "name": "Customer",
+      "code": "CUSTOMER"
+    },
+    "items": [
+      {
+        "status": "published",
+        "ordinal": 0,
+        "id": 31,
+        "logical_entity_id": 11,
+        "name": "Customer identifier",
+        "code": "CUSTOMER_ID",
+        "definition": "A stable identifier that uniquely distinguishes a customer within the organisation.",
+        "data_type": "VARCHAR",
+        "display_type": "VARCHAR(36)",
+        "length": 36,
+        "precision": 0,
+        "scale": null,
+        "is_primary_identifier": true,
+        "is_foreign_identifier": false,
+        "is_mandatory": true,
+        "is_functionally_mandatory": true,
+        "is_personal_data": true,
+        "gdpr_rating": null,
+        "logical_data_type": {
+          "id": 8,
+          "name": "Identifier",
+          "code": "IDENTIFIER"
+        }
+      }
+    ],
+    "total": 1,
+    "offset": 0,
+    "limit": 10
+  },
+  "entities": {
+    "model": {
+      "id": 3,
+      "name": "Customer & Party Logical Data Model",
+      "code": "CUSTOMER_PARTY",
+      "status": "published",
+      "entity_count": 1,
+      "attribute_count": 1
+    },
+    "items": [
+      {
+        "id": 11,
+        "logical_data_model_id": 3,
+        "name": "Customer",
+        "code": "CUSTOMER",
+        "definition": "A person or organisation that holds a relationship with your organization as a policyholder or recipient of its products and services.",
+        "status": "published",
+        "ordinal": 0,
+        "attribute_count": 1,
+        "primary_identifier_attribute_count": 1,
+        "foreign_identifier_attribute_count": 0
+      }
+    ],
+    "total": 1,
+    "offset": 0,
+    "limit": 25
+  },
+  "modelAttributes": {
+    "model": {
+      "id": 3,
+      "name": "Customer & Party Logical Data Model",
+      "code": "CUSTOMER_PARTY",
+      "status": "published",
+      "entity_count": 1,
+      "attribute_count": 1
+    },
+    "selected_entity": null,
+    "items": [
+      {
+        "status": "published",
+        "ordinal": 0,
+        "id": 31,
+        "logical_entity_id": 11,
+        "name": "Customer identifier",
+        "code": "CUSTOMER_ID",
+        "definition": "A stable identifier that uniquely distinguishes a customer within the organisation.",
+        "data_type": "VARCHAR",
+        "display_type": "VARCHAR(36)",
+        "length": 36,
+        "precision": 0,
+        "scale": null,
+        "is_primary_identifier": true,
+        "is_foreign_identifier": false,
+        "is_mandatory": true,
+        "is_functionally_mandatory": true,
+        "is_personal_data": true,
+        "gdpr_rating": null,
+        "logical_data_type": {
+          "id": 8,
+          "name": "Identifier",
+          "code": "IDENTIFIER"
+        },
+        "entity": {
+          "id": 11,
+          "logical_data_model_id": 3,
+          "name": "Customer",
+          "code": "CUSTOMER"
+        }
+      }
+    ],
+    "total": 1,
+    "offset": 0,
+    "limit": 10
+  }
+}

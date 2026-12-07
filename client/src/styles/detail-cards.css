@@ -1,0 +1,84 @@
+/* Opt-in detail cards share the hierarchy card's compact title and inset without changing other pages. */
+.marketplace-detail-cards .marketplace-detail-card {
+  padding: var(--space-3);
+}
+.marketplace-detail-cards .marketplace-detail-card h2 {
+  margin: 0;
+  color: var(--fg-heading);
+  font-size: var(--font-size-card-title);
+  font-weight: var(--font-weight-card-title);
+  line-height: var(--line-height-heading);
+}
+.marketplace-detail-cards .marketplace-detail-card > h2 {
+  margin-bottom: var(--space-2);
+}
+
+/* Heading icons fit the title line so every card starts its text at the same inset. */
+.marketplace-detail-cards
+  .marketplace-detail-card
+  :is(.asset-column-about, .asset-column-heading)
+  > svg,
+.marketplace-detail-cards .marketplace-detail-card .comments-section__title > svg {
+  width: var(--space-5);
+  height: var(--space-5);
+  padding: 0;
+}
+.marketplace-detail-cards .marketplace-detail-card .comments-section__title h2 {
+  align-self: start;
+}
+
+/* Header actions follow the quality details link, including action buttons with the same visual role. */
+.marketplace-detail-cards
+  .marketplace-detail-card
+  :is(
+    .asset-detail-card__heading > button,
+    .classification-heading > .classification-link,
+    .data-quality-card__link,
+    .comments-section__header > button
+  ) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--link-color);
+  font-size: var(--font-size-caption);
+  font-weight: normal;
+  line-height: var(--line-height-body);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.marketplace-detail-cards
+  .marketplace-detail-card
+  :is(
+    .asset-detail-card__heading > button,
+    .classification-heading > .classification-link,
+    .data-quality-card__link,
+    .comments-section__header > button
+  ):hover:not(:disabled) {
+  background: none;
+  color: var(--link-color);
+  text-decoration: underline;
+}
+.marketplace-detail-cards
+  .marketplace-detail-card
+  :is(
+    .asset-detail-card__heading > button,
+    .classification-heading > .classification-link,
+    .data-quality-card__link,
+    .comments-section__header > button
+  ):focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Search fields can be taller than titles; keep the title at the common card inset. */
+.marketplace-detail-cards .marketplace-detail-card .asset-detail-card__heading {
+  align-items: start;
+}
+.marketplace-detail-cards
+  .marketplace-detail-card
+  .asset-detail-card__heading
+  > .asset-detail-inline-link {
+  align-self: center;
+}

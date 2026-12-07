@@ -1,0 +1,357 @@
+/* Match the supplied compact enterprise layout while inheriting Marketplace themes. */
+.audit-explorer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--fg-heading);
+  background: var(--bg-surface);
+}
+h3,
+h4,
+h5,
+p {
+  margin: 0;
+}
+.explorer-header,
+.results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+h3 {
+  font-size: var(--font-size-section-title);
+  line-height: var(--line-height-page-title);
+}
+h4 {
+  font-size: var(--font-size-card-title);
+}
+.explorer-header p,
+.results-header p,
+.muted {
+  color: var(--fg-secondary);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+}
+.export-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+.export-menu {
+  position: relative;
+  font-size: var(--font-size-caption);
+}
+.export-menu summary {
+  cursor: pointer;
+}
+.export-menu button {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  padding: var(--space-3);
+  z-index: 1;
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border-default);
+  white-space: nowrap;
+}
+.explorer-stats,
+.primary-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.explorer-stats article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+.explorer-stats span {
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.explorer-stats strong {
+  font-size: var(--font-size-section-title);
+  line-height: var(--line-height-page-title);
+  overflow-wrap: anywhere;
+}
+.explorer-search {
+  display: flex;
+  gap: var(--space-2);
+}
+.explorer-search > .button {
+  min-width: 5rem;
+}
+.primary-filters :deep(.app-select__label) {
+  font-size: var(--font-size-caption);
+}
+.secondary-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.secondary-filters > :deep(.app-select) {
+  min-width: 8rem;
+}
+.clear-filters {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-caption);
+}
+.clear-filters svg {
+  width: var(--entity-icon-xs);
+  height: var(--entity-icon-xs);
+}
+.identity-filters {
+  font-size: var(--font-size-caption);
+  color: var(--fg-secondary);
+}
+.identity-filters summary {
+  cursor: pointer;
+}
+.identity-filters form,
+.custom-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+  padding-block: var(--space-2);
+}
+.identity-filters label,
+.custom-range label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.identity-filters input,
+.custom-range input {
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  font: inherit;
+}
+.explorer-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--border-default);
+}
+.view-switch {
+  display: flex;
+  gap: var(--space-1);
+}
+.button {
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-caption);
+}
+.view-switch [aria-pressed='true'] {
+  color: var(--link-color);
+  border-color: var(--link-color);
+  background: var(--bg-subtle);
+}
+.table-scroll {
+  overflow-x: auto;
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-badge);
+  text-align: left;
+  line-height: var(--line-height-page-title);
+}
+.audit-table th {
+  padding: var(--space-2);
+  text-transform: uppercase;
+  font-size: var(--font-size-badge);
+  background: color-mix(in srgb, var(--fg-secondary) 8%, var(--bg-surface));
+  color: var(--fg-secondary);
+}
+.audit-table td {
+  padding: var(--space-2);
+  border-top: var(--border-width) solid var(--border-default);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  padding-block: var(--space-1);
+}
+.audit-table td:first-child {
+  white-space: nowrap;
+}
+.audit-table td strong,
+.audit-table small {
+  display: block;
+  color: var(--fg-secondary);
+  font-size: inherit;
+  margin-top: 0;
+}
+
+.audit-table .text-link {
+  white-space: nowrap;
+  font-size: inherit;
+  text-decoration: underline;
+}
+.audit-table tbody tr:hover,
+.is-expanded,
+.expanded-row {
+  background: var(--bg-subtle);
+}
+.expand-control {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  padding: var(--space-1);
+  margin-right: var(--space-1);
+  background: transparent;
+  color: var(--link-color);
+  border: 0;
+  cursor: pointer;
+}
+.expand-control svg {
+  width: var(--entity-icon-xs);
+  height: var(--entity-icon-xs);
+}
+.expanded-row td {
+  padding: var(--space-2) var(--space-3);
+  border-top: 0;
+}
+.explorer-error {
+  padding: var(--space-3);
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  border-radius: var(--radius-md);
+}
+.empty-state,
+.loading-state {
+  padding: var(--space-5);
+  color: var(--fg-secondary);
+  text-align: center;
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.explorer-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--font-size-caption);
+  color: var(--fg-secondary);
+}
+.explorer-pagination span {
+  margin-right: auto;
+}
+.audit-timeline h5 {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-small);
+}
+.audit-timeline article {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-bottom: var(--space-5);
+}
+.audit-timeline article::before {
+  content: '';
+  position: absolute;
+  left: var(--space-4);
+  top: var(--space-6);
+  bottom: 0;
+  border-left: var(--border-width) solid var(--border-default);
+}
+.timeline-marker {
+  display: grid;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  background: var(--bg-subtle);
+  border-radius: var(--radius-pill);
+  color: var(--link-color);
+}
+.timeline-marker svg {
+  width: var(--entity-icon-sm);
+  height: var(--entity-icon-sm);
+}
+.audit-timeline strong,
+.audit-timeline time {
+  display: block;
+  margin-bottom: var(--space-1);
+}
+.audit-timeline time {
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.audit-timeline .text-link {
+  margin-block: var(--space-2);
+}
+@media (width <= 1100px) {
+  .explorer-stats,
+  .primary-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .audit-table {
+    min-width: 760px;
+  }
+}
+@media (width <= 700px) {
+  .explorer-header,
+  .results-header {
+    flex-direction: column;
+  }
+  .explorer-stats,
+  .primary-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .explorer-search {
+    flex-wrap: wrap;
+  }
+  .secondary-filters {
+    align-items: stretch;
+  }
+  .clear-filters {
+    margin-left: 0;
+  }
+}
+
+/* The reference uses compact neutral chrome, independently of semantic success colors. */
+.audit-explorer.settings-content {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+.audit-explorer > * {
+  flex-shrink: 0;
+}
+.primary-filters :deep(.app-select) {
+  gap: var(--space-1);
+}
+.audit-table :deep(.marketplace-status-badge) {
+  background: var(--bg-canvas);
+  font-size: var(--font-size-badge);
+}
+.secondary-filters .identity-filters {
+  align-self: center;
+}
+.secondary-filters .identity-filters[open] {
+  flex-basis: 100%;
+}
+@media (width <= 700px) {
+  .audit-explorer.settings-content {
+    padding: var(--space-4);
+  }
+}
+/* Two-line subjects and compact rows follow the reference's investigation table density. */

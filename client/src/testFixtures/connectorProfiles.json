@@ -1,0 +1,221 @@
+[
+  {
+    "code": "mysql",
+    "name": "MySQL",
+    "source_types": ["mysql"],
+    "default_port": 3306,
+    "flow": "database",
+    "credential_kind": "username_password",
+    "authentication_modes": [
+      {
+        "code": "username_password",
+        "label": "Username and password",
+        "credential_kind": "username_password"
+      }
+    ],
+    "authentication_option": null,
+    "default_authentication": "username_password",
+    "review_container_kind": null,
+    "lineage_provider_selection": true,
+    "lineage_help_text": null,
+    "credential_label": null,
+    "protocol_label": null,
+    "connection_description": null,
+    "dataset_type": "table",
+    "field_type": "column",
+    "database_required": false,
+    "database_label": null,
+    "database_help": null,
+    "discovery_notice": null,
+    "container_kinds": ["database"],
+    "ssl_modes": ["disabled", "preferred", "required", "verify_ca", "verify_identity"],
+    "ssl_mode_choices": [
+      {
+        "value": "verify_identity",
+        "label": "Verify certificate and hostname"
+      },
+      {
+        "value": "verify_ca",
+        "label": "Verify certificate"
+      },
+      {
+        "value": "required",
+        "label": "Require TLS"
+      },
+      {
+        "value": "preferred",
+        "label": "Prefer TLS"
+      },
+      {
+        "value": "disabled",
+        "label": "Disabled (trusted local development only)"
+      }
+    ],
+    "default_ssl_mode": "verify_identity",
+    "option_fields": [
+      {
+        "key": "connect_timeout",
+        "label": "Connect timeout (seconds)",
+        "kind": "number",
+        "default": 10,
+        "minimum": 1,
+        "maximum": 2147483647,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "charset",
+        "label": "Character set",
+        "kind": "select",
+        "default": "utf8mb4",
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [
+          {
+            "value": "utf8mb4",
+            "label": "utf8mb4"
+          },
+          {
+            "value": "utf8",
+            "label": "utf8"
+          },
+          {
+            "value": "ascii",
+            "label": "ascii"
+          },
+          {
+            "value": "latin1",
+            "label": "latin1"
+          }
+        ],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "verify_server_certificate",
+        "label": "Verify server certificate",
+        "kind": "checkbox",
+        "default": true,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": ["verify_ca", "verify_identity"]
+      }
+    ]
+  },
+  {
+    "code": "unity_catalog",
+    "name": "Unity Catalog (REST)",
+    "source_types": ["unity_catalog", "databricks_unity_catalog"],
+    "default_port": 443,
+    "flow": "catalog_mapping",
+    "credential_kind": "token",
+    "authentication_modes": [
+      {
+        "code": "bearer",
+        "label": "Bearer token",
+        "credential_kind": "token"
+      },
+      {
+        "code": "none",
+        "label": "None (local server)",
+        "credential_kind": "none"
+      }
+    ],
+    "authentication_option": "authentication",
+    "default_authentication": "bearer",
+    "review_container_kind": "catalog",
+    "lineage_provider_selection": false,
+    "lineage_help_text": "Import table and view dependencies reported by Unity Catalog during scans.",
+    "credential_label": "Bearer token",
+    "protocol_label": null,
+    "connection_description": null,
+    "dataset_type": "table",
+    "field_type": "column",
+    "database_required": false,
+    "database_label": null,
+    "database_help": null,
+    "discovery_notice": null,
+    "container_kinds": ["catalog", "schema"],
+    "ssl_modes": [],
+    "ssl_mode_choices": [],
+    "default_ssl_mode": null,
+    "option_fields": [
+      {
+        "key": "protocol",
+        "label": "Protocol",
+        "kind": "select",
+        "default": "https",
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [
+          {
+            "value": "https",
+            "label": "HTTPS"
+          },
+          {
+            "value": "http",
+            "label": "HTTP (local development)"
+          }
+        ],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "include_view_definitions",
+        "label": "Collect view definitions",
+        "kind": "checkbox",
+        "default": false,
+        "minimum": null,
+        "maximum": null,
+        "help_text": "Optional stored SQL or metric-view definitions. Definitions are never executed or used to infer lineage.",
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "include_volumes",
+        "label": "Scan volumes and files",
+        "kind": "checkbox",
+        "default": false,
+        "help_text": "Import volumes, directories and file metadata."
+      }
+    ]
+  },
+  {
+    "code": "soda",
+    "name": "Soda Data Cloud",
+    "source_types": ["soda"],
+    "default_port": 443,
+    "flow": "configuration",
+    "credential_kind": "username_password",
+    "authentication_modes": [
+      {
+        "code": "api_key",
+        "label": "API key",
+        "credential_kind": "username_password"
+      }
+    ],
+    "authentication_option": null,
+    "default_authentication": "api_key",
+    "review_container_kind": null,
+    "scope_preview_supported": false,
+    "lineage_provider_selection": false,
+    "lineage_help_text": null,
+    "credential_label": "API Key Secret",
+    "protocol_label": "HTTPS",
+    "connection_description": "Use your Soda Cloud hostname, API Key ID and API Key Secret. Quality scans import evaluations for mapped catalogs.",
+    "dataset_type": "table",
+    "field_type": "column",
+    "database_required": false,
+    "database_label": null,
+    "database_help": null,
+    "discovery_notice": null,
+    "container_kinds": [],
+    "ssl_modes": [],
+    "ssl_mode_choices": [],
+    "default_ssl_mode": null,
+    "option_fields": []
+  }
+]

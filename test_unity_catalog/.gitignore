@@ -1,0 +1,3 @@
+# Keep downloaded UI source, generated CSVs and simulation receipts local.
+.runtime/
+.simulation-state/

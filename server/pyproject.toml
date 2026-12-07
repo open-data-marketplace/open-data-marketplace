@@ -1,0 +1,99 @@
+[project]
+name = "server"
+version = "0.1.0"
+description = "Open Data Marketplace API for enterprise data discovery and governance"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+	"azure-identity>=1.19,<2",
+	"azure-storage-blob>=12.24,<13",
+	"alembic>=1.14",
+	"certifi",
+	"cryptography>=44",
+	"croniter>=6",
+	"fastapi>=0.115",
+	"fastmcp>=4.2.6,<5",
+	"filelock>=4.3.3,<5",
+	"huggingface-hub>=2.5.0,<3",
+	"jsonschema>=4.26,<5",
+	"mysql-connector-python>=9.1",
+	"openai",
+	"openai-agents",
+	"pillow>=13,<14",
+	"pwdlib[argon2]>=0.4.2",
+	"pydantic>=2.10",
+	"python-multipart>=0.0.20",
+	"python-dotenv>=1.0",
+	"pyyaml>=6,<7",
+	"qdrant-client==1.20.0",
+	"rdflib>=7.1",
+	"referencing>=0.37,<1",
+	"sqlalchemy>=2.0",
+	"uvicorn>=0.34",
+	"authlib>=1.9.1,<2",
+	"httpx2>=2.16,<3",
+	"openpyxl>=3.1.5,<4",
+	"defusedxml>=0.7.1,<1",
+	"psycopg[binary]>=3.2,<4",
+	"pyodbc>=5.3,<6",
+	"oracledb>=26.2,<27",
+	"duckdb==2.0.1",
+	"pymongo>=4.11,<5",
+	"structlog>=26.1,<27",
+]
+
+[project.optional-dependencies]
+model-runtime = [
+	"torch==2.15.0",
+	"transformers>=4.57.6,<6",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[dependency-groups]
+dev = [
+	"httpx>=0.28",
+	"pytest>=8.3",
+	"pyright>=1.1.400",
+	"ruff>=0.9",
+]
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.File", "fastapi.Form"]
+
+[tool.pyright]
+include = ["app", "migrations", "scripts", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+# Query-budget tests retain per-case measurements as JUnit properties.
+junit_family = "xunit1"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+# FastAPI still imports the old OpenTelemetry logging module. Other deprecations remain visible.
+filterwarnings = [
+	'ignore:The opentelemetry\._logs module is deprecated since version 1\.46\.0:DeprecationWarning:^fastapi\.telemetry\._api$',
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+exclude = ["migrations*"]
+
+[tool.setuptools.package-data]

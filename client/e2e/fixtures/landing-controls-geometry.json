@@ -1,0 +1,335 @@
+[
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon",
+    "x": 113,
+    "y": 269.375,
+    "width": 22,
+    "height": 22
+  },
+  {
+    "tag": "INPUT",
+    "text": "",
+    "class": null,
+    "x": 147,
+    "y": 261.875,
+    "width": 563.296875,
+    "height": 37
+  },
+  {
+    "tag": "BUTTON",
+    "text": "All",
+    "class": "app-select__trigger",
+    "x": 722.296875,
+    "y": 262.375,
+    "width": 144,
+    "height": 36
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon app-select__chevron",
+    "x": 836.296875,
+    "y": 271.375,
+    "width": 18,
+    "height": 18
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Search",
+    "class": "hero-search-button",
+    "x": 878.296875,
+    "y": 260.375,
+    "width": 88.703125,
+    "height": 40
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Data products",
+    "class": "chip",
+    "x": 96,
+    "y": 318.375,
+    "width": 130.9375,
+    "height": 32
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon icon-small",
+    "x": 109,
+    "y": 326.375,
+    "width": 16,
+    "height": 16
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Domains",
+    "class": "chip",
+    "x": 234.9375,
+    "y": 318.375,
+    "width": 101.296875,
+    "height": 32
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon icon-small",
+    "x": 247.9375,
+    "y": 326.375,
+    "width": 16,
+    "height": 16
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Business terms",
+    "class": "chip",
+    "x": 344.234375,
+    "y": 318.375,
+    "width": 138.875,
+    "height": 32
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon icon-small",
+    "x": 357.234375,
+    "y": 326.375,
+    "width": 16,
+    "height": 16
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Critical data elements",
+    "class": "chip",
+    "x": 491.109375,
+    "y": 318.375,
+    "width": 175,
+    "height": 32
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon icon-small",
+    "x": 504.109375,
+    "y": 326.375,
+    "width": 16,
+    "height": 16
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Use cases",
+    "class": "chip",
+    "x": 674.109375,
+    "y": 318.375,
+    "width": 110.703125,
+    "height": 32
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon icon-small",
+    "x": 687.109375,
+    "y": 326.375,
+    "width": 16,
+    "height": 16
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Owners",
+    "class": "chip",
+    "x": 792.8125,
+    "y": 318.375,
+    "width": 94.796875,
+    "height": 32
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon icon-small",
+    "x": 805.8125,
+    "y": 326.375,
+    "width": 16,
+    "height": 16
+  },
+  {
+    "tag": "A",
+    "text": "Explore the marketplace",
+    "class": "button marketplace-feature__cta",
+    "x": 121,
+    "y": 595.875,
+    "width": 227.859375,
+    "height": 47
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon icon-small",
+    "x": 311.859375,
+    "y": 611.375,
+    "width": 16,
+    "height": 16
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "marketplace-feature__leaf",
+    "x": 575.46875,
+    "y": 392.375,
+    "width": 407.609375,
+    "height": 280
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon value-strip__icon",
+    "x": 108,
+    "y": 709.375,
+    "width": 30,
+    "height": 30
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon value-strip__icon",
+    "x": 329.015625,
+    "y": 709.375,
+    "width": 30,
+    "height": 30
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon value-strip__icon",
+    "x": 549.03125,
+    "y": 709.375,
+    "width": 30,
+    "height": 30
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon value-strip__icon",
+    "x": 769.046875,
+    "y": 709.375,
+    "width": 30,
+    "height": 30
+  },
+  {
+    "tag": "A",
+    "text": "Browse data productsExplore ready-to-use data products across your organization\u2192",
+    "class": "explore-card explore-card--green",
+    "x": 100,
+    "y": 882.5625,
+    "width": 214.015625,
+    "height": 144
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "lucide lucide-package icon entity-icon__glyph",
+    "x": 117,
+    "y": 899.5625,
+    "width": 24,
+    "height": 24
+  },
+  {
+    "tag": "A",
+    "text": "Explore domainsFind data by business domain\u2192",
+    "class": "explore-card explore-card--blue",
+    "x": 322.015625,
+    "y": 882.5625,
+    "width": 214.015625,
+    "height": 144
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "lucide lucide-network icon entity-icon__glyph",
+    "x": 339.015625,
+    "y": 899.5625,
+    "width": 24,
+    "height": 24
+  },
+  {
+    "tag": "A",
+    "text": "Find business termsUnderstand key concepts and definitions\u2192",
+    "class": "explore-card explore-card--amber",
+    "x": 544.03125,
+    "y": 882.5625,
+    "width": 214.015625,
+    "height": 144
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "lucide lucide-book-open icon entity-icon__glyph",
+    "x": 561.03125,
+    "y": 899.5625,
+    "width": 24,
+    "height": 24
+  },
+  {
+    "tag": "A",
+    "text": "See use casesDiscover how data is used across your organization\u2192",
+    "class": "explore-card explore-card--violet",
+    "x": 766.046875,
+    "y": 882.5625,
+    "width": 214.03125,
+    "height": 144
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "lucide lucide-lightbulb icon entity-icon__glyph",
+    "x": 783.046875,
+    "y": 899.5625,
+    "width": 24,
+    "height": 24
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon purpose-icon",
+    "x": 1025.078125,
+    "y": 416.375,
+    "width": 28,
+    "height": 28
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Learn more",
+    "class": "text-link",
+    "x": 1025.078125,
+    "y": 594.875,
+    "width": 100.25,
+    "height": 44
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon icon-small",
+    "x": 1109.328125,
+    "y": 608.875,
+    "width": 16,
+    "height": 16
+  },
+  {
+    "tag": "A",
+    "text": "View all",
+    "class": "text-link",
+    "x": 1244.1875,
+    "y": 696.875,
+    "width": 67.8125,
+    "height": 24
+  },
+  {
+    "tag": "svg",
+    "text": "",
+    "class": "icon icon-small",
+    "x": 1296,
+    "y": 700.875,
+    "width": 16,
+    "height": 16
+  }
+]

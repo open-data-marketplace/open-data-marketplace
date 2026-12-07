@@ -1,0 +1,235 @@
+.contract-viewer-dialog {
+  display: none;
+  flex-direction: column;
+  width: min(84rem, calc(100vw - var(--space-8)));
+  height: min(56rem, 88dvh);
+  max-width: none;
+  max-height: 96dvh;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.contract-viewer-dialog[open] {
+  display: flex;
+}
+.contract-viewer-dialog--expanded {
+  width: calc(100vw - var(--space-4));
+  height: 96dvh;
+}
+.contract-viewer-dialog :deep(.tag-dialog__heading) {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: var(--border-width) solid var(--border-default);
+}
+.contract-viewer-dialog :deep(.tag-dialog__body) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.contract-viewer-dialog :deep(.tag-dialog__footer) {
+  padding: 0;
+  border: 0;
+}
+.contract-viewer-heading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  gap: var(--space-3);
+}
+.contract-viewer-heading h2 {
+  margin: 0;
+  font-size: var(--font-size-section-heading);
+  color: var(--fg-heading);
+}
+.contract-viewer-heading p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-caption);
+  color: var(--fg-secondary);
+  overflow-wrap: anywhere;
+}
+.contract-viewer-mark {
+  display: grid;
+  flex-shrink: 0;
+  width: var(--space-8);
+  height: var(--space-8);
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  color: var(--data-product-publication-accent);
+}
+.contract-viewer-mark svg {
+  width: var(--entity-icon-lg);
+  height: var(--entity-icon-lg);
+}
+.contract-viewer-toolbar,
+.contract-viewer-tools,
+.contract-viewer-release,
+.contract-viewer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.contract-viewer-toolbar {
+  padding: var(--space-3) var(--space-5);
+}
+.contract-viewer-tools {
+  margin-left: auto;
+}
+.contract-viewer-dialog .button {
+  min-height: var(--space-7);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-caption);
+}
+.contract-viewer-tools svg,
+.contract-viewer-readonly svg {
+  width: var(--entity-icon-sm);
+  height: var(--entity-icon-sm);
+}
+.contract-viewer-readonly {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.contract-viewer-toolbar select {
+  max-width: 100%;
+  min-height: var(--space-7);
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  font: inherit;
+  font-size: var(--font-size-caption);
+}
+.contract-viewer-release {
+  padding: 0 var(--space-5) var(--space-3);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+  overflow-wrap: anywhere;
+}
+.contract-viewer-release > * {
+  min-width: 0;
+}
+.contract-viewer-checks {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  margin-top: var(--space-3);
+}
+.contract-viewer-checks ul {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.contract-viewer-checks li {
+  display: flex;
+  gap: var(--space-2);
+}
+.contract-viewer-checks svg {
+  width: var(--entity-icon-sm);
+  height: var(--entity-icon-sm);
+  flex-shrink: 0;
+  color: var(--fg-muted);
+}
+.contract-viewer-checks [data-check-status='passed'] svg {
+  color: var(--status-success);
+}
+.contract-viewer-checks [data-check-status='failed'] svg {
+  color: var(--status-danger);
+}
+.contract-viewer-checks small {
+  display: block;
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.contract-viewer-drift {
+  padding: var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-badge);
+}
+.contract-viewer-footer {
+  width: 100%;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-5);
+  border-top: var(--border-width) solid var(--border-default);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.contract-viewer-message {
+  padding-inline: var(--space-5);
+  color: var(--fg-secondary);
+}
+.contract-viewer-dialog button:focus-visible,
+.contract-viewer-dialog select:focus-visible,
+.contract-viewer-checks summary:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+@media (max-width: 720px) {
+  .contract-viewer-dialog {
+    width: calc(100vw - var(--space-4));
+    height: 96dvh;
+  }
+  .contract-viewer-dialog :deep(.tag-dialog__heading),
+  .contract-viewer-toolbar,
+  .contract-viewer-footer {
+    padding: var(--space-3);
+  }
+  .contract-viewer-release {
+    padding-inline: var(--space-3);
+  }
+  .contract-viewer-tools {
+    margin-left: 0;
+  }
+  .contract-viewer-mark {
+    width: var(--space-7);
+    height: var(--space-7);
+  }
+  .contract-viewer-heading h2 {
+    font-size: var(--font-size-card-title);
+  }
+}
+
+/* A document icon retains the established ODCS identity within the shared contract shell. */
+.contract-viewer-mark--document {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+
+/* Short screens scroll the body while keeping a usable document pane and the Close action reachable. */
+@media (max-width: 720px) {
+  .contract-viewer-dialog :deep(.tag-dialog__heading) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+  }
+  .contract-viewer-heading {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .contract-viewer-dialog :deep(.tag-dialog__heading > .tag-icon-button) {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+  .contract-viewer-dialog :deep(.tag-dialog__heading > .contract-viewer-release) {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+  .contract-viewer-dialog :deep(.tag-dialog__body) {
+    overflow: auto;
+  }
+  .contract-viewer-footer {
+    flex-wrap: nowrap;
+  }
+}

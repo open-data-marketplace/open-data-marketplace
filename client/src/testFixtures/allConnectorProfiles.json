@@ -1,0 +1,866 @@
+[
+  {
+    "code": "mysql",
+    "name": "MySQL",
+    "source_types": ["mysql"],
+    "default_port": 3306,
+    "flow": "database",
+    "credential_kind": "username_password",
+    "authentication_modes": [
+      {
+        "code": "username_password",
+        "label": "Username and password",
+        "credential_kind": "username_password"
+      }
+    ],
+    "authentication_option": null,
+    "default_authentication": "username_password",
+    "review_container_kind": null,
+    "scope_preview_supported": false,
+    "lineage_provider_selection": false,
+    "lineage_help_text": null,
+    "credential_label": null,
+    "protocol_label": null,
+    "connection_description": null,
+    "dataset_type": "table",
+    "field_type": "column",
+    "database_required": false,
+    "database_label": null,
+    "database_help": null,
+    "discovery_notice": null,
+    "container_kinds": ["database"],
+    "ssl_modes": ["disabled", "preferred", "required", "verify_ca", "verify_identity"],
+    "ssl_mode_choices": [
+      {
+        "value": "verify_identity",
+        "label": "Verify certificate and hostname"
+      },
+      {
+        "value": "verify_ca",
+        "label": "Verify certificate"
+      },
+      {
+        "value": "required",
+        "label": "Require TLS"
+      },
+      {
+        "value": "preferred",
+        "label": "Prefer TLS"
+      },
+      {
+        "value": "disabled",
+        "label": "Disabled (trusted local development only)"
+      }
+    ],
+    "default_ssl_mode": "verify_identity",
+    "option_fields": [
+      {
+        "key": "connect_timeout",
+        "label": "Connect timeout (seconds)",
+        "kind": "number",
+        "default": 10,
+        "minimum": 1,
+        "maximum": 2147483647,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "charset",
+        "label": "Character set",
+        "kind": "select",
+        "default": "utf8mb4",
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [
+          {
+            "value": "utf8mb4",
+            "label": "utf8mb4"
+          },
+          {
+            "value": "utf8",
+            "label": "utf8"
+          },
+          {
+            "value": "ascii",
+            "label": "ascii"
+          },
+          {
+            "value": "latin1",
+            "label": "latin1"
+          }
+        ],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "verify_server_certificate",
+        "label": "Verify server certificate",
+        "kind": "checkbox",
+        "default": true,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": ["verify_ca", "verify_identity"]
+      }
+    ]
+  },
+  {
+    "code": "unity_catalog",
+    "name": "Unity Catalog (REST)",
+    "source_types": ["unity_catalog", "databricks_unity_catalog"],
+    "default_port": 443,
+    "flow": "catalog_mapping",
+    "credential_kind": "token",
+    "authentication_modes": [
+      {
+        "code": "bearer",
+        "label": "Bearer token",
+        "credential_kind": "token"
+      },
+      {
+        "code": "none",
+        "label": "None (local server)",
+        "credential_kind": "none"
+      }
+    ],
+    "authentication_option": "authentication",
+    "default_authentication": "bearer",
+    "review_container_kind": "catalog",
+    "scope_preview_supported": true,
+    "lineage_provider_selection": false,
+    "lineage_help_text": "Import table and view dependencies reported by Unity Catalog during scans.",
+    "credential_label": "Bearer token",
+    "protocol_label": null,
+    "connection_description": null,
+    "dataset_type": "table",
+    "field_type": "column",
+    "database_required": false,
+    "database_label": null,
+    "database_help": null,
+    "discovery_notice": null,
+    "container_kinds": ["catalog", "schema"],
+    "ssl_modes": [],
+    "ssl_mode_choices": [],
+    "default_ssl_mode": null,
+    "option_fields": [
+      {
+        "key": "protocol",
+        "label": "Protocol",
+        "kind": "select",
+        "default": "https",
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [
+          {
+            "value": "https",
+            "label": "HTTPS"
+          },
+          {
+            "value": "http",
+            "label": "HTTP (local development)"
+          }
+        ],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "include_view_definitions",
+        "label": "Collect view definitions",
+        "kind": "checkbox",
+        "default": false,
+        "minimum": null,
+        "maximum": null,
+        "help_text": "Optional stored SQL or metric-view definitions. Definitions are never executed or used to infer lineage.",
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "include_volumes",
+        "label": "Scan volumes and files",
+        "kind": "checkbox",
+        "default": false,
+        "help_text": "Import volumes, directories and file metadata."
+      }
+    ]
+  },
+  {
+    "code": "postgresql",
+    "name": "PostgreSQL",
+    "source_types": ["postgresql"],
+    "default_port": 5432,
+    "flow": "database",
+    "credential_kind": "username_password",
+    "authentication_modes": [
+      {
+        "code": "username_password",
+        "label": "Username and password",
+        "credential_kind": "username_password"
+      }
+    ],
+    "authentication_option": null,
+    "default_authentication": "username_password",
+    "review_container_kind": null,
+    "scope_preview_supported": false,
+    "lineage_provider_selection": false,
+    "lineage_help_text": null,
+    "credential_label": null,
+    "protocol_label": null,
+    "connection_description": null,
+    "dataset_type": "table",
+    "field_type": "column",
+    "database_required": true,
+    "database_label": null,
+    "database_help": null,
+    "discovery_notice": null,
+    "container_kinds": ["database", "schema"],
+    "ssl_modes": ["disable", "allow", "prefer", "require", "verify-ca", "verify-full"],
+    "ssl_mode_choices": [],
+    "default_ssl_mode": "verify-full",
+    "option_fields": [
+      {
+        "key": "schemas",
+        "label": "Schemas (optional)",
+        "kind": "schemas",
+        "default": null,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "connect_timeout",
+        "label": "Connect timeout (seconds)",
+        "kind": "number",
+        "default": 10,
+        "minimum": 1,
+        "maximum": 120,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "statement_timeout",
+        "label": "Statement timeout (milliseconds)",
+        "kind": "number",
+        "default": 30000,
+        "minimum": 1,
+        "maximum": 300000,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "include_view_definitions",
+        "label": "Collect view definitions",
+        "kind": "checkbox",
+        "default": false,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      }
+    ]
+  },
+  {
+    "code": "mongodb",
+    "name": "MongoDB",
+    "source_types": ["mongodb"],
+    "default_port": 27017,
+    "flow": "database",
+    "credential_kind": "username_password",
+    "authentication_modes": [
+      {
+        "code": "username_password",
+        "label": "Username and password",
+        "credential_kind": "username_password"
+      }
+    ],
+    "authentication_option": null,
+    "default_authentication": "username_password",
+    "review_container_kind": null,
+    "scope_preview_supported": false,
+    "lineage_provider_selection": false,
+    "lineage_help_text": null,
+    "credential_label": null,
+    "protocol_label": null,
+    "connection_description": "Connect using a host or comma-separated replica-set seeds. For SRV, supply a DNS hostname and enable SRV below. Credentials are stored separately from the address.",
+    "dataset_type": "collection",
+    "field_type": "field",
+    "database_required": true,
+    "database_label": null,
+    "database_help": "One database per source. MongoDB has no separate schema namespace.",
+    "discovery_notice": "Metadata-only mode reads collection definitions, validators and indexes. Optional bounded sampling reads documents transiently to infer field structure; document values are never stored or sent to an LLM. Samples are not exhaustive or Data Quality scores. Views are never sampled and pipelines do not imply inferred lineage.",
+    "container_kinds": ["database"],
+    "ssl_modes": [],
+    "ssl_mode_choices": [],
+    "default_ssl_mode": null,
+    "option_fields": [
+      {
+        "key": "auth_source",
+        "label": "Authentication database (authSource, optional)",
+        "kind": "text",
+        "default": null,
+        "minimum": null,
+        "maximum": null,
+        "help_text": "Leave empty to authenticate against the selected database.",
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "replica_set",
+        "label": "Replica set (optional)",
+        "kind": "text",
+        "default": null,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "srv",
+        "label": "Use MongoDB SRV discovery",
+        "kind": "checkbox",
+        "default": false,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "tls",
+        "label": "Use TLS",
+        "kind": "checkbox",
+        "default": true,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "tls_ca_file",
+        "label": "TLS CA certificate path (optional)",
+        "kind": "text",
+        "default": null,
+        "minimum": null,
+        "maximum": null,
+        "help_text": "Certificate verification cannot be bypassed. Use an approved file on the API/worker host.",
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "collections",
+        "label": "Collections and views (optional)",
+        "kind": "names",
+        "default": null,
+        "minimum": null,
+        "maximum": null,
+        "help_text": "One exact collection or view name per line; empty selects all non-system objects in this database.",
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "server_selection_timeout_ms",
+        "label": "Server selection timeout (milliseconds)",
+        "kind": "number",
+        "default": 5000,
+        "minimum": 100,
+        "maximum": 120000,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "connect_timeout_ms",
+        "label": "Connection timeout (milliseconds)",
+        "kind": "number",
+        "default": 10000,
+        "minimum": 100,
+        "maximum": 120000,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "socket_timeout_ms",
+        "label": "Socket timeout (milliseconds)",
+        "kind": "number",
+        "default": 30000,
+        "minimum": 100,
+        "maximum": 120000,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "query_timeout_ms",
+        "label": "Query timeout (milliseconds)",
+        "kind": "number",
+        "default": 5000,
+        "minimum": 100,
+        "maximum": 120000,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "scan_timeout_seconds",
+        "label": "Scan deadline (seconds)",
+        "kind": "number",
+        "default": 300,
+        "minimum": 1,
+        "maximum": 3600,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "sampling",
+        "label": "Enable bounded document sampling",
+        "kind": "checkbox",
+        "default": false,
+        "minimum": null,
+        "maximum": null,
+        "help_text": "Opt-in document reads. Only structure and aggregate observations are persisted; values and example documents are not stored.",
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "sample_documents",
+        "label": "Maximum documents per collection",
+        "kind": "number",
+        "default": 100,
+        "minimum": 1,
+        "maximum": 1000,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "max_depth",
+        "label": "Maximum field nesting depth",
+        "kind": "number",
+        "default": 8,
+        "minimum": 1,
+        "maximum": 16,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "array_elements",
+        "label": "Maximum elements inspected per array",
+        "kind": "number",
+        "default": 20,
+        "minimum": 1,
+        "maximum": 100,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "max_fields",
+        "label": "Maximum fields per collection",
+        "kind": "number",
+        "default": 500,
+        "minimum": 1,
+        "maximum": 2000,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "max_sample_bytes",
+        "label": "Maximum sampled BSON bytes per collection",
+        "kind": "number",
+        "default": 4194304,
+        "minimum": 1024,
+        "maximum": 16777216,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      }
+    ]
+  },
+  {
+    "code": "oracle",
+    "name": "Oracle",
+    "source_types": ["oracle"],
+    "default_port": 1521,
+    "flow": "database",
+    "credential_kind": "username_password",
+    "authentication_modes": [
+      {
+        "code": "username_password",
+        "label": "Username and password",
+        "credential_kind": "username_password"
+      }
+    ],
+    "authentication_option": null,
+    "default_authentication": "username_password",
+    "review_container_kind": null,
+    "scope_preview_supported": false,
+    "lineage_provider_selection": false,
+    "lineage_help_text": null,
+    "credential_label": null,
+    "protocol_label": null,
+    "connection_description": null,
+    "dataset_type": "table",
+    "field_type": "column",
+    "database_required": true,
+    "database_label": "Service name",
+    "database_help": "Enter a service name, for example FREEPDB1. This is not an Oracle SID.",
+    "discovery_notice": "Oracle scans inventory objects accessible to the reader within the selected service and owners. Unseen objects may be inaccessible; owner-wide missing detection is disabled. Columns are reconciled only for successfully observed objects.",
+    "container_kinds": ["database", "schema"],
+    "ssl_modes": [],
+    "ssl_mode_choices": [],
+    "default_ssl_mode": null,
+    "option_fields": [
+      {
+        "key": "schemas",
+        "label": "Owners / schemas (optional)",
+        "kind": "schemas",
+        "default": null,
+        "minimum": null,
+        "maximum": null,
+        "help_text": "Use exact owner names, such as CUSTOMER and INSURANCE. Quoted mixed-case names retain their original spelling.",
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "connect_timeout",
+        "label": "Connect timeout (seconds)",
+        "kind": "number",
+        "default": 10,
+        "minimum": 1,
+        "maximum": 120,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "call_timeout",
+        "label": "Call timeout (milliseconds)",
+        "kind": "number",
+        "default": 30000,
+        "minimum": 1,
+        "maximum": 300000,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "include_view_definitions",
+        "label": "Collect view definitions",
+        "kind": "checkbox",
+        "default": false,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      }
+    ]
+  },
+  {
+    "code": "mariadb",
+    "name": "MariaDB",
+    "source_types": ["mariadb"],
+    "default_port": 3306,
+    "flow": "database",
+    "credential_kind": "username_password",
+    "authentication_modes": [
+      {
+        "code": "username_password",
+        "label": "Username and password",
+        "credential_kind": "username_password"
+      }
+    ],
+    "authentication_option": null,
+    "default_authentication": "username_password",
+    "review_container_kind": null,
+    "scope_preview_supported": false,
+    "lineage_provider_selection": false,
+    "lineage_help_text": null,
+    "credential_label": null,
+    "protocol_label": null,
+    "connection_description": null,
+    "dataset_type": "table",
+    "field_type": "column",
+    "database_required": true,
+    "database_label": "Database name",
+    "database_help": "MariaDB databases and schemas are synonyms; select one database for this source.",
+    "discovery_notice": "Scans metadata accessible to the configured reader, without reading business records. MariaDB reports JSON as LONGTEXT with a validation check and BOOLEAN as TINYINT(1); native types are preserved. View definitions do not imply lineage.",
+    "container_kinds": ["database"],
+    "ssl_modes": ["disabled", "preferred", "required", "verify_ca", "verify_identity"],
+    "ssl_mode_choices": [],
+    "default_ssl_mode": "verify_identity",
+    "option_fields": [
+      {
+        "key": "connect_timeout",
+        "label": "Connect timeout (seconds)",
+        "kind": "number",
+        "default": 10,
+        "minimum": 1,
+        "maximum": 300,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "read_timeout",
+        "label": "Socket read timeout (seconds)",
+        "kind": "number",
+        "default": 30,
+        "minimum": 1,
+        "maximum": 300,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "write_timeout",
+        "label": "Socket write timeout (seconds)",
+        "kind": "number",
+        "default": 30,
+        "minimum": 1,
+        "maximum": 300,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "ssl_ca",
+        "label": "TLS CA certificate path (optional)",
+        "kind": "text",
+        "default": null,
+        "minimum": null,
+        "maximum": null,
+        "help_text": "For TLS, use an approved absolute certificate path on the API/worker host, or leave empty for the system trust store.",
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "verify_server_certificate",
+        "label": "Verify server certificate",
+        "kind": "checkbox",
+        "default": true,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "include_view_definitions",
+        "label": "Collect view definitions",
+        "kind": "checkbox",
+        "default": false,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      }
+    ]
+  },
+  {
+    "code": "duckdb",
+    "name": "DuckDB (Quack)",
+    "source_types": ["duckdb"],
+    "default_port": 9494,
+    "flow": "database",
+    "credential_kind": "token",
+    "authentication_modes": [
+      {
+        "code": "token",
+        "label": "Authentication token",
+        "credential_kind": "token"
+      }
+    ],
+    "authentication_option": null,
+    "default_authentication": "token",
+    "review_container_kind": null,
+    "scope_preview_supported": false,
+    "lineage_provider_selection": false,
+    "lineage_help_text": null,
+    "credential_label": "Authentication token",
+    "protocol_label": "Quack",
+    "connection_description": "Connect to a running DuckDB service over Quack. Marketplace does not open or copy its database file.",
+    "dataset_type": "table",
+    "field_type": "column",
+    "database_required": false,
+    "database_label": "Remote catalog (optional)",
+    "database_help": "Leave empty for all non-system remote catalogs. This is a catalog name, never a database file path.",
+    "discovery_notice": "Metadata queries execute on the remote service. The token may permit writes; Marketplace issues metadata queries only. HTTP timeout bounds stalled transport requests, not total SQL execution time. Cancellation is checked between requests and result batches.",
+    "container_kinds": ["catalog", "schema"],
+    "ssl_modes": [],
+    "ssl_mode_choices": [],
+    "default_ssl_mode": null,
+    "option_fields": [
+      {
+        "key": "tls",
+        "label": "Use TLS (HTTPS)",
+        "kind": "checkbox",
+        "default": true,
+        "minimum": null,
+        "maximum": null,
+        "help_text": "Certificate verification remains enabled. Plain HTTP is allowed only when explicitly selected for localhost.",
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "ssl_fingerprint",
+        "label": "TLS certificate fingerprint (optional)",
+        "kind": "text",
+        "default": "",
+        "minimum": null,
+        "maximum": null,
+        "help_text": "Use the approved SHA-256 fingerprint for a self-signed server; otherwise the certificate must validate normally.",
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "http_timeout",
+        "label": "HTTP request timeout (seconds)",
+        "kind": "number",
+        "default": 10,
+        "minimum": 1,
+        "maximum": 120,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "schemas",
+        "label": "Schemas (optional)",
+        "kind": "schemas",
+        "default": null,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "include_view_definitions",
+        "label": "Collect view definitions",
+        "kind": "checkbox",
+        "default": false,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      }
+    ]
+  },
+  {
+    "code": "sql_server",
+    "name": "SQL Server / Azure SQL",
+    "source_types": ["sql_server"],
+    "default_port": 1433,
+    "flow": "database",
+    "credential_kind": "username_password",
+    "authentication_modes": [
+      {
+        "code": "username_password",
+        "label": "Username and password",
+        "credential_kind": "username_password"
+      }
+    ],
+    "authentication_option": null,
+    "default_authentication": "username_password",
+    "review_container_kind": null,
+    "scope_preview_supported": false,
+    "lineage_provider_selection": false,
+    "lineage_help_text": null,
+    "credential_label": null,
+    "protocol_label": null,
+    "connection_description": null,
+    "dataset_type": "table",
+    "field_type": "column",
+    "database_required": true,
+    "database_label": null,
+    "database_help": null,
+    "discovery_notice": null,
+    "container_kinds": ["database", "schema"],
+    "ssl_modes": [],
+    "ssl_mode_choices": [],
+    "default_ssl_mode": null,
+    "option_fields": [
+      {
+        "key": "encrypt",
+        "label": "Encrypt connection",
+        "kind": "checkbox",
+        "default": true,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "trust_server_certificate",
+        "label": "Trust server certificate",
+        "kind": "checkbox",
+        "default": false,
+        "minimum": null,
+        "maximum": null,
+        "help_text": "For local or self-signed servers only. Leave off to validate the server certificate.",
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "schemas",
+        "label": "Schemas (optional)",
+        "kind": "schemas",
+        "default": null,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "connect_timeout",
+        "label": "Connect timeout (seconds)",
+        "kind": "number",
+        "default": 10,
+        "minimum": 1,
+        "maximum": 120,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "query_timeout",
+        "label": "Query timeout (seconds)",
+        "kind": "number",
+        "default": 30,
+        "minimum": 1,
+        "maximum": 300,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      },
+      {
+        "key": "include_view_definitions",
+        "label": "Collect view definitions",
+        "kind": "checkbox",
+        "default": false,
+        "minimum": null,
+        "maximum": null,
+        "help_text": null,
+        "choices": [],
+        "required_ssl_modes": []
+      }
+    ]
+  }
+]

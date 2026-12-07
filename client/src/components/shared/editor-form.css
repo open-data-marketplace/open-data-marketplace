@@ -1,0 +1,178 @@
+.glossary-edit-card {
+  min-width: 0;
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.glossary-edit-card__header {
+  margin-bottom: var(--space-5);
+}
+.glossary-edit-card__header h2 {
+  margin: 0;
+  color: var(--fg-primary);
+  font-size: var(--font-size-card-title);
+  line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-card-title);
+}
+.glossary-edit-card__header p {
+  margin-top: var(--space-1);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-small);
+}
+.glossary-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+.glossary-form-field {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-2);
+}
+.glossary-form-field--full {
+  grid-column: 1 / -1;
+}
+.glossary-form-field--half {
+  grid-column: span 1;
+}
+.glossary-form-field label {
+  color: var(--fg-primary);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+.glossary-form-field label span {
+  color: var(--link-color);
+}
+.glossary-form-control {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--form-control-height);
+  padding-inline: var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  font: inherit;
+  font-size: var(--font-size-control);
+}
+.glossary-form-control:focus-visible {
+  border-color: var(--focus-ring);
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.glossary-form-control--textarea {
+  min-height: var(--form-textarea-height);
+  padding-block: var(--space-3);
+  line-height: var(--line-height-body);
+  resize: vertical;
+}
+.glossary-form-message {
+  margin-top: var(--space-3);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.glossary-form-message--error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--status-danger);
+}
+.glossary-edit-error {
+  margin-top: var(--space-4);
+  color: var(--status-danger);
+  font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
+}
+.glossary-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.secondary-button,
+.save-button {
+  display: inline-flex;
+  min-height: var(--form-control-height);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  transition:
+    background var(--motion),
+    border-color var(--motion);
+}
+.secondary-button:hover:not(:disabled) {
+  border-color: var(--focus-ring);
+  background: var(--bg-subtle);
+}
+.save-button {
+  border-color: transparent;
+  background: var(--action-bg);
+  color: var(--action-text);
+}
+.save-button:hover:not(:disabled) {
+  background: var(--action-bg-hover);
+}
+.save-button .icon {
+  width: var(--icon-size-control);
+  height: var(--icon-size-control);
+}
+.secondary-button:focus-visible,
+.save-button:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.secondary-button:disabled,
+.save-button:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .glossary-edit-card {
+    padding: var(--space-4);
+  }
+  .glossary-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .glossary-form-actions {
+    flex-direction: column-reverse;
+  }
+  .glossary-form-actions button {
+    width: 100%;
+  }
+}
+
+.editor-definition-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.editor-definition-suggest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  /* Definition suggestions remain a secondary action outside the form footer. */
+  background: var(--bg-surface);
+  color: var(--link-color);
+}
+.editor-definition-suggest:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  color: var(--link-hover);
+}

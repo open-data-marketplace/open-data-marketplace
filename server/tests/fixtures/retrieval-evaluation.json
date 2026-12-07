@@ -1,0 +1,26 @@
+{
+  "dataset_id": "marketplace-synthetic-v1",
+  "entities": [
+    {"entity_type": "data_product", "entity_id": 1, "name": "Policy Renewal", "description": "Reusable policy renewal analysis and insurance retention data.", "domain": {"id": 1, "name": "Customer"}, "status": "published"},
+    {"entity_type": "data_product", "entity_id": 2, "name": "Customer 360", "description": "Customer churn prediction, policyholders and insured persons.", "domain": {"id": 1, "name": "Customer"}, "status": "published"},
+    {"entity_type": "use_case", "entity_id": 1, "name": "Customer Retention Analysis", "description": "Predict customer churn and retain insurance policyholders.", "domain": {"id": 1, "name": "Customer"}, "status": "active"},
+    {"entity_type": "business_term", "entity_id": 1, "name": "Active customer", "description": "An active customer has a current insurance policy.", "synonyms": ["Actieve klant"], "domain": {"id": 1, "name": "Customer"}, "status": "published"},
+    {"entity_type": "business_term", "entity_id": 2, "name": "Policyholder", "description": "Policyholders and insured persons. Verzekeringnemer en polishouder.", "synonyms": ["Verzekeringnemer"], "domain": {"id": 1, "name": "Customer"}, "status": "published"},
+    {"entity_type": "use_case", "entity_id": 2, "name": "Klantbehoud", "description": "Welke data kan ik gebruiken om klantverloop te voorspellen?", "domain": {"id": 1, "name": "Customer"}, "status": "active"},
+    {"entity_type": "business_term", "entity_id": 99, "name": "Restricted reserve", "description": "Private synthetic glossary content.", "domain": {"id": 2, "name": "Restricted"}, "status": "published"}
+  ],
+  "hidden_entities": [{"entity_type": "business_term", "entity_id": 99}],
+  "links": [
+    {"source_type": "use_case", "source_id": 1, "target_type": "data_product", "target_id": 2, "relationship_type": "data_product_use_case", "direction": "incoming"},
+    {"source_type": "business_term", "source_id": 99, "target_type": "data_product", "target_id": 1, "relationship_type": "data_product_business_term", "direction": "incoming"}
+  ],
+  "cases": [
+    {"case_id": "renewal", "query": "Find reusable data for policy renewal analysis.", "allowed_entity_types": ["data_product", "use_case", "business_term"], "authorization_scenario": "public", "relevant_entities": [{"entity_type": "data_product", "entity_id": 1, "grade": 3}, {"entity_type": "use_case", "entity_id": 1, "grade": 1}]},
+    {"case_id": "churn", "query": "Which data products can support customer churn prediction?", "allowed_entity_types": ["data_product"], "authorization_scenario": "public", "relevant_entities": [{"entity_type": "data_product", "entity_id": 2, "grade": 3}]},
+    {"case_id": "meaning", "query": "What does active customer mean across business domains?", "allowed_entity_types": ["business_term"], "authorization_scenario": "public", "relevant_entities": [{"entity_type": "business_term", "entity_id": 1, "grade": 3}]},
+    {"case_id": "dutch", "query": "Welke data kan ik gebruiken om klantverloop te voorspellen?", "allowed_entity_types": ["use_case", "data_product"], "authorization_scenario": "public", "relevant_entities": [{"entity_type": "use_case", "entity_id": 2, "grade": 3}, {"entity_type": "use_case", "entity_id": 1, "grade": 2}]},
+    {"case_id": "policyholders", "query": "Find information about policyholders and insured persons.", "allowed_entity_types": ["business_term", "data_product"], "authorization_scenario": "public", "relevant_entities": [{"entity_type": "business_term", "entity_id": 2, "grade": 3}, {"entity_type": "data_product", "entity_id": 2, "grade": 2}]},
+    {"case_id": "retention", "query": "Show use cases related to customer retention.", "allowed_entity_types": ["use_case"], "authorization_scenario": "public", "relevant_entities": [{"entity_type": "use_case", "entity_id": 1, "grade": 3}]},
+    {"case_id": "private-exact-name", "query": "Restricted reserve", "allowed_entity_types": ["business_term"], "authorization_scenario": "private_hidden", "relevant_entities": [], "notes": "Hidden exact matches and their paths must never be returned."}
+  ]
+}

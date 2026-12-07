@@ -1,0 +1,69 @@
+<svg
+  id="dark"
+  xmlns="http://www.w3.org/2000/svg"
+  width="960"
+  height="360"
+  viewBox="0 0 960 360"
+  fill="none"
+>
+  <!-- Data use contracts: Two structured documents joined by one governed connection. -->
+  <style>
+    :root {
+      color: #036b80;
+    }
+    :root:target {
+      color: #74d7ec;
+    }
+    .geometry {
+      stroke: currentColor;
+      stroke-opacity: 0.38;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .plane {
+      fill: currentColor;
+      fill-opacity: 0.12;
+    }
+    .side {
+      fill: currentColor;
+      fill-opacity: 0.18;
+    }
+    .top {
+      fill: currentColor;
+      fill-opacity: 0.05;
+    }
+    .node {
+      fill: currentColor;
+      fill-opacity: 0.48;
+      stroke: none;
+    }
+  </style>
+  <defs>
+    <linearGradient id="wash">
+      <stop stop-color="currentColor" stop-opacity=".06" />
+      <stop offset=".56" stop-color="currentColor" stop-opacity=".025" />
+      <stop offset="1" stop-color="currentColor" stop-opacity=".005" />
+    </linearGradient>
+  </defs>
+  <path d="M0 0H960V360H0Z" fill="url(#wash)" />
+  <g class="geometry">
+    <g transform="translate(577 116)">
+      <g transform="matrix(1 .28 -.60 .58 0 0)">
+        <path class="side" d="M0 149H147v6H0ZM147 0v155l6-4V-4Z" />
+        <rect class="plane" width="147" height="149" rx="5" />
+        <path d="M14 20H133M14 37H133M14 54H113M14 71H97" fill="none" />
+      </g>
+    </g>
+    <g transform="translate(766 173)">
+      <g transform="matrix(1 .28 -.60 .58 0 0)">
+        <path class="side" d="M0 149H147v6H0ZM147 0v155l6-4V-4Z" />
+        <rect class="plane" width="147" height="149" rx="5" />
+        <path d="M14 20H133M14 37H133M14 54H113M14 71H97" fill="none" />
+      </g>
+    </g>
+    <path d="M675 207h64v42h55M739 207v-45" fill="none" />
+    <ellipse class="top" cx="739" cy="224" rx="24" ry="32" />
+    <circle class="node" cx="739" cy="162" r="4" />
+  </g>
+</svg>

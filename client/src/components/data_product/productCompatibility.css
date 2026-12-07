@@ -1,0 +1,26 @@
+/* Shared scan-health emphasis preserves lifecycle, classification and Data Quality badges. */
+.product-compatibility-row > td,
+.product-compatibility-alert {
+  background: color-mix(in srgb, var(--status-danger-bg) 25%, var(--bg-surface));
+}
+
+.product-compatibility-row:hover > td {
+  background: color-mix(in srgb, var(--status-danger-bg) 40%, var(--bg-surface));
+}
+
+.product-compatibility-row > td:first-child {
+  box-shadow: inset calc(var(--border-width) * 3) 0 var(--status-danger);
+}
+
+.product-compatibility-mark {
+  width: var(--icon-size-small);
+  height: var(--icon-size-small);
+  flex: 0 0 auto;
+  color: var(--status-danger);
+}
+
+.product-compatibility-remark {
+  color: var(--status-danger);
+  font-size: var(--font-size-badge);
+  font-weight: var(--font-weight-semibold);
+}

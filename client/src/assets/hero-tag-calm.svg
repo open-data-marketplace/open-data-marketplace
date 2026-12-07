@@ -1,0 +1,77 @@
+<svg
+  id="dark"
+  xmlns="http://www.w3.org/2000/svg"
+  width="960"
+  height="360"
+  viewBox="0 0 960 360"
+  fill="none"
+>
+  <!-- Tags: Lightweight labels connecting otherwise separate records. -->
+  <style>
+    :root {
+      color: #64748b;
+    }
+    :root:target {
+      color: #b5c4d5;
+    }
+    .geometry {
+      stroke: currentColor;
+      stroke-opacity: 0.38;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .plane {
+      fill: currentColor;
+      fill-opacity: 0.12;
+    }
+    .side {
+      fill: currentColor;
+      fill-opacity: 0.18;
+    }
+    .top {
+      fill: currentColor;
+      fill-opacity: 0.05;
+    }
+    .node {
+      fill: currentColor;
+      fill-opacity: 0.48;
+      stroke: none;
+    }
+  </style>
+  <defs>
+    <linearGradient id="wash">
+      <stop stop-color="currentColor" stop-opacity=".06" />
+      <stop offset=".56" stop-color="currentColor" stop-opacity=".025" />
+      <stop offset="1" stop-color="currentColor" stop-opacity=".005" />
+    </linearGradient>
+  </defs>
+  <path d="M0 0H960V360H0Z" fill="url(#wash)" />
+  <g class="geometry">
+    <g transform="translate(564 138)">
+      <g transform="matrix(1 .28 -.60 .58 0 0)">
+        <path class="side" d="M0 74H124v6H0ZM124 0v80l6-4V-4Z" />
+        <rect class="plane" width="124" height="74" rx="5" />
+        <path d="M14 20H110M14 37H110M14 54H90M14 71H74" fill="none" />
+      </g>
+    </g>
+    <g transform="translate(728 95)">
+      <g transform="matrix(1 .28 -.60 .58 0 0)">
+        <path class="side" d="M0 74H124v6H0ZM124 0v80l6-4V-4Z" />
+        <rect class="plane" width="124" height="74" rx="5" />
+        <path d="M14 20H110M14 37H110M14 54H90M14 71H74" fill="none" />
+      </g>
+    </g>
+    <g transform="translate(761 242)">
+      <g transform="matrix(1 .28 -.60 .58 0 0)">
+        <path class="side" d="M0 74H124v6H0ZM124 0v80l6-4V-4Z" />
+        <rect class="plane" width="124" height="74" rx="5" />
+        <path d="M14 20H110M14 37H110M14 54H90M14 71H74" fill="none" />
+      </g>
+    </g>
+    <path d="M658 185h51V139h35M709 185v96h53" fill="none" />
+    <path class="top" d="M709 167 738 185 709 203 680 185Z" />
+    <circle class="node" cx="658" cy="185" r="4" />
+    <circle class="node" cx="762" cy="281" r="4" />
+  </g>
+</svg>

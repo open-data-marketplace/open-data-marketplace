@@ -1,0 +1,9 @@
+{
+  "name": "marketplace",
+  "description": "Open Data Marketplace development workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bash scripts/first-install.sh --run-only"
+  }
+}

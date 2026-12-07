@@ -1,0 +1,83 @@
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  min-width: min(320px, 100%);
+  min-height: 100vh;
+  margin: 0;
+  background: var(--bg-canvas);
+  color: var(--fg-primary);
+  font: var(--font-size-body)/var(--line-height-body) var(--font-family);
+}
+[hidden] {
+  display: none !important;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button,
+summary,
+select {
+  cursor: pointer;
+}
+/* Filled actions must never inherit an error or body foreground from their parent. */
+button {
+  color: var(--action-text);
+}
+input:is([type='checkbox'], [type='radio']) {
+  accent-color: var(--action-bg);
+}
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: var(--disabled-opacity);
+}
+/* Inactive actions use a quiet, readable palette instead of fading their labels. */
+button:disabled {
+  --disabled-opacity: 1;
+  --action-bg: var(--bg-subtle);
+  --action-bg-hover: var(--bg-subtle);
+  --action-danger-bg: var(--bg-subtle);
+  --action-danger-bg-hover: var(--bg-subtle);
+  --action-text: var(--fg-secondary);
+  --link-color: var(--fg-secondary);
+  --link-hover: var(--fg-secondary);
+
+  opacity: var(--disabled-opacity);
+}
+img,
+svg {
+  vertical-align: middle;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+/* Fields stay visibly focused without the heavier outline used for actions and navigation. */
+input,
+select,
+textarea,
+.app-select__trigger {
+  --focus-width: var(--border-width);
+}
+dialog {
+  color: var(--fg-primary);
+}

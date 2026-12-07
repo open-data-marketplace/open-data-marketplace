@@ -1,0 +1,30 @@
+apiVersion: v1.1.0
+kind: DataProduct
+name: My first programmatic Data Product
+version: 1.0.0
+domain: REPLACE_WITH_EXACT_DATA_DOMAIN_NAME
+type: subject-oriented
+status: active
+description:
+  purpose: Make the selected catalog table discoverable for approved analytical use.
+  usage: Discover this output in Marketplace and request access through a Data Use Contract.
+  limitations: Publication does not provision access or change the physical schema.
+customProperties:
+  - property: marketplace
+    vendor: marketplace
+    value:
+      profile: marketplace-publishing-v1
+      environment: catalog
+      owner_reference_kind: REPLACE_WITH_EXISTING_USERNAME
+      update_frequency: daily
+outputPorts:
+  - name: application_register
+    customProperties:
+      - property: marketplace
+        vendor: marketplace
+        value:
+          profile: marketplace-publishing-v1
+          elements:
+            - logical_name: application_register
+              kind: table
+              qualified_name: unity_catalog://dap_it/technology_operations/technology_inventory/application_register

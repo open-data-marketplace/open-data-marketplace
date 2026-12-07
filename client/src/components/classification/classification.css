@@ -1,0 +1,159 @@
+.classification-card {
+  container-type: inline-size;
+  min-width: 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.classification-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.classification-heading h2,
+.classification-heading h3 {
+  margin: 0;
+  font-size: var(--font-size-card-title);
+  color: var(--fg-heading);
+}
+.classification-levels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+.classification-levels > div + div {
+  border-left: var(--border-width) solid var(--border-subtle);
+  padding-left: var(--space-3);
+}
+.classification-levels dt,
+.classification-caption {
+  margin: 0 0 var(--space-2);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.classification-levels dd {
+  margin: 0;
+}
+/* Narrow context rails keep confidentiality names readable without splitting words. */
+@container (max-width: 280px) {
+  .classification-levels {
+    grid-template-columns: 1fr;
+  }
+  .classification-levels > div + div {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+.classification-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link-color);
+  font-size: var(--font-size-caption);
+  font-weight: 600;
+}
+.classification-link:hover {
+  text-decoration: underline;
+}
+.classification-card a:focus-visible,
+.classification-link:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.classification-effective {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+.classification-effective > svg {
+  width: var(--space-5);
+  height: var(--space-5);
+  color: var(--link-color);
+  flex: none;
+}
+.classification-effective p {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-caption);
+  color: var(--fg-secondary);
+}
+.classification-effective h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-small);
+}
+
+.classification-heading .tag-button {
+  border-color: var(--link-color);
+  min-height: var(--space-6);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-caption);
+}
+
+.classification-card--compact .classification-heading {
+  margin-bottom: var(--space-2);
+}
+.classification-card--compact .classification-heading h2 {
+  font-size: var(--font-size-small);
+}
+.classification-direct-summary p {
+  margin: var(--space-1) 0 0;
+}
+
+/* Recovery links retain readable contrast on semantic error surfaces. */
+[role='alert'] .classification-link {
+  color: var(--fg-heading);
+}
+
+/* Asset rails retain direct/effective meaning while full inheritance remains one disclosure away. */
+.classification-card--sidebar {
+  padding: var(--space-3);
+}
+.classification-card--sidebar h2 {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-heading);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.classification-card--sidebar h2 svg,
+.classification-sidebar-note svg {
+  width: var(--space-5);
+  height: var(--space-5);
+  flex: none;
+}
+.classification-card--sidebar .classification-levels {
+  margin-bottom: var(--space-2);
+}
+.classification-sidebar-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--border-subtle);
+  color: var(--fg-secondary);
+  font-size: var(--font-size-badge);
+}
+
+.classification-card--sidebar .classification-heading {
+  margin-bottom: var(--space-2);
+}
+.classification-card--sidebar .classification-levels dt {
+  margin-bottom: var(--space-1);
+}
+.classification-sidebar-note svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.classification-card--sidebar .classification-link {
+  min-height: var(--space-5);
+}

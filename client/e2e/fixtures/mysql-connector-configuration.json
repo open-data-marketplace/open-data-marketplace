@@ -1,0 +1,107 @@
+{
+  "code": "mysql",
+  "name": "MySQL",
+  "source_types": ["mysql"],
+  "default_port": 3306,
+  "flow": "database",
+  "credential_kind": "username_password",
+  "authentication_modes": [
+    {
+      "code": "username_password",
+      "label": "Username and password",
+      "credential_kind": "username_password"
+    }
+  ],
+  "authentication_option": null,
+  "default_authentication": "username_password",
+  "review_container_kind": null,
+  "scope_preview_supported": false,
+  "lineage_provider_selection": false,
+  "lineage_help_text": null,
+  "credential_label": null,
+  "protocol_label": null,
+  "connection_description": null,
+  "dataset_type": "table",
+  "field_type": "column",
+  "database_required": false,
+  "database_label": null,
+  "database_help": null,
+  "discovery_notice": null,
+  "container_kinds": ["database"],
+  "ssl_modes": ["disabled", "preferred", "required", "verify_ca", "verify_identity"],
+  "ssl_mode_choices": [
+    {
+      "value": "verify_identity",
+      "label": "Verify certificate and hostname"
+    },
+    {
+      "value": "verify_ca",
+      "label": "Verify certificate"
+    },
+    {
+      "value": "required",
+      "label": "Require TLS"
+    },
+    {
+      "value": "preferred",
+      "label": "Prefer TLS"
+    },
+    {
+      "value": "disabled",
+      "label": "Disabled (trusted local development only)"
+    }
+  ],
+  "default_ssl_mode": "verify_identity",
+  "option_fields": [
+    {
+      "key": "connect_timeout",
+      "label": "Connect timeout (seconds)",
+      "kind": "number",
+      "default": 10,
+      "minimum": 1,
+      "maximum": 2147483647,
+      "help_text": null,
+      "choices": [],
+      "required_ssl_modes": []
+    },
+    {
+      "key": "charset",
+      "label": "Character set",
+      "kind": "select",
+      "default": "utf8mb4",
+      "minimum": null,
+      "maximum": null,
+      "help_text": null,
+      "choices": [
+        {
+          "value": "utf8mb4",
+          "label": "utf8mb4"
+        },
+        {
+          "value": "utf8",
+          "label": "utf8"
+        },
+        {
+          "value": "ascii",
+          "label": "ascii"
+        },
+        {
+          "value": "latin1",
+          "label": "latin1"
+        }
+      ],
+      "required_ssl_modes": []
+    },
+    {
+      "key": "verify_server_certificate",
+      "label": "Verify server certificate",
+      "kind": "checkbox",
+      "default": true,
+      "minimum": null,
+      "maximum": null,
+      "help_text": null,
+      "choices": [],
+      "required_ssl_modes": ["verify_ca", "verify_identity"]
+    }
+  ]
+}

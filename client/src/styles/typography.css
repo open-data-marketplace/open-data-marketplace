@@ -1,0 +1,18 @@
+h1 {
+  color: var(--fg-heading);
+  font-size: var(--font-size-hero);
+  line-height: 1.2;
+  font-weight: 700;
+}
+h2 {
+  color: var(--fg-heading);
+  font-size: var(--font-size-section-title);
+  line-height: var(--line-height-heading);
+  font-weight: 700;
+}
+h3 {
+  color: var(--fg-heading);
+  font-size: var(--font-size-card-title);
+  line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-semibold);
+}
