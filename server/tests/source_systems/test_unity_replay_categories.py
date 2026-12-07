@@ -8,6 +8,8 @@ import pytest
 from sqlalchemy import delete, event, insert, select, text
 from sqlalchemy.exc import IntegrityError
 
+from app.source_systems.scan_history import begin_listing
+from app.source_systems.scan_history_model import ScanOperation
 from app.unity_catalog.connector.fingerprints import VERSION
 from app.unity_catalog.sync import staging_store
 from app.unity_catalog.sync.comparison import ComparisonMismatch
@@ -454,7 +456,15 @@ def test_crash_after_category_preparation_replays_without_provider_refetch(
             scan(world)
         requests = len(remote["requests"])
         assert not assets(world)
+        # An interrupted Catalog listing can be recovered in the same sweep as the scan.
+        db, _, admin, source, _ = world
+        listing = begin_listing(db, source, admin.id, "test")
+        assert listing.started_at is not None
+        listing.updated_at = listing.started_at - timedelta(minutes=2)
+        db.commit()
+
         result = recover(world)
+        assert db.get_one(ScanOperation, listing.id).error_code == "request_interrupted"
         assert result.status == "succeeded", result.error_code
         assert result.assets_created == result.assets_discovered == len(assets(world))
         assert len(remote["requests"]) == requests

@@ -51,10 +51,12 @@ def recover(world):
         run.lease_expires_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(
             seconds=120
         )
-    assert (
-        fail_stale_syncs(JobSettings(stale_run_seconds=60), session_factory=factory)
-        == 1
-    )
+    # Recovery sweeps the entire queue, which can include stale work from other fixtures.
+    fail_stale_syncs(JobSettings(stale_run_seconds=60), session_factory=factory)
+    with factory() as session:
+        recovered = session.get_one(SourceSystemSyncRun, identifier)
+        assert recovered.status == "queued"
+        assert recovered.lease_token is None
     result = sync_service.run_source_system_sync(identifier, session_factory=factory)
     assert result.started_at == started
     db.expire_all()
