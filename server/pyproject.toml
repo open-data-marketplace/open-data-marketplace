@@ -34,7 +34,7 @@ dependencies = [
 	"httpx2>=2.16,<3",
 	"openpyxl>=3.1.5,<4",
 	"defusedxml>=0.7.1,<1",
-	"psycopg[binary]>=3.2,<4",
+	"psycopg[binary]>=3.3.9,<4",
 	"pyodbc>=5.3,<6",
 	"oracledb>=26.2,<27",
 	"duckdb==2.0.1",
