@@ -446,7 +446,7 @@ it('handles retryable API failure and filtered empty results', async () => {
   expect(wrapper.get('[role="alert"]').text()).toContain('could not be loaded')
   await wrapper.get('.retry-notice button').trigger('click')
   await flushPromises()
-  expect(wrapper.text()).toContain('No data products found')
+  expect(wrapper.text()).toContain('No data products match your filters')
 })
 it('keeps confirmed deletion for unpublished entries and hides it after publication', async () => {
   const wrapper = mount(DataProductsOverview, { props: { currentUser } })

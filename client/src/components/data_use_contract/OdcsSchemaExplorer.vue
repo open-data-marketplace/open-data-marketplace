@@ -472,9 +472,9 @@ function count(tableId: number, action: ColumnPolicy['action']) {
   border-radius: var(--radius-card);
   background: var(--bg-surface);
 }
-/* Separate neighboring table blocks without adding space within their column editors. */
+/* Keep neighboring table cards equally spaced in requested and saved scope. */
 .schema-table + .schema-table {
-  margin-block-start: var(--space-1);
+  margin-block-start: var(--space-3);
 }
 .schema-table--expanded .schema-table-heading {
   border-bottom: var(--border-width) solid var(--border-subtle);

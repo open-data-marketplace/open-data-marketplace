@@ -49,15 +49,29 @@ async function load() {
   else permissionError.value = 'Editing permissions could not be checked. Tags are read-only.';
   loading.value = false;
 }
-function saved(updated: Tag[]) {
-  // The atomic save returns the committed selection; refresh this card without refetching the whole page.
+function saved(updated: Tag[], total?: number) {
+  // Large selections use the same paginated reader as the initial view.
   tags.value = updated;
+  const current = requestId;
+  if (total !== undefined && updated.length < total) {
+    void getEntityTags(props.entityType, props.entityId, controller?.signal)
+      .then((items) => {
+        if (current === requestId) tags.value = items;
+      })
+      .catch(() => {
+        if (current === requestId) error.value = 'Unable to refresh all tags.';
+      });
+  }
   editing.value = false;
   notice.value = 'Tags updated.';
   // A new Tag selection can change inherited confidentiality on this entity and its descendants.
   emit('saved');
 }
-watch(() => [props.entityType, props.entityId], load, { immediate: true });
+watch(
+  () => [props.entityType, props.entityId],
+  () => void load(),
+  { immediate: true },
+);
 onBeforeUnmount(() => {
   ++requestId;
   controller?.abort();
@@ -74,11 +88,20 @@ const contributions = useContributionAccess(
     <h2>Tags</h2>
     <p v-if="loading" class="tag-message" role="status">Loading tags…</p>
     <div v-else-if="error" class="tag-error" role="alert">
-      {{ error }} <button type="button" class="tag-button" @click="load">Retry</button>
+      {{ error }} <button type="button" class="tag-button" @click="load()">Retry</button>
     </div>
     <template v-else
       ><div v-if="tags.length" class="tag-pills">
-        <TagPill v-for="tag in tags" :key="tag.id" :tag="tag" linked />
+        <template v-for="tag in tags" :key="tag.id">
+          <TagPill v-if="tag.manually_assigned !== false" :tag="tag" linked />
+          <TagPill
+            v-for="assignment in tag.source_assignments"
+            :key="assignment.source_system_id"
+            :tag="tag"
+            :source-assignment="assignment"
+            linked
+          />
+        </template>
       </div>
       <p v-else class="tag-message">No tags assigned yet.</p>
       <button
@@ -94,7 +117,7 @@ const contributions = useContributionAccess(
       </button>
       <p v-if="permissionError" class="tag-message" role="status">
         {{ permissionError }}
-        <button class="tag-button" type="button" @click="load">Retry permissions</button>
+        <button class="tag-button" type="button" @click="load()">Retry permissions</button>
       </p></template
     >
     <p v-if="notice" class="tag-message" role="status">{{ notice }}</p>

@@ -3,6 +3,7 @@
 import './source-system-detail.css';
 import { anonymousVisitor } from '../../services/accessState';
 import SourceSystemOverview from './SourceSystemOverview.vue';
+import { isUnconnectedSyntheticSource } from './syntheticSource';
 import SourceSqlWarehouse from './SourceSqlWarehouse.vue';
 import SourceLineageAdapter from './SourceLineageAdapter.vue';
 import SourceSettingsCard from './SourceSettingsCard.vue';
@@ -151,6 +152,9 @@ const activeRun = computed(() =>
 );
 // Manual sources retain their catalogue tabs without connector operations.
 const manualSource = computed(() => system.value?.source_type === 'manual');
+const unconnectedSynthetic = computed(
+  () => !!system.value && isUnconnectedSyntheticSource(system.value),
+);
 const configurationOnly = computed(
   () => system.value?.connector_configuration?.flow === 'configuration',
 );
@@ -175,6 +179,7 @@ const anonymousConnection = computed(() => {
 const canScan = computed(
   () =>
     !manualSource.value &&
+    !unconnectedSynthetic.value &&
     (isSoda.value ? canManage.value : canInitiateScan.value) &&
     (!configurationOnly.value || isSoda.value) &&
     (!isSoda.value || Object.keys(sodaMapping.value?.catalog_asset_ids ?? {}).length > 0) &&
@@ -574,7 +579,8 @@ async function queueScan() {
 }
 async function sync() {
   // Reopening progress follows the existing execution; queueing another request is a separate action.
-  if (isSoda.value ? !canManage.value : !canInitiateScan.value) return;
+  if (unconnectedSynthetic.value || (isSoda.value ? !canManage.value : !canInitiateScan.value))
+    return;
   if (activeRun.value || busy.value) {
     progressOpen.value = true;
     return;
@@ -800,12 +806,16 @@ const pageNavigationItems = computed(() =>
               </button>
               <button
                 v-if="
-                  !catalogueOnly && !manualSource && (!configurationOnly || (isSoda && canManage))
+                  !catalogueOnly &&
+                  (unconnectedSynthetic ||
+                    (!manualSource && (!configurationOnly || (isSoda && canManage))))
                 "
                 type="button"
                 class="button save-button"
                 :disabled="
-                  (isSoda ? !canManage : !canInitiateScan) || (!activeRun && !busy && !canScan)
+                  unconnectedSynthetic ||
+                  (isSoda ? !canManage : !canInitiateScan) ||
+                  (!activeRun && !busy && !canScan)
                 "
                 @click="sync"
               >
@@ -968,7 +978,10 @@ const pageNavigationItems = computed(() =>
         />
       </template>
       <SourceSystemOverview
-        v-if="activeTab === 'overview' && (!configurationOnly || isSoda || catalogueOnly)"
+        v-if="
+          activeTab === 'overview' &&
+          (!configurationOnly || isSoda || catalogueOnly || unconnectedSynthetic)
+        "
         :system="system"
         :refresh-key="refreshKey"
         :can-scan="!!canScan"

@@ -23,7 +23,7 @@ from app.data_use_contracts.access_request_schemas import (
     AccessRequestSummary,
     RequestDataProductAccessInput,
 )
-from app.data_use_contracts.schemas import DataUseContractCreate
+from app.data_use_contracts.schemas import DataUseContractCreate, DataUseContractRequest
 from app.mcp import service, tools
 from app.semantic_index.retrieval.schemas import Mode, RetrievalResponse
 from tests.agent.test_agent import message, setup_run, source, state
@@ -47,7 +47,7 @@ def preview():
         id=8,
         request_key=uuid4(),
         state="review_required",
-        information=information(),
+        information=DataUseContractRequest.model_validate(information().model_dump()),
         summary=AccessRequestSummary(
             use_case_id=7,
             use_case_activity_id=21,

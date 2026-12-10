@@ -268,6 +268,7 @@ for (const width of [1536, 1024, 768, 390])
               edit: url.searchParams.get('resource_type') === 'data_asset' && access,
               create: url.searchParams.get('resource_type') === 'data_issue',
               manage_ownership: access,
+              manage_classification: currentUser.role === 'admin',
             },
           })
         if (url.pathname === '/api/users') return route.fulfill({ json: [currentUser, alex, jane] })
@@ -374,7 +375,7 @@ for (const width of [1536, 1024, 768, 390])
       })
 
       if (width === 1536 && theme === 'light') {
-        // An Asset without a Product or Domain association requires an explicit triage choice.
+        // A governed Asset routes an issue to its effective Data Domain.
         await page.getByRole('button', { name: 'Actions' }).click()
         await page.screenshot({
           path: `${screenshots}/asset-actions-1536-light.png`,
@@ -383,6 +384,9 @@ for (const width of [1536, 1024, 768, 390])
         await page.getByRole('menuitem', { name: 'Report an issue' }).click()
         const report = page.getByRole('dialog', { name: 'Report an issue' })
         await expect(report).toContainText('Active marker')
+        await expect(report.getByRole('combobox', { name: 'Responsible Data Domain' })).toHaveCount(
+          0,
+        )
         await page.screenshot({
           path: `${screenshots}/asset-report-1536-light.png`,
           animations: 'disabled',
@@ -393,10 +397,6 @@ for (const width of [1536, 1024, 768, 390])
         await report
           .getByRole('textbox', { name: 'Describe the issue' })
           .fill('The current description does not match the available records.')
-        await report.getByTestId('submit-product-issue').click()
-        await expect(report).toContainText('Choose a responsible Data Domain.')
-        await report.getByRole('combobox', { name: 'Responsible Data Domain' }).click()
-        await report.getByRole('option', { name: 'Customer' }).click()
         await report.getByTestId('submit-product-issue').click()
         await expect(report).toHaveCount(0)
         expect(reports).toHaveLength(1)

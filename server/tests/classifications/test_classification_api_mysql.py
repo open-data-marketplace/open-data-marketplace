@@ -1176,3 +1176,27 @@ def test_cde_provenance_distinguishes_domain_and_enterprise_designations(graph: 
     }
     assert f"{term.name} · Enterprise" in names
     assert len(names) == 2
+
+
+def test_discovered_tag_does_not_apply_marketplace_classification(graph: Graph) -> None:
+    # A provider label can share a classified definition without granting it governance authority.
+    from app.audit.scan_activity import scan_activity
+    from app.tags.source_assignments import reconcile_assets
+
+    source_id = next(iter(graph.world.sources.values())).id
+    column_id = graph.refs["column"]["target_id"]
+    assert isinstance(column_id, int)
+    definition = graph.world.tags[0]
+    with scan_activity(graph.world.db):
+        reconcile_assets(
+            graph.world.db, source_id, {column_id: {definition.name: "confidential"}}
+        )
+    graph.world.db.commit()
+    assign(graph, "tag")
+    assert (
+        effective(graph, "column")["effective_classification"]["code"] == "UNCLASSIFIED"
+    )
+    tag(graph, "column")
+    assert (
+        effective(graph, "column")["effective_classification"]["code"] == "CONFIDENTIAL"
+    )

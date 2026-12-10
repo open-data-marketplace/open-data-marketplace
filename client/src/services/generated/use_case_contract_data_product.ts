@@ -2,6 +2,7 @@ import type { DomainResponse } from './domain_response'
 import type { UserIdentity } from './user_identity'
 
 export interface UseCaseContractDataProduct {
+  data_format?: "structured" | "unstructured"
   name: string
   definition: string
   type: "source-system aligned" | "subject-oriented" | "use case-specific"

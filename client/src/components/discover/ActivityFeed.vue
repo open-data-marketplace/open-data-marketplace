@@ -100,13 +100,17 @@ function updateSearch(event: Event) {
         <span class="activity-skeleton activity-skeleton--body" />
       </div>
     </div>
-    <div v-else-if="!items.length" class="activity-empty-state">
+    <div v-else-if="!items.length" class="activity-empty-state marketplace-empty-panel">
       <span class="activity-empty-state__icon" aria-hidden="true">
         <MarketplaceIcon name="clock" />
       </span>
-      <h3>{{ hasFilters ? 'No matching activity' : 'No activity yet' }}</h3>
-      <p v-if="hasFilters">Try changing your search or filters.</p>
-      <p v-else>
+      <h3 class="marketplace-empty-heading">
+        {{ hasFilters ? 'No matching activity' : 'No activity yet' }}
+      </h3>
+      <p class="marketplace-empty-description" v-if="hasFilters">
+        Try changing your search or filters.
+      </p>
+      <p class="marketplace-empty-description" v-else>
         Your marketplace activity will appear here as you discover or change catalogue records.
       </p>
       <button
@@ -285,22 +289,11 @@ function updateSearch(event: Event) {
   transform: rotate(180deg);
 }
 
-.activity-empty-state {
-  display: flex;
-  min-height: 300px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-6);
-  text-align: center;
-}
-
 .activity-empty-state__icon {
   display: grid;
   width: 48px;
   height: 48px;
   place-items: center;
-  margin-bottom: var(--space-3);
   border-radius: 50%;
   background: var(--bg-subtle);
   color: var(--link-color);
@@ -308,13 +301,10 @@ function updateSearch(event: Event) {
 
 .activity-empty-state h3 {
   margin: 0;
-  color: var(--fg-heading);
-  font-size: var(--font-size-card-title);
 }
 
 .activity-empty-state p {
   max-width: 44ch;
-  margin: var(--space-2) 0 var(--space-4);
   color: var(--fg-secondary);
 }
 

@@ -369,9 +369,11 @@ void load();
       <button class="button button-secondary" @click="load">Retry</button>
     </div>
     <div v-else-if="loading" class="metadata-state" role="status">Loading assets…</div>
-    <div v-else-if="!rows.length" class="metadata-state">
-      <h3>No assets found</h3>
-      <p>Only catalogs, schemas and databases can be selected for a move.</p>
+    <div v-else-if="!rows.length" class="metadata-state marketplace-empty-panel">
+      <h3 class="marketplace-empty-heading">No assets found</h3>
+      <p class="marketplace-empty-description">
+        Only catalogs, schemas and databases can be selected for a move.
+      </p>
     </div>
     <div v-else class="metadata-results">
       <MarketplaceTableSurface label="Assets available to move" compact>

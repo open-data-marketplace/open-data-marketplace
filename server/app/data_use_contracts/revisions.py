@@ -345,7 +345,8 @@ def append_revision(
         revision_status=revision_status,
         odcs_api_version=odcs_api_version,
         odcs_document=document,
-        odcs_yaml=yaml.safe_dump(document, allow_unicode=True, sort_keys=False),
+        # A revision rebuilt from JSONB must serialize in the same order as the initial request.
+        odcs_yaml=yaml.safe_dump(document, allow_unicode=True, sort_keys=True),
         request_context=context,
         addendums=addendums,
         change_summary=change_summary,

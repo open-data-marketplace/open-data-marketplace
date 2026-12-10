@@ -59,6 +59,7 @@ import InitialsAvatar from '../shared/InitialsAvatar.vue';
 import AssetTypeIcon from './AssetTypeIcon.vue';
 import EntityIcon from '../shared/EntityIcon.vue';
 import DataAssetHierarchyCard from './DataAssetHierarchyCard.vue';
+import AssetDataProductCards from './AssetDataProductCards.vue';
 import AssetOwnershipPanel from './AssetOwnershipPanel.vue';
 import AssetQualitySummaryCard from '../data_quality/AssetQualitySummaryCard.vue';
 import { listAssetBusinessTermSummaries } from '../../services/assetBusinessTerms';
@@ -264,10 +265,48 @@ const documentStructure = computed(() => {
   const properties = (owner as Record<string, unknown>).properties;
   return !!properties && typeof properties === 'object' && 'structure_complete' in properties;
 });
+// Files API values are persisted as source-owned properties instead of typed Asset attributes.
+const displayedProperties = computed(() => {
+  const properties = (asset.value?.attributes.items ?? []).map(({ attribute_type, value }) => ({
+    code: attribute_type.code,
+    label: attribute_type.name,
+    value,
+  }));
+  if (asset.value?.asset_type.code !== 'file') return properties;
+  const owner = asset.value.metadata_json?._source_sync;
+  if (!owner || typeof owner !== 'object' || Array.isArray(owner)) return properties;
+  const sourceProperties = (owner as Record<string, unknown>).properties;
+  if (!sourceProperties || typeof sourceProperties !== 'object' || Array.isArray(sourceProperties))
+    return properties;
+  const provider = sourceProperties as Record<string, unknown>;
+
+  const size = provider.file_size;
+  if (typeof size === 'number' && Number.isSafeInteger(size) && size >= 0) {
+    const value = new Intl.NumberFormat(undefined).format(size) + ' bytes';
+    const current = properties.find((property) => property.code === 'file_size');
+    if (!current) properties.push({ code: 'file_size', label: 'File Size', value });
+    else if (current.value == null) current.value = value;
+  }
+  const timestamp = provider.last_modified;
+  if (
+    typeof timestamp === 'number' &&
+    !properties.some((property) => property.code === 'last_modified')
+  ) {
+    const date = new Date(timestamp);
+    if (!Number.isNaN(date.getTime())) {
+      properties.push({
+        code: 'last_modified',
+        label: 'Last modified',
+        value: formatDate(date.toISOString()),
+      });
+    }
+  }
+  return properties;
+});
 const tabs = computed(() => {
   const available: { id: DetailTab; label: string }[] = [{ id: 'overview', label: 'Overview' }];
   available.push({ id: 'ownership', label: 'Ownership' });
-  if (asset.value?.attributes.items.length || asset.value?.asset_type.code === 'view')
+  if (displayedProperties.value.length || asset.value?.asset_type.code === 'view')
     available.push({ id: 'properties', label: 'Properties' });
   if (relationshipCount.value || relationshipError.value) {
     available.push({ id: 'relationships', label: 'Relationships' });
@@ -978,7 +1017,7 @@ const pageNavigationItems = computed(() =>
           </article>
 
           <article
-            v-if="!isColumn && !isTable && asset.attributes.items.length"
+            v-if="!isColumn && !isTable && displayedProperties.length"
             class="marketplace-detail-card asset-detail-card"
           >
             <h2>Key properties</h2>
@@ -987,16 +1026,13 @@ const pageNavigationItems = computed(() =>
               :metadata="asset.metadata_json"
             />
             <dl class="asset-detail-property-grid">
-              <div
-                v-for="property in asset.attributes.items.slice(0, 6)"
-                :key="property.attribute_type.id"
-              >
-                <dt>{{ property.attribute_type.name }}</dt>
+              <div v-for="property in displayedProperties.slice(0, 6)" :key="property.code">
+                <dt>{{ property.label }}</dt>
                 <dd>{{ propertyValue(property.value) }}</dd>
               </div>
             </dl>
             <button
-              v-if="asset.attributes.items.length > 6"
+              v-if="displayedProperties.length > 6"
               type="button"
               class="asset-detail-inline-link"
               @click="selectTab('properties')"
@@ -1390,18 +1426,7 @@ const pageNavigationItems = computed(() =>
               </span>
               <h2>Data products</h2>
             </div>
-            <template v-for="linked in linkedProducts" :key="linked.id">
-              <h3>
-                <a :href="`#products/${linked.id}`"
-                  >{{ linked.name
-                  }}<span v-if="linked.major_version"> · v{{ linked.major_version }}</span></a
-                >
-              </h3>
-              <p>{{ linked.definition }}</p>
-              <a class="asset-detail-link" :href="`#products/${linked.id}`">
-                View data product <ArrowRight aria-hidden="true" />
-              </a>
-            </template>
+            <AssetDataProductCards v-if="linkedProducts.length" :products="linkedProducts" />
             <p v-if="!linkedProducts.length" class="asset-detail-empty">
               Not assigned to a data product.
             </p>
@@ -1602,8 +1627,8 @@ const pageNavigationItems = computed(() =>
           :metadata="asset.metadata_json"
         />
         <dl class="asset-detail-property-grid">
-          <div v-for="property in asset.attributes.items" :key="property.attribute_type.id">
-            <dt>{{ property.attribute_type.name }}</dt>
+          <div v-for="property in displayedProperties" :key="property.code">
+            <dt>{{ property.label }}</dt>
             <dd>{{ propertyValue(property.value) }}</dd>
           </div>
         </dl>
@@ -1711,18 +1736,7 @@ const pageNavigationItems = computed(() =>
         tabindex="0"
       >
         <h2>Data products</h2>
-        <article v-for="linked in linkedProducts" :key="linked.id">
-          <h3>
-            <a :href="`#products/${linked.id}`"
-              >{{ linked.name
-              }}<span v-if="linked.major_version"> · v{{ linked.major_version }}</span></a
-            >
-          </h3>
-          <p class="asset-detail-description">{{ linked.definition }}</p>
-          <a class="asset-detail-link" :href="`#products/${linked.id}`"
-            >View data product <ArrowRight aria-hidden="true"
-          /></a>
-        </article>
+        <AssetDataProductCards :products="linkedProducts" />
         <p v-if="linkedProducts.length > 1">
           These are separate major-version memberships in one family.
         </p>
@@ -1893,19 +1907,6 @@ const pageNavigationItems = computed(() =>
   font-size: var(--font-size-card-title);
   font-weight: 600;
 }
-.asset-detail-card h3 {
-  margin: var(--space-3) 0 0;
-  color: var(--fg-heading);
-  font-size: var(--font-size-body);
-}
-.asset-detail-card h3 a,
-.asset-detail-product-card h3 a {
-  color: var(--link-color);
-  text-decoration: none;
-}
-.asset-detail-card h3 a:hover {
-  text-decoration: underline;
-}
 .asset-detail-description {
   max-width: var(--layout-prose-measure);
   margin: var(--space-3) 0 0;
@@ -1995,9 +1996,6 @@ const pageNavigationItems = computed(() =>
   color: var(--fg-secondary);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-body);
-}
-.asset-detail-product-card .asset-detail-link {
-  margin-top: var(--space-2);
 }
 .asset-detail-card__heading {
   display: flex;

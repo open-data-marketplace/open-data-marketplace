@@ -1004,14 +1004,14 @@ const pageNavigationItems = computed(() =>
           <div v-if="loading" class="issues-skeleton" role="status" aria-label="Loading issues">
             <span v-for="n in 6" :key="n"></span>
           </div>
-          <div v-else-if="!error && total === 0" class="issues-empty">
+          <div v-else-if="!error && total === 0" class="issues-empty marketplace-empty-panel">
             <ClipboardCheck :size="30" aria-hidden="true" />
-            <h3>
+            <h3 class="marketplace-empty-heading">
               {{
-                reporterId
-                  ? 'No data issues found for this user'
-                  : activeFilters.length || state.q
-                    ? 'No issues match these filters'
+                activeFilters.length || state.q
+                  ? 'No data issues match your filters'
+                  : reporterId
+                    ? 'No data issues reported by this user yet'
                     : reportedOnly
                       ? 'No issues reported by you yet'
                       : ownerId
@@ -1021,11 +1021,13 @@ const pageNavigationItems = computed(() =>
                           : 'No accessible issues yet'
               }}
             </h3>
-            <p>
+            <p class="marketplace-empty-description">
               {{
                 activeFilters.length || state.q
-                  ? 'Try another search or clear the filters.'
-                  : 'Report a data concern to start tracking it.'
+                  ? 'Try another search or clear your filters.'
+                  : contributions.allowed.value
+                    ? 'Report a data concern to start tracking it.'
+                    : 'Reported data concerns appear here when they are visible in this view.'
               }}
             </p>
             <button v-if="activeFilters.length || state.q" type="button" @click="resetFilters">
@@ -1508,16 +1510,12 @@ const pageNavigationItems = computed(() =>
   background: var(--bg-canvas);
 }
 .issues-empty {
-  padding: var(--space-6);
-  text-align: center;
   color: var(--fg-secondary);
 }
 .issues-empty svg {
   color: var(--entity-data-domain-color);
 }
-.issues-empty h3 {
-  color: var(--fg-heading);
-}
+
 .issues-empty button,
 .issues-error button {
   border: 0;

@@ -207,6 +207,8 @@ async function fixture(page, options = {}) {
         revision: 1,
         preset: options.preset ?? 'orange',
       }
+    else if (pathname === '/auth/providers' && route.request().method() === 'GET')
+      body = { local: true, microsoft: false, google: false }
     else if (pathname === '/auth/session') body = user
     else if (pathname === '/agent/readiness') body = { ready: true }
     else if (pathname === '/data-products/ownership-tasks/me/summary')

@@ -94,6 +94,8 @@ void getLogicalImportOptions(importOptionsAbort.signal)
       actionsError.value = 'Logical Data Model actions could not be loaded. Reload to try again.';
   });
 const status = ref<'' | 'published'>('');
+// Only user-selected criteria can turn an empty model inventory into a filter outcome.
+const hasFilters = computed(() => Boolean(search.value || domain.value.length || status.value));
 const offset = ref(0);
 const loading = ref(true);
 const error = ref('');
@@ -173,9 +175,13 @@ async function removeModel(model: LogicalDataModelBrowsePage['items'][number]) {
   if (deleteSuccess.value) await load();
 }
 
-function resetFilters() {
-  // Clear sidebar choices while preserving the current search and table ordering.
+function resetFilters(includeSearch = false) {
+  // Sidebar resets keep the search; recovery from no matches clears it as well.
   resettingFilters = true;
+  if (includeSearch) {
+    clearTimeout(debounceTimer);
+    searchText.value = search.value = '';
+  }
   domain.value = [];
   status.value = '';
   offset.value = 0;
@@ -331,12 +337,33 @@ onBeforeUnmount(() => {
           <p>{{ error }}</p>
           <button type="button" @click="load">Retry</button>
         </div>
-        <div v-else-if="!page?.items.length" class="logical-models__state" role="status">
-          <h3>No Logical Data Models found</h3>
-          <p>Try changing the search or filters.</p>
-          <button v-if="searchText || domain.length || status" type="button" @click="resetFilters">
-            Clear all
-          </button>
+        <div
+          v-else-if="!page?.items.length"
+          class="logical-models__state marketplace-empty-panel"
+          role="status"
+        >
+          <h3 class="marketplace-empty-heading">
+            {{
+              hasFilters
+                ? 'No logical data models match your filters'
+                : 'No logical data models yet'
+            }}
+          </h3>
+          <p class="marketplace-empty-description">
+            {{
+              hasFilters
+                ? 'Try another search or clear your filters.'
+                : 'Models appear here once they are imported and available to you.'
+            }}
+          </p>
+          <button v-if="hasFilters" type="button" @click="resetFilters(true)">Clear filters</button>
+          <a
+            v-else-if="canImport"
+            class="button button-secondary"
+            href="#logical-data-models/import/dbml"
+          >
+            Import a DBML model
+          </a>
         </div>
         <template v-else>
           <MarketplaceTableSurface class="logical-models__table" label="Logical Data Model results">
@@ -578,12 +605,14 @@ onBeforeUnmount(() => {
   text-align: right;
 }
 .logical-models__state {
+  color: var(--fg-secondary);
+}
+.logical-models__state:where(:not(.marketplace-empty-panel)) {
   display: grid;
   min-height: 10rem;
   align-content: center;
   justify-items: center;
   gap: var(--space-2);
-  color: var(--fg-secondary);
   text-align: center;
 }
 .logical-models__state h3,

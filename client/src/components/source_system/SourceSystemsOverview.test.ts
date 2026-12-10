@@ -222,8 +222,10 @@ describe('SourceSystemsOverview', () => {
     stubApi([])
     const wrapper = mount(SourceSystemsOverview, { props: { canDelete: true } })
     await flushPromises()
-    expect(wrapper.text()).toContain('No source systems found')
-    expect(wrapper.text()).toContain('Source systems identify where technical metadata originates.')
+    expect(wrapper.text()).toContain('No source systems yet')
+    expect(wrapper.text()).toContain(
+      'Source systems appear here once they are registered and visible to you.',
+    )
   })
 
   it('starts creation with general information rather than the full connection form', async () => {
@@ -383,7 +385,7 @@ describe('SourceSystemsOverview', () => {
     await wrapper.get('#source-systems-search').setValue('missing')
     await vi.advanceTimersByTimeAsync(300)
     await flushPromises()
-    expect(wrapper.text()).toContain('No source systems match your search or filters.')
+    expect(wrapper.text()).toContain('No source systems match your filters')
     expect(wrapper.findAll('button').some((button) => button.text() === 'Clear filters')).toBe(true)
     wrapper.unmount()
   })

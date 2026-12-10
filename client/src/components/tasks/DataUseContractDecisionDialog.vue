@@ -154,6 +154,10 @@ function cancel(event?: Event) {
           <dt>Use case</dt>
           <dd>{{ task.use_case.name }}</dd>
         </div>
+        <div v-if="task.use_case_activity_name">
+          <dt>Use Case Activity</dt>
+          <dd>{{ task.use_case_activity_name }}</dd>
+        </div>
         <div>
           <dt>Data product</dt>
           <dd>{{ task.data_product.name }}</dd>

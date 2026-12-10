@@ -596,7 +596,7 @@ test('empty state, shared catalogue visibility and retryable errors', async ({ p
   await privateAccessMode(page)
   await page.goto('/#requests')
   await expect(
-    page.getByRole('heading', { name: 'You have not requested any data use contracts yet.' }),
+    page.getByRole('heading', { name: 'You have not requested any data use contracts yet' }),
   ).toBeVisible()
   await expect(page.getByRole('table')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Request data access', exact: true })).toHaveCount(

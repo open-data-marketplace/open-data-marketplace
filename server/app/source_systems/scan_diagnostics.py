@@ -28,6 +28,10 @@ class Guidance:
 
 
 GUIDANCE: dict[str, Guidance] = {
+    "tag_discovery_incomplete": Guidance(
+        "Some Unity Catalog tag assignments could not be enumerated. Existing tags were retained on affected assets.",
+        "Check the configured identity’s tag visibility and the source endpoint, then rerun the scan.",
+    ),
     "lineage_incomplete": Guidance(
         "Some lineage extraction mechanisms could not complete.",
         "Review lineage phase results, deployed source capabilities, warehouse access and system-table permissions. Existing relationships are retained.",

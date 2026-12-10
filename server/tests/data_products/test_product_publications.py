@@ -38,6 +38,7 @@ from app.data_products.publication_service import (
     same_schema_value,
     set_asset_change_motivation,
 )
+from app.data_products.release_compatibility import document_changes
 from app.mcp.tools import mcp
 
 
@@ -83,7 +84,17 @@ outputPorts:
               parent: customer
 """
     document = parse_declaration(yaml)
-    RootProfile.model_validate(extension(document["customProperties"]))
+    root = extension(document["customProperties"])
+    assert "data_format" not in root
+    assert RootProfile.model_validate(root).data_format == "structured"
+    explicit = deepcopy(document)
+    explicit_root = extension(explicit["customProperties"])
+    explicit_root["data_format"] = "structured"
+    validate_profile(explicit_root, "root", "/customProperties")
+    assert RootProfile.model_validate(explicit_root).data_format == "structured"
+    assert all(
+        change.category == "metadata" for change in document_changes(document, explicit)
+    )
     ports = document["outputPorts"]
     assert isinstance(ports, list) and isinstance(ports[0], dict)
     port = PortProfile.model_validate(extension(ports[0]["customProperties"]))

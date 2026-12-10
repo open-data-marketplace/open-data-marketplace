@@ -258,8 +258,8 @@ describe('CDE catalogue and detail', () => {
     expect(vi.mocked(api.listCDEs).mock.lastCall?.[0]?.has('data_domain_id')).toBe(false)
   })
 
-  it('integrates the breadcrumb, identity, designation action and search in the browse hero', async () => {
-    // Critical data elements share the catalogue entry point without duplicating sidebar search.
+  it('keeps the browse hero compact and places search in the filter panel', async () => {
+    // Search belongs with catalogue filters while the designation action stays in the hero.
     const w = track(mount(CDEOverview))
     await flushPromises()
     expect(w.getComponent({ name: 'MarketplacePage' }).props()).toMatchObject({
@@ -278,9 +278,11 @@ describe('CDE catalogue and detail', () => {
       'Discover trusted data',
     )
     expect(hero.text()).toContain('Designate CDE')
-    expect(hero.get('#cde-search').attributes('type')).toBe('search')
+    expect(hero.find('#cde-search').exists()).toBe(false)
     expect(w.findAll('#cde-search')).toHaveLength(1)
-    expect(w.find('.cde-filters #cde-search').exists()).toBe(false)
+    expect(
+      w.get('.cde-filters .marketplace-filter-panel__search #cde-search').attributes('type'),
+    ).toBe('search')
     const domains = w.findAll('.cde-stat').find((card) => card.text().includes('Domain CDEs'))!
     expect(domains.find('.entity-icon-badge--small .lucide-network').exists()).toBe(true)
     expect(domains.find('.lucide-layers').exists()).toBe(false)
@@ -341,8 +343,14 @@ describe('CDE catalogue and detail', () => {
     vi.mocked(api.listCDEs).mockResolvedValue({ items: [], total: 0, offset: 0, limit: 10 })
     const w = track(mount(CDEOverview))
     await flushPromises()
-    expect(w.text()).toContain('No Critical data elements match')
+    expect(w.text()).toContain('No critical data elements yet')
     expect(w.find('table').exists()).toBe(false)
+    // An empty catalogue keeps the hero as the single entry point for designation.
+    const designationActions = w
+      .findAll('button')
+      .filter((button) => button.text() === 'Designate CDE')
+    expect(designationActions).toHaveLength(1)
+    expect(w.get('.cde-overview__hero').element.contains(designationActions[0].element)).toBe(true)
   })
   it('requires lifecycle confirmation before mutation', async () => {
     const w = track(mount(CDEDetail, { props: { id: 1 } }))

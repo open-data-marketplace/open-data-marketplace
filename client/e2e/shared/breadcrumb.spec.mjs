@@ -427,7 +427,7 @@ test('contract hero persists through queue states and preserves keyboard and req
             : page.getByRole('heading', {
                 name:
                   state === 'empty'
-                    ? 'No data use contracts found'
+                    ? 'No data use contracts yet'
                     : 'Data use contracts could not be loaded',
                 exact: true,
               })

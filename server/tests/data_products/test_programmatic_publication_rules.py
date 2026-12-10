@@ -247,6 +247,8 @@ def test_owner_reference_is_required_and_mutually_exclusive(references):
         "catalog",
         "file",
         "dashboard",
+        ["table"],
+        {"type": "table"},
         None,
     ],
 )
@@ -262,7 +264,7 @@ def test_every_non_table_kind_has_a_friendly_error(kind):
     detail = error_detail(error.value)
     assert isinstance(detail, dict)
     assert detail["code"] == "ASSET_TYPE_UNSUPPORTED"
-    assert "tables only" in detail["message"]
+    assert "tables and OKF volumes or directories" in detail["message"]
     assert detail["issues"][0]["path"] == ELEMENT_PATH + "/kind"
 
 

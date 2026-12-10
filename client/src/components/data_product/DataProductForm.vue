@@ -14,6 +14,7 @@ type ProductType = DataProduct['type'];
 type UpdateFrequency = DataProduct['update_frequency'];
 
 export interface DataProductFormValue {
+  data_format?: DataProduct['data_format'];
   icon: string;
   name: string;
   definition: string;
@@ -46,8 +47,23 @@ const props = defineProps<{
   definitionSuggestionMessage?: string;
 }>();
 const form = defineModel<DataProductFormValue>({ required: true });
-const emit = defineEmits<{ submit: []; cancel: []; suggestDefinition: [] }>();
+const emit = defineEmits<{
+  submit: [];
+  cancel: [];
+  suggestDefinition: [];
+  formatChange: [value: 'structured' | 'unstructured'];
+}>();
 const submitted = ref(false);
+const selectedFormat = computed(
+  () =>
+    (props.successorMode ? props.successor?.data_format : form.value.data_format) ?? 'structured',
+);
+const formatHelper = computed(() =>
+  selectedFormat.value === 'structured'
+    ? 'Structured data published through Unity Catalog Delta tables.'
+    : 'Knowledge bundles published in Unity Catalog volumes using the Open Knowledge Format (OKF).',
+);
+
 // Inherited identity is displayed read-only; switching modes preserves independently entered fields.
 const selectedDomain = computed({
   get: () => props.successor?.domain_id ?? form.value.domain_id,
@@ -301,6 +317,26 @@ function submit() {
           required
           :disabled="saving || successorMode"
           :error="errors.type"
+        />
+      </div>
+
+      <div class="glossary-form-field">
+        <AppSelect
+          id="data-product-format"
+          :model-value="selectedFormat"
+          :helper-text="formatHelper"
+          label="Data format"
+          :options="[
+            { value: 'structured', label: 'Structured' },
+            { value: 'unstructured', label: 'Unstructured' },
+          ]"
+          required
+          :disabled="saving || successorMode || hasPublicationHistory"
+          @update:model-value="
+            (value) => {
+              if (value === 'structured' || value === 'unstructured') emit('formatChange', value);
+            }
+          "
         />
       </div>
 

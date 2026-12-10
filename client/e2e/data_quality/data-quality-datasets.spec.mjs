@@ -207,9 +207,7 @@ test('Datasets empty, filtered empty and failed overview retry states', async ({
   await page.getByRole('button', { name: 'Retry', exact: true }).click()
   await expect(page.locator('.quality-datasets__table tbody tr')).toHaveCount(13)
   await page.getByRole('searchbox', { name: 'Search datasets' }).fill('no-such-dataset')
-  await expect(
-    page.getByText('No datasets match the current filters', { exact: true }),
-  ).toBeVisible()
+  await expect(page.getByText('No datasets match your filters', { exact: true })).toBeVisible()
   await page
     .locator('.marketplace-filter-panel__heading')
     .getByRole('button', { name: 'Clear all', exact: true })
@@ -217,17 +215,13 @@ test('Datasets empty, filtered empty and failed overview retry states', async ({
   await expect(page.getByRole('searchbox', { name: 'Search datasets' })).toHaveValue(
     'no-such-dataset',
   )
-  await expect(
-    page.getByText('No datasets match the current filters', { exact: true }),
-  ).toBeVisible()
+  await expect(page.getByText('No datasets match your filters', { exact: true })).toBeVisible()
   await page.getByRole('searchbox', { name: 'Search datasets' }).fill('')
   await expect(page.locator('.quality-datasets__table tbody tr')).toHaveCount(13)
   await page.unroute(/\/api\/(?:public\/)?data-quality\/datasets\?/)
   await fixture(page, { empty: true })
   await page.reload()
-  await expect(
-    page.getByText('No datasets with configured checks were found.', { exact: true }),
-  ).toBeVisible()
+  await expect(page.getByText('No datasets with quality checks yet.')).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('empty-datasets.png'), fullPage: true })
 })
 

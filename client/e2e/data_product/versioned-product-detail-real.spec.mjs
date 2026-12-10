@@ -22,7 +22,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 
 async function openProduct(page, id) {
   await page.goto(`/#products/${id}`)
-  await expect(page.locator('.publication-card dl')).toBeVisible()
+  await expect(page.locator('.data-product-publication-badges')).toBeVisible()
 }
 async function capture(page, name) {
   await mkdir(screenshots, { recursive: true })
@@ -201,7 +201,7 @@ test('family boundaries, target-only exposure and fresh-approval major proposal 
   await proposalDialog.getByRole('checkbox').check()
   await proposalDialog.getByRole('button', { name: 'Prepare major proposal' }).click()
   await expect(proposalDialog).toHaveCount(0)
-  await expect(page.locator('.publication-card dl')).toBeVisible()
+  await expect(page.locator('.data-product-publication-badges')).toBeVisible()
   const proposedId = Number(page.url().split('/').at(-1))
   const proposed = await (await page.request.get(`/api/data-products/${proposedId}`)).json()
   const predecessor = await (await page.request.get(`/api/data-products/${v2}`)).json()
@@ -285,12 +285,9 @@ test('existing discussion, quality, favorites, ownership and issue actions remai
     .getByRole('navigation', { name: 'Major versions' })
     .getByRole('link', { name: /^v2/ })
     .click()
-  await expect(page.locator('.publication-card dl')).toBeVisible()
+  await expect(page.locator('.data-product-publication-badges')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Ownership', exact: true })).toBeVisible()
-  await mkdir(screenshots, { recursive: true })
-  await page
-    .locator('.publication-card')
-    .screenshot({ path: `${screenshots}/publication-card.png` })
+  await expect(page.locator('.publication-card')).toHaveCount(0)
 
   const comments = page.getByRole('region', { name: 'Comments', exact: true })
   await comments.getByRole('button', { name: 'Add comment' }).click()

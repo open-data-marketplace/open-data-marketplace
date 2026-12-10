@@ -586,19 +586,19 @@ async function confirmDelete() {
             </button>
           </div>
           <template v-else-if="result">
-            <div v-if="!result.items.length" class="duc-state">
-              <h2>
+            <div v-if="!result.items.length" class="duc-state marketplace-empty-panel">
+              <h2 class="marketplace-empty-heading">
                 {{
                   result.total
                     ? 'No data use contracts on this page'
                     : hasFilters
                       ? 'No data use contracts match your filters'
                       : mine
-                        ? 'You have not requested any data use contracts yet.'
-                        : 'No data use contracts found'
+                        ? 'You have not requested any data use contracts yet'
+                        : 'No data use contracts yet'
                 }}
               </h2>
-              <p>
+              <p class="marketplace-empty-description">
                 {{
                   result.total
                     ? 'Return to the first page to see matching contracts.'
@@ -698,7 +698,16 @@ async function confirmDelete() {
                         ><span v-if="displayScope(contract)!.table_count != null"
                           >{{ displayScope(contract)!.table_count }} tables /
                           {{ displayScope(contract)!.projected_column_count }} cols</span
-                        ><span v-else>Scope unavailable</span>
+                        ><span v-if="displayScope(contract)!.bundle_count != null">
+                          {{ displayScope(contract)!.included_bundle_count }} /
+                          {{ displayScope(contract)!.bundle_count }} bundles </span
+                        ><span
+                          v-if="
+                            displayScope(contract)!.bundle_count == null &&
+                            displayScope(contract)!.table_count == null
+                          "
+                          >Scope unavailable</span
+                        >
                       </div>
                       <div class="duc-odcs-meta">
                         <span>{{
@@ -750,7 +759,10 @@ async function confirmDelete() {
                         }}<span v-if="contract.odcs.current.table_count != null">
                           · {{ contract.odcs.current.table_count }} tables /
                           {{ contract.odcs.current.projected_column_count }} cols</span
-                        >
+                        ><span v-if="contract.odcs.current.bundle_count != null">
+                          · {{ contract.odcs.current.included_bundle_count }} /
+                          {{ contract.odcs.current.bundle_count }} bundles
+                        </span>
                       </div>
                       <span
                         v-if="displayScope(contract)!.validation_status !== 'valid'"
@@ -1248,10 +1260,13 @@ async function confirmDelete() {
 }
 .duc-notice,
 .duc-state {
-  padding: var(--space-5);
   border: var(--border-width) solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--bg-surface);
+}
+.duc-notice,
+.duc-state:where(:not(.marketplace-empty-panel)) {
+  padding: var(--space-5);
 }
 .duc-notice {
   display: flex;
@@ -1263,13 +1278,12 @@ async function confirmDelete() {
 .duc-notice p {
   margin: 0;
 }
-.duc-state {
+.duc-state:where(:not(.marketplace-empty-panel)) {
   display: grid;
   justify-items: start;
   gap: var(--space-3);
 }
 .duc-state h2 {
-  font-size: var(--font-size-card-title);
   margin: 0;
 }
 .duc-state p {

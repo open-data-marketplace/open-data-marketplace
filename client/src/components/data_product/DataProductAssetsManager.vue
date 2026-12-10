@@ -6,6 +6,8 @@ import { confirmAction } from '../../composables/useActionConfirmation';
 import { ApiError } from '../../services/auth';
 import {
   linkDataProductAsset,
+  okfBundlePath,
+  type DataFormat,
   listDataProductAssets,
   unlinkDataProductAsset,
   type AvailableDataProductAsset,
@@ -19,9 +21,11 @@ import AddDataAssetsDialog from './AddDataAssetsDialog.vue';
 
 const props = defineProps<{
   productId?: number;
+  dataFormat?: DataFormat;
   domainId?: number | null;
   domainName?: string;
   domainChangePending?: boolean;
+  formatChangePending?: boolean;
   selection?: number[];
   newMajor?: boolean;
   canPublish?: boolean;
@@ -231,7 +235,13 @@ const contributions = useContributionAccess(
         <h2 :id="`${id}-title`" class="asset-manager__title">
           {{ creation ? '3. Data assets' : 'Data assets' }}
         </h2>
-        <p>Review linked data assets and add tables from this data product’s data domain.</p>
+        <p>
+          {{
+            dataFormat === 'unstructured'
+              ? 'Review linked OKF bundles and add bundles from this data product’s data domain.'
+              : 'Review linked data assets and add tables from this data product’s data domain.'
+          }}
+        </p>
       </div>
       <button
         type="button"
@@ -241,6 +251,7 @@ const contributions = useContributionAccess(
           loading ||
           !!error ||
           domainChangePending ||
+          formatChangePending ||
           (productId === undefined && !domainId) ||
           (!selection && policy?.publication_required && !canPublish)
         "
@@ -249,7 +260,8 @@ const contributions = useContributionAccess(
         <MarketplaceIcon name="plus" />Add data assets
       </button>
     </header>
-    <p v-if="domainChangePending">Save the data domain change before adding data assets.</p>
+    <p v-if="formatChangePending">Save the data format change before adding data assets.</p>
+    <p v-else-if="domainChangePending">Save the data domain change before adding data assets.</p>
     <!-- Creation has no linked assets until a Data Domain can supply choices. -->
     <p
       v-else-if="creation && productId === undefined && !domainId"
@@ -294,8 +306,11 @@ const contributions = useContributionAccess(
                       item.asset.display_name || item.asset.name
                     }}</strong></span
                   >
+                  <small v-if="dataFormat === 'unstructured'">{{
+                    okfBundlePath(item.asset.external_qualified_name)
+                  }}</small>
                 </td>
-                <td>{{ item.asset_type_name }}</td>
+                <td>{{ dataFormat === 'unstructured' ? 'OKF bundle' : item.asset_type_name }}</td>
                 <td>{{ item.source_system_name || '—' }}</td>
                 <td>
                   <span
@@ -335,8 +350,11 @@ const contributions = useContributionAccess(
                       asset.display_name || asset.name
                     }}</strong></span
                   >
+                  <small v-if="dataFormat === 'unstructured'">{{
+                    okfBundlePath(asset.external_qualified_name)
+                  }}</small>
                 </td>
-                <td>{{ asset.asset_type_name }}</td>
+                <td>{{ dataFormat === 'unstructured' ? 'OKF bundle' : asset.asset_type_name }}</td>
                 <td>{{ asset.source_system_name || '—' }}</td>
                 <td><span class="asset-status asset-status--pending">Pending</span></td>
                 <td>
@@ -413,8 +431,9 @@ const contributions = useContributionAccess(
       </aside>
     </template>
     <AddDataAssetsDialog
-      v-if="open && !domainChangePending"
+      v-if="open && !domainChangePending && !formatChangePending"
       :product-id="productId"
+      :data-format="dataFormat"
       :domain-id="domainId"
       :domain-name="domainName"
       :excluded-ids="excludedIds"

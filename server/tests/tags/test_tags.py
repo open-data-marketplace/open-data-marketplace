@@ -21,7 +21,7 @@ def test_tag_pattern_checks_use_deterministic_collation() -> None:
 def test_tag_normalization_and_timestamps(color: str | None) -> None:
     # Equivalent identifiers normalize while display names retain their casing.
     tag = Tag(name="  Customer data  ", slug=" Customer__DATA ", color=color)
-    assert tag.name == "Customer data"
+    assert tag.name == "customer data"
     assert tag.slug == "customer-data"
     assert tag.color == (color.lower() if color else None)
     assert tag.created_at == tag.updated_at
@@ -34,7 +34,7 @@ def test_tag_normalization_and_timestamps(color: str | None) -> None:
     [
         ("name", ""),
         ("name", "  "),
-        ("name", "x" * 101),
+        ("name", "x" * 257),
         ("slug", ""),
         ("slug", "-bad"),
         ("slug", "bad-"),

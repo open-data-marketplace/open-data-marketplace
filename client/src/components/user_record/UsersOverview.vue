@@ -397,13 +397,17 @@ async function disableInstead() {
           Retry
         </button>
       </div>
-      <div v-else-if="!catalogueTotal" class="users-state">
-        <h2>No users have been added</h2>
-        <p>Add a user to assign marketplace responsibilities and ownership.</p>
+      <div v-else-if="!catalogueTotal" class="users-state marketplace-empty-panel">
+        <h2 class="marketplace-empty-heading">No users have been added</h2>
+        <p class="marketplace-empty-description">
+          Add a user to assign marketplace responsibilities and ownership.
+        </p>
       </div>
-      <div v-else-if="!total" class="users-state">
-        <h2>No matching users found</h2>
-        <p>Try another search term or remove one of the filters.</p>
+      <div v-else-if="!total" class="users-state marketplace-empty-panel">
+        <h2 class="marketplace-empty-heading">No matching users found</h2>
+        <p class="marketplace-empty-description">
+          Try another search term or remove one of the filters.
+        </p>
         <button class="secondary-button" type="button" @click="clearFilters">Clear filters</button>
       </div>
       <section v-else ref="userResults" class="users-results" aria-label="User results">
@@ -755,6 +759,11 @@ async function disableInstead() {
   overflow-wrap: anywhere;
 }
 .users-state {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.users-state:where(:not(.marketplace-empty-panel)) {
   display: flex;
   min-height: 15rem;
   flex-direction: column;
@@ -762,17 +771,10 @@ async function disableInstead() {
   justify-content: center;
   gap: var(--space-3);
   padding: var(--space-6);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
 }
-.users-state h2 {
-  color: var(--fg-primary);
-  font-size: var(--font-size-card-title);
-}
+
 .users-state p {
   color: var(--fg-secondary);
-  font-size: var(--font-size-small);
 }
 .users-state[role='status'] {
   min-height: 10rem;
@@ -815,7 +817,7 @@ async function disableInstead() {
   .users-count {
     justify-self: end;
   }
-  .users-state {
+  .users-state:where(:not(.marketplace-empty-panel)) {
     min-height: 13rem;
     padding: var(--space-5);
   }

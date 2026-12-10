@@ -124,6 +124,8 @@ def known_mapping(element: dict[str, JsonValue], key: str) -> bool:
             "column",
             "collection",
             "field",
+            "volume",
+            "directory",
         )
     if key == "parent" and element.get("kind") in (
         "database",
@@ -131,6 +133,8 @@ def known_mapping(element: dict[str, JsonValue], key: str) -> bool:
         "table",
         "view",
         "collection",
+        "volume",
+        "directory",
     ):
         return value is None
     return isinstance(value, str) and bool(value)
@@ -349,7 +353,18 @@ def comparison_relationships(
     edges = snapshot.get("relationships")
     all_ids = snapshot_asset_ids({"elements": snapshot.get("elements")})
     compared_ids = snapshot_asset_ids({"elements": elements})
-    excluded = all_ids - compared_ids
+    # OKF bundle containment is encoded by each canonical locator. Edges between
+    # selected roots vary with membership without changing an existing bundle binding.
+    excluded = (all_ids - compared_ids) | snapshot_asset_ids(
+        {
+            "elements": {
+                name: element
+                for name, element in elements.items()
+                if isinstance(element, dict)
+                and element.get("kind") in {"volume", "directory"}
+            }
+        }
+    )
     if not isinstance(edges, list):
         return edges
     return [
@@ -681,6 +696,8 @@ def compare_release(
                         "database": "DATABASE_REMOVED",
                         "schema": "SCHEMA_REMOVED",
                         "column": "COLUMN_REMOVED",
+                        "volume": "OKF_BUNDLE_REMOVED",
+                        "directory": "OKF_BUNDLE_REMOVED",
                     }.get(str(kind), "TABLE_REMOVED"),
                     ["elements", name],
                     "breaking",
@@ -726,6 +743,8 @@ def compare_release(
                         "database": "DATABASE_ADDED",
                         "schema": "SCHEMA_ADDED",
                         "column": "COLUMN_ADDED",
+                        "volume": "OKF_BUNDLE_ADDED",
+                        "directory": "OKF_BUNDLE_ADDED",
                     }.get(str(value.get("kind")), "TABLE_ADDED"),
                     ["elements", name],
                     category,

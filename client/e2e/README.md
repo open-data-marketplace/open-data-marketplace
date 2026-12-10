@@ -27,6 +27,10 @@ When a local proxy is configured, include localhost and 127.0.0.1 in `NO_PROXY`.
 Capture new evidence outside `docs/design/`. Reference designs must not be
 replaced by a test run. Review intentional screenshot baseline changes against
 the rendered application and current design contract before updating an image.
+Use Linux Chromium for checks with committed `-linux.png` baselines. When the
+browser runs in a container, serve the development app on a loopback URL inside
+that container or use HTTPS so browser APIs that require a secure context still
+work.
 
 Some historical audits depended on captures that were never versioned. Their
 original comparisons cannot be recreated from today's application. Current

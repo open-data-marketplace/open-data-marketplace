@@ -517,14 +517,16 @@ async function confirmDeleteDomain() {
       </div>
       <section
         v-else-if="domains.length === 0"
-        class="empty-state"
+        class="empty-state marketplace-empty-panel"
         aria-labelledby="empty-domains-title"
       >
         <div class="empty-state__icon">
           <EntityIcon entity-type="application_domain" size="sm" />
         </div>
-        <h2 id="empty-domains-title">No application domains have been created</h2>
-        <p>
+        <h2 class="marketplace-empty-heading" id="empty-domains-title">
+          No application domains have been created
+        </h2>
+        <p class="marketplace-empty-description">
           Create the first application domain to describe an area of activity our software serves.
         </p>
         <MarketplacePrimaryAction
@@ -536,12 +538,16 @@ async function confirmDeleteDomain() {
       </section>
       <section
         v-else-if="!mapView && filteredDomains.length === 0"
-        class="empty-state"
+        class="empty-state marketplace-empty-panel"
         aria-labelledby="empty-results-title"
       >
         <div class="empty-state__icon"><MarketplaceIcon name="search" /></div>
-        <h2 id="empty-results-title">No matching application domains found</h2>
-        <p>Try a broader search term or remove one of the filters.</p>
+        <h2 class="marketplace-empty-heading" id="empty-results-title">
+          No application domains match your filters
+        </h2>
+        <p class="marketplace-empty-description">
+          Try a broader search term or remove one of the filters.
+        </p>
         <button class="secondary-button" type="button" @click="clearFilters">Clear filters</button>
       </section>
 
@@ -865,17 +871,18 @@ async function confirmDeleteDomain() {
 .empty-state,
 .message-state,
 .loading-state {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-3);
-  padding: var(--space-7);
   border: var(--border-width) solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--bg-surface);
 }
-.empty-state h2 {
-  font-size: var(--font-size-card-title);
+.message-state,
+.loading-state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-7);
 }
+
 .empty-state__icon {
   color: var(--link-color);
 }
@@ -921,7 +928,6 @@ async function confirmDeleteDomain() {
   .domains-toolbar__views {
     justify-self: end;
   }
-  .empty-state,
   .message-state,
   .loading-state {
     padding: var(--space-5);

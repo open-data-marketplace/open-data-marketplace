@@ -309,6 +309,7 @@ def inheritance_edge_query(frontier: set[Target] | None, *, reverse: bool) -> Se
                 .join(model, model.id == TagAssignment.entity_id)
                 .where(
                     TagAssignment.entity_type == tag_type.value,
+                    TagAssignment.source_system_id.is_(None),
                     (model.id if reverse else Tag.id).in_(identities),
                 )
             )

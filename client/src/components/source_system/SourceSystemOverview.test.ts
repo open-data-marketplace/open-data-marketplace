@@ -56,7 +56,10 @@ const summary: SourceSystemOverviewRead = {
   last_successful_scan: scan,
 }
 const wrappers: ReturnType<typeof mount>[] = []
-function dashboard(system = source, quality = false) {
+function dashboard(
+  system: import('../../services/sourceSystems').SourceSystemDetailView = source,
+  quality = false,
+) {
   // Mount the real dashboard so rendering, data loading and navigation remain one contract.
   const wrapper = mount(SourceSystemOverview, {
     props: { system, refreshKey: 1, canScan: true, quality, canManageCatalogMapping: quality },
@@ -73,6 +76,38 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 describe('Source overview evidence and trends', () => {
+  it('shows synthetic provenance only when the source has no saved connection', async () => {
+    const regular = dashboard(source)
+    const configured = dashboard({ ...source, description: 'Synthetic Unity Catalog portfolios' })
+    const hostnameOnly = dashboard({
+      ...source,
+      description: 'Synthetic Unity Catalog portfolios',
+      credentials_configured: false,
+    })
+    const projection = dashboard({
+      ...source,
+      description: 'Synthetic description with hidden connection details',
+      connection_configured: false,
+      credentials_configured: false,
+      catalogueProjection: true,
+    })
+    const unconnected = dashboard({
+      ...source,
+      source_type: 'synthetic',
+      connection_configured: false,
+      credentials_configured: false,
+    })
+    await flushPromises()
+
+    expect(regular.find('[aria-label="Synthetic data source"]').exists()).toBe(false)
+    for (const connected of [configured, hostnameOnly, projection])
+      expect(connected.find('[aria-label="Synthetic data source"]').exists()).toBe(false)
+    expect(configured.get('[aria-label="Source health"]').text()).toContain('Latest checks passed')
+    expect(unconnected.get('[aria-label="Synthetic data source"]').text()).toContain(
+      "Demo metadata can't be scanned.",
+    )
+  })
+
   it('shows a single current root for physical sources and omits quality-only providers', async () => {
     // A Source System has no invented Catalog parent, and Soda is a quality provider only.
     const physical = dashboard(source)
@@ -187,6 +222,27 @@ describe('Source overview evidence and trends', () => {
     await wrapper.setProps({ canScan: false })
     expect(wrapper.find('.source-first-scan button').exists()).toBe(false)
   })
+  it.each(['unity_catalog', 'databricks_unity_catalog', 'mysql'])(
+    'shows storage counts only for Unity Catalog sources (%s)',
+    async (sourceType) => {
+      // Relational counts remain visible alongside the source's discovered storage Assets.
+      const wrapper = dashboard({
+        ...source,
+        source_type: sourceType,
+        asset_counts: { ...source.asset_counts, volume: 3, directory: 14, file: 127 },
+      })
+      await flushPromises()
+      const composition = wrapper.get('.source-composition')
+      expect(composition.text()).toContain('Tables12')
+      const storageRows = composition
+        .findAll('dl > div')
+        .filter((row) => ['Volumes', 'Folders', 'Files'].includes(row.get('dt').text()))
+      expect(storageRows.map((row) => row.text())).toEqual(
+        sourceType === 'mysql' ? [] : ['Volumes3', 'Folders14', 'Files127'],
+      )
+    },
+  )
+
   it('separates complete period totals from chart samples and retains real composition', async () => {
     // A chart sample must never masquerade as the period total or an inventory-growth series.
     const wrapper = dashboard()

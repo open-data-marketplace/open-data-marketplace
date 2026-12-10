@@ -9,6 +9,7 @@ export interface DataUseContractMyPendingReview {
   contract_id: number
   reference: string
   use_case: DataUseContractOverviewUseCase
+  use_case_activity_name?: string | null
   data_product: DataUseContractPendingReviewProduct
   submitted_by: DataUseContractOverviewUser
   submitted_at: string

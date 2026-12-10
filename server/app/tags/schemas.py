@@ -16,7 +16,7 @@ from app.tags.entity_types import TagEntityType
 from app.tags.validation import normalize_slug, validate_color, validate_name
 
 TagName = Annotated[
-    str, AfterValidator(validate_name), Field(min_length=1, max_length=100)
+    str, AfterValidator(validate_name), Field(min_length=1, max_length=256)
 ]
 TagSlug = Annotated[
     str, AfterValidator(normalize_slug), Field(min_length=1, max_length=120)
@@ -54,10 +54,19 @@ class TagPatch(BaseModel):
         return self
 
 
+class SourceTagValue(BaseModel):
+    # Source links remain distinct from the user-managed link for the same definition.
+    source_system_id: int
+    value: str | None
+    inherited_from_asset_id: int | None = None
+
+
 class TagResponse(TagCreate):
     # Timestamps follow the shared Marketplace ORM base.
     model_config = ConfigDict(from_attributes=True)
     id: int
+    manually_assigned: bool | None = None
+    source_assignments: list[SourceTagValue] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 
@@ -76,6 +85,25 @@ class TagPage(BaseModel):
     total: int
 
 
+TagOverviewSort = Literal["name", "-name", "asset_count", "-asset_count"]
+
+
+class TagOverviewItem(BaseModel):
+    # Counts describe distinct Data Assets visible to the catalogue reader.
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    description: str | None
+    color: str | None
+    is_active: bool
+    asset_count: int
+
+
+class TagOverviewPage(BaseModel):
+    items: list[TagOverviewItem]
+    total: int
+
+
 class TagAssignmentCreate(BaseModel):
     # Unknown fields cannot smuggle global Tag definitions through assignment writes.
     model_config = ConfigDict(extra="forbid")
@@ -90,6 +118,8 @@ class TagAssignmentResponse(BaseModel):
     entity_type: TagEntityType
     entity_id: int
     assigned_by: int | None
+    source_system_id: int | None = None
+    value: str | None = None
     created_at: datetime
 
 

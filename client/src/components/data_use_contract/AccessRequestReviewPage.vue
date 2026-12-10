@@ -2,6 +2,9 @@
 import { defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue';
 import { getAccessRequest, submitAccessRequest } from '../../services/accessRequests';
 import type { AccessRequestResult } from '../../services/generated/access_request_result';
+import KnowledgeBundleReview from './KnowledgeBundleReview.vue';
+import { ApiError } from '../../services/auth';
+import { revisionError } from '../../services/ducRevisions';
 import AppBreadcrumb from '../shared/AppBreadcrumb.vue';
 import { dataUseContractStatusLabels } from './dataUseContractStatuses';
 
@@ -41,10 +44,12 @@ async function submit() {
   try {
     const response = await submitAccessRequest(review.value);
     if (current === generation) review.value = response;
-  } catch {
+  } catch (cause) {
     if (current === generation)
       error.value =
-        'Submission could not be confirmed. Retry uses the same request. If its scope or owners changed, ask for a new review.';
+        cause instanceof ApiError && cause.status < 500
+          ? revisionError(cause, 'Submission could not be confirmed.')
+          : 'Submission could not be confirmed. Retry uses the same request. If its scope or owners changed, ask for a new review.';
   } finally {
     submitting.value = false;
   }
@@ -75,7 +80,13 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <template v-if="review">
-      <DataMinimizationBanner v-if="review.state === 'review_required'" />
+      <DataMinimizationBanner
+        v-if="review.state === 'review_required'"
+        :bundles="!!review.scope_preview?.bundles?.length"
+        :structured="
+          !review.scope_preview?.bundles?.length || !!review.scope_preview?.bindings.length
+        "
+      />
       <section
         class="glossary-edit-card access-review-details"
         aria-labelledby="request-information-title"
@@ -108,6 +119,22 @@ onBeforeUnmount(() => {
         </ul>
       </section>
       <section
+        v-for="product in review.summary.products.filter((row) =>
+          review?.scope_preview?.bundles?.some((bundle) => bundle.data_product_id === row.id),
+        )"
+        :key="product.id"
+        class="glossary-edit-card access-review-details"
+      >
+        <h2>{{ product.name }} · Unstructured</h2>
+        <KnowledgeBundleReview
+          :bundles="
+            review.scope_preview?.bundles?.filter((row) => row.data_product_id === product.id) ?? []
+          "
+          :decisions="review.information.reviewed_scope?.policies.bundles ?? []"
+          :editable="false"
+        />
+      </section>
+      <section
         v-if="review.state === 'submitted'"
         class="glossary-edit-card access-review-details"
         role="status"
@@ -120,7 +147,13 @@ onBeforeUnmount(() => {
         <a class="button" :href="review.contract_url ?? undefined">View Data Use Contract</a>
       </section>
       <div v-else class="access-review-actions" :aria-busy="submitting">
-        <a class="button button-secondary" href="#ask-the-agent">Back to agent</a>
+        <a
+          v-if="review.scope_preview"
+          class="button button-secondary"
+          :href="`#data-use-contracts/request?draftId=${review.id}`"
+          >Edit saved request</a
+        >
+        <a v-else class="button button-secondary" href="#ask-the-agent">Back to agent</a>
         <button class="button button-primary" type="button" :disabled="submitting" @click="submit">
           {{ submitting ? 'Submitting…' : 'Submit request' }}
         </button>

@@ -209,6 +209,8 @@ def build_ui_publication(
             "update_frequency": product.update_frequency,
         }
     )
+    if product.data_format == "unstructured":
+        root["data_format"] = product.data_format
     if data.new_major:
         root["predecessor_id"] = product.id
     elif product.predecessor_id:
@@ -271,6 +273,8 @@ def build_ui_publication(
                 "column",
                 "collection",
                 "field",
+                "volume",
+                "directory",
             )
             or not asset.external_qualified_name
         ):
@@ -281,7 +285,8 @@ def build_ui_publication(
         old = old_locations.get(asset.id)
         if data.new_major or asset.id not in existing_memberships:
             # A successor creates new links. Existing entries can keep their historical outputs.
-            require_selectable_asset(asset)
+            if product.data_format != "unstructured":
+                require_selectable_asset(asset)
         name = asset.name.replace("/", "_")
         if not old:
             # Catalog names may repeat across schemas; preserve every existing published logical path.
@@ -297,6 +302,12 @@ def build_ui_publication(
         }
         port_name, element = old if old else ("catalog", default_element)
         element["qualified_name"] = asset.external_qualified_name
+        if product.data_format == "unstructured":
+            element.update(
+                format="okf",
+                entry_point="index.md",
+                validation_evidence="okf-validation.json",
+            )
         mappings[asset.id] = (port_name, element)
         locations[asset.id] = (port_name, text(element, "logical_name"))
     for asset in assets:

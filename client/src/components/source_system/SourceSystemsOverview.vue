@@ -442,16 +442,18 @@ async function removeSystem(system: SourceSystem) {
           Retry
         </button>
       </div>
-      <div v-else-if="!systems.length" class="metadata-state">
+      <div v-else-if="!systems.length" class="metadata-state marketplace-empty-panel">
         <template v-if="hasFilters">
-          <h3>No source systems match your search or filters.</h3>
+          <h3 class="marketplace-empty-heading">No source systems match your filters</h3>
           <button class="secondary-button" type="button" @click="clearFilters">
             Clear filters
           </button>
         </template>
         <template v-else>
-          <h3>No source systems found</h3>
-          <p>Source systems identify where technical metadata originates.</p>
+          <h3 class="marketplace-empty-heading">No source systems yet</h3>
+          <p class="marketplace-empty-description">
+            Source systems appear here once they are registered and visible to you.
+          </p>
           <MarketplacePrimaryAction
             v-if="props.canDelete"
             label="New source system"

@@ -209,6 +209,70 @@ describe('persisted metadata browser', () => {
     }
   })
 
+  it('restores a storage tab, scopes its rows, and opens asset details in place', async () => {
+    // Bookmarks and each storage tab use the selected catalog's own inventory.
+    const previous = window.location.hash
+    window.history.replaceState(
+      null,
+      '',
+      '#admin/technical-metadata/source-systems/18/catalogs?browser_catalog_selected=30&browser_catalog_tab=folders',
+    )
+    vi.mocked(api.listSourceAssets).mockImplementation(async (_id, options) => {
+      const kind = options?.types?.[0]
+      const item =
+        kind === 'catalog'
+          ? {
+              ...asset,
+              id: 30,
+              name: 'finance',
+              asset_type_code: 'catalog',
+              descendant_counts: { volume: 1, directory: 2, file: 3 },
+            }
+          : { ...asset, id: 40, name: `storage-${kind}`, asset_type_code: kind ?? 'file' }
+      return { items: [item], total: 1 }
+    })
+    const wrapper = mount(SourceDatabaseBrowser, {
+      props: { systemId: 18, refreshKey: 0, containers: [], containerType: 'catalog' },
+      global: { stubs: { SourceAssetDetails: true } },
+    })
+    try {
+      await flushPromises()
+      const activeTab = wrapper.get('[role="tab"][aria-selected="true"]')
+      expect(activeTab.attributes('id')).toBe('source-browser-folders-tab')
+      expect(activeTab.get('.marketplace-page-navigation__count').text()).toBe('2')
+      expect(api.listSourceAssets).toHaveBeenLastCalledWith(
+        18,
+        expect.objectContaining({ types: ['directory'], containerId: 30 }),
+        expect.any(AbortSignal),
+      )
+      await wrapper.get('button[aria-label="View storage-directory"]').trigger('click')
+      expect(wrapper.findComponent({ name: 'SourceAssetDetails' }).props('assetId')).toBe(40)
+      expect(wrapper.get('a.source-entity-link[href="#assets/40"]').text()).toBe(
+        'storage-directory',
+      )
+      for (const [tab, kind, count] of [
+        ['files', 'file', 3],
+        ['volumes', 'volume', 1],
+      ]) {
+        const button = wrapper.get(`#source-browser-${tab}-tab`)
+        expect(button.text()).toContain(String(count))
+        await button.trigger('click')
+        await flushPromises()
+        expect(window.location.hash).toContain(`browser_catalog_tab=${tab}`)
+        expect(api.listSourceAssets).toHaveBeenLastCalledWith(
+          18,
+          expect.objectContaining({ types: [kind], containerId: 30 }),
+          expect.any(AbortSignal),
+        )
+        expect(wrapper.get('[role="tabpanel"] tbody').text()).toContain(`storage-${kind}`)
+        expect(wrapper.findComponent({ name: 'SourceAssetDetails' }).exists()).toBe(false)
+      }
+    } finally {
+      wrapper.unmount()
+      window.history.replaceState(null, '', previous || '#')
+    }
+  })
+
   it('opens catalog schemas by default and resets contents when selecting another catalog', async () => {
     vi.mocked(api.listSourceAssets).mockImplementation(async (_id, options) => ({
       items:
@@ -228,8 +292,10 @@ describe('persisted metadata browser', () => {
     await flushPromises()
     expect(wrapper.get('[aria-label="Selected catalog"] h3').text()).toBe('customer_analytics')
     expect(
-      wrapper.findAll('nav[aria-label="Catalog contents"] button').map((button) => button.text()),
-    ).toEqual(['Schemas', 'Tables', 'Views', 'Details'])
+      wrapper
+        .findAll('nav[aria-label="Catalog contents"] .marketplace-page-navigation__label')
+        .map((label) => label.text()),
+    ).toEqual(['Schemas', 'Tables', 'Views', 'Volumes', 'Folders', 'Files', 'Details'])
     await wrapper.get('nav[aria-label="Catalog contents"] button:last-child').trigger('click')
     expect(wrapper.findComponent({ name: 'SourceAssetDetails' }).props('assetId')).toBe(20)
     await wrapper.get('button[aria-label="View finance"]').trigger('click')

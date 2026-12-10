@@ -342,6 +342,9 @@ def source_inventory(
                 "column",
                 "collection",
                 "field",
+                "volume",
+                "directory",
+                "file",
             )
         }
     )

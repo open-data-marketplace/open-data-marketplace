@@ -1,0 +1,1665 @@
+# End-to-End Playwright Test: Combined Structured and Unstructured Data Product Publication, Consumption, Owner Approval and Data Use Contract Lifecycle
+
+## 1. Objective
+
+Execute a comprehensive end-to-end acceptance test of the Open Data Marketplace governance lifecycle, combining structured and unstructured data products within a single Data Use Contract.
+
+The objective is to demonstrate that structured data and unstructured knowledge can be published, discovered, requested, minimized, reviewed, approved and contracted through the same Marketplace architecture.
+
+The test must cover the complete lifecycle:
+
+1. Publish a structured data product containing two Delta tables as version `1.0.0`.
+2. Publish an unstructured data product containing two OKF knowledge bundles as version `1.0.0`.
+3. Register a new use case.
+4. Register a use case activity.
+5. Request both data products within the same consumption request.
+6. Generate the initial Data Use Contract.
+7. Complete the structured data product owner review, including column-level restrictions.
+8. Complete the unstructured data product owner review, excluding one complete OKF knowledge bundle.
+9. Verify the resulting Data Use Contract revisions and version history.
+10. Validate the final approved ODCS YAML.
+11. Verify that the final effective consumption scope accurately represents both owner decisions.
+
+Use Playwright to execute the complete Marketplace business workflow against the actual running application.
+
+Do not merely inspect the code, generate test scripts or simulate successful responses.
+
+Execute the tests, interact with the actual application, verify persisted results and capture evidence.
+
+## 2. Review existing end-to-end testing capabilities
+
+Before implementing the test, locate and review:
+
+- The existing structured Data Product lifecycle end-to-end test.
+- The unstructured OKF Data Product lifecycle end-to-end test.
+- The original data steward end-to-end test for requesting data products.
+- Existing use case registration tests.
+- Existing use case activity tests.
+- Existing Data Use Contract tests.
+- Existing owner approval tests.
+- Existing Playwright authentication helpers.
+- Existing fixture preparation utilities.
+- Existing YAML validation and comparison utilities.
+
+Reuse the existing test infrastructure wherever possible.
+
+Preserve the actual business workflow, authorization requirements, approval semantics and contract versioning conventions.
+
+Do not create a simplified test that bypasses important steps from the existing data steward scenario.
+
+## 3. Environment preparation
+
+Use the existing authorized Marketplace development or test environment and the actual Databricks Unity Catalog environment.
+
+Use the Databricks credentials previously supplied in this conversation.
+
+Verify that:
+
+- Marketplace frontend is operational.
+- Marketplace backend is operational.
+- PostgreSQL is operational.
+- All required database migrations have been applied.
+- Background workers are operational.
+- Playwright is available.
+- Unity Catalog connectivity works.
+- The intended Unity Catalog source system is configured.
+- Structured demo fixtures exist.
+- Unstructured OKF demo fixtures exist.
+- Appropriate data domains exist.
+- Appropriate test identities exist.
+
+The Marketplace application is expected at:
+
+```text
+http://localhost:8080
+```
+
+Inspect the actual application configuration before assuming endpoint locations.
+
+You are authorized to start or restart the Marketplace frontend, backend and workers using the existing documented mechanisms.
+
+Do not reset or recreate the database.
+
+Do not delete existing data products, use cases, contracts or source metadata.
+
+If required fixtures are missing, use the existing structured and unstructured demo seed generators.
+
+Never expose credentials, access tokens or secrets in source code, screenshots, traces, logs or reports.
+
+## 4. Test roles and identities
+
+Use separate identities to demonstrate the actual governance and approval model.
+
+Prepare the following roles:
+
+| Role | Responsibility |
+|---|---|
+| Data steward | Creates and prepares the data products |
+| Requester | Registers the use case and requests both products |
+| Structured data product owner | Accepts publication and reviews structured consumption |
+| Unstructured data product owner | Accepts publication and reviews knowledge consumption |
+
+The data steward and requester may be the same person if this is consistent with the existing application roles.
+
+The two data product owners must be different users.
+
+Prefer products belonging to different data domains where suitable fixtures are available. This provides additional validation of cross-domain consumption and independent ownership.
+
+Use actual authenticated browser sessions.
+
+Where appropriate, use separate Playwright browser contexts for each identity.
+
+Do not simulate approval by directly modifying database records.
+
+Do not use administrator privileges to bypass the normal owner approval workflow.
+
+## 5. Business scenario
+
+Use a realistic business scenario in which both structured data and unstructured knowledge are required.
+
+Suggested scenario:
+
+**Use case:** Customer Service Assistant
+
+**Activity:** Provide contextual customer service recommendations.
+
+**Business purpose:**
+
+Support customer service employees or AI agents by combining structured customer information with approved business knowledge, customer service guidelines and operational procedures.
+
+The activity requires:
+
+- Structured customer information to understand the customer context.
+- Unstructured business knowledge to interpret the customer context and provide appropriate recommendations.
+
+Adapt the names to the existing Unity Catalog demo fixtures.
+
+Use synthetic data only.
+
+Add a unique run identifier to newly created Marketplace test records to prevent collisions with previous executions.
+
+## 6. Prepare source metadata and test fixtures
+
+Identify suitable existing Unity Catalog assets.
+
+### Structured assets
+
+Select two eligible Delta tables that are not assigned to another independent data product family.
+
+Prefer tables resembling:
+
+```text
+customer_profile
+customer_interactions
+```
+
+The selected tables should contain sufficient columns to demonstrate owner-controlled column minimization.
+
+For example:
+
+```text
+customer_profile
+    customer_id
+    customer_reference
+    customer_segment
+    customer_name
+    email_address
+    phone_number
+    country_code
+    created_at
+
+customer_interactions
+    interaction_id
+    customer_id
+    interaction_type
+    interaction_date
+    channel
+    interaction_status
+    internal_notes
+```
+
+These are illustrative names.
+
+Inspect the actual scanned metadata and choose appropriate existing tables and columns.
+
+Do not create artificial column definitions merely to match the example.
+
+### Unstructured assets
+
+Select two independent OKF knowledge bundles.
+
+Prefer bundles resembling:
+
+```text
+/Volumes/customer_data/gold/knowledge/customer_guidelines/
+
+/Volumes/customer_data/gold/knowledge/internal_procedures/
+```
+
+Each bundle must contain both mandatory marker files directly within its root:
+
+```text
+index.md
+okf-validation.json
+```
+
+Each bundle should also contain multiple Markdown documents and, where possible, nested directories.
+
+Both bundles must be eligible for publication under the implemented Marketplace validation rules.
+
+Do not select overlapping parent and child bundle roots.
+
+Do not select bundles assigned to another independent data product family.
+
+### Fixture manifest
+
+Before starting the test, record:
+
+- Structured table asset IDs.
+- Structured column asset IDs.
+- Unstructured bundle asset IDs.
+- Volume asset IDs.
+- Catalog names.
+- Schema names.
+- Volume names.
+- Relative directory paths.
+- Canonical qualified names.
+- Source system identifiers.
+- Data domain assignments.
+- Expected publication eligibility.
+
+Use this manifest as the independent reference for subsequent YAML and effective access validation.
+
+## 7. Scenario 1 — Authenticate and verify Unity Catalog scanning
+
+### Steps
+
+1. Open Marketplace using Playwright.
+2. Authenticate as the appropriate data steward.
+3. Navigate to Source Systems.
+4. Verify the existing Databricks Unity Catalog source system configuration.
+5. Configure it through the supported workflow if it does not exist.
+6. Verify connectivity.
+7. Verify relevant domain mapping rules.
+8. Execute a complete scan or verify that an existing completed scan covers the current fixture inventory.
+9. Wait until all scanning and persistence operations have completed.
+10. Open the metadata inventory.
+11. Verify the selected structured tables and columns.
+12. Verify the selected volumes, directories and files.
+13. Verify that the two OKF bundles qualify as unstructured data assets.
+
+### Acceptance criteria
+
+- Authentication succeeds.
+- Source system configuration is valid.
+- Unity Catalog scanning has completed successfully.
+- Both structured tables are available.
+- Their expected columns are available.
+- Both unstructured bundles are available.
+- Both mandatory marker files are present for each bundle.
+- Canonical asset identities match Databricks.
+- Domain assignments are correct.
+- No unexpected duplicate metadata entities exist.
+
+Capture screenshots and preserve the fixture manifest.
+
+## 8. Scenario 2 — Create and publish structured data product v1.0.0
+
+### Product
+
+Suggested name:
+
+```text
+E2E Customer Portfolio - <run-id>
+```
+
+Data format:
+
+```text
+Structured
+```
+
+### Steps
+
+1. Navigate to Data Products.
+2. Create a new independent data product.
+3. Select Structured in the Data format dropdown.
+4. Complete all mandatory product metadata.
+5. Select the appropriate data domain.
+6. Assign the first data product owner.
+7. Open Add data assets.
+8. Select exactly two eligible Delta tables.
+9. Complete the asset review and motivation steps.
+10. Save the data product.
+11. Reopen the product.
+12. Verify that both tables are associated correctly.
+13. Initiate the publication workflow.
+14. Complete all required publication validation.
+15. Authenticate as the assigned structured data product owner where required.
+16. Complete the ownership acknowledgement.
+17. Formally publish the product.
+18. Verify publication status.
+19. Verify version `1.0.0`.
+20. Retrieve the generated ODPS YAML.
+21. Retrieve the publication baseline.
+
+### Acceptance criteria
+
+- Structured data product is created successfully.
+- Exactly two tables are associated.
+- The correct owner is assigned.
+- Owner acknowledgement is recorded.
+- Publication succeeds through the existing workflow.
+- Published version is `1.0.0`.
+- Generated ODPS YAML is valid.
+- Both table references are correct.
+- Publication baseline accurately represents the release.
+- The product is available for consumption.
+
+Preserve the published YAML and baseline as immutable reference artifacts.
+
+## 9. Scenario 3 — Create and publish unstructured data product v1.0.0
+
+### Product
+
+Suggested name:
+
+```text
+E2E Customer Knowledge - <run-id>
+```
+
+Data format:
+
+```text
+Unstructured
+```
+
+### Steps
+
+1. Authenticate as the appropriate data steward.
+2. Navigate to Data Products.
+3. Create a new independent data product.
+4. Select Unstructured in the Data format dropdown.
+5. Complete all mandatory product metadata.
+6. Select the appropriate data domain.
+7. Assign the second data product owner.
+8. Open Add data assets.
+9. Verify that the unstructured asset browser appears.
+10. Verify that qualifying OKF bundle roots are displayed.
+11. Verify catalog, schema, volume and directory information.
+12. Select exactly two independent OKF knowledge bundles.
+13. Complete the asset review and motivation steps.
+14. Save the data product.
+15. Reopen the product.
+16. Verify that both knowledge bundles are associated correctly.
+17. Initiate the publication workflow.
+18. Complete all applicable publication validation.
+19. Authenticate as the assigned unstructured data product owner where required.
+20. Complete the ownership acknowledgement.
+21. Formally publish the product.
+22. Verify publication status.
+23. Verify version `1.0.0`.
+24. Retrieve the generated ODPS YAML.
+25. Retrieve the publication baseline.
+
+### Acceptance criteria
+
+- Unstructured data product is created successfully.
+- Exactly two OKF knowledge bundles are associated.
+- The assigned owner differs from the structured data product owner.
+- Owner acknowledgement is recorded.
+- Publication succeeds through the existing workflow.
+- Published version is `1.0.0`.
+- Generated ODPS YAML is valid.
+- The declaration identifies the Unstructured data format.
+- Both knowledge bundle references are correct.
+- Volume and directory identities are preserved.
+- Individual Markdown files are not separately published.
+- Publication baseline accurately represents the release.
+- The product is available for consumption.
+
+Do not bypass publication validation or fabricate successful OKF evidence assessment.
+
+Preserve the published YAML and baseline as immutable reference artifacts.
+
+## 10. Scenario 4 — Register a new use case
+
+Authenticate as the requester or data steward responsible for the business use case.
+
+### Steps
+
+1. Navigate to the existing use case registration experience.
+2. Create a new use case.
+3. Provide a unique name.
+4. Complete the business description.
+5. Define the intended business purpose.
+6. Assign the appropriate owner and domain.
+7. Complete all required governance information.
+8. Save the use case.
+9. Reopen the use case.
+10. Verify the persisted information.
+
+Suggested name:
+
+```text
+E2E Customer Service Assistant - <run-id>
+```
+
+Suggested description:
+
+```text
+Support customer service recommendations by combining structured
+customer information with approved business knowledge and
+customer service guidelines.
+```
+
+Use the actual required fields and lifecycle conventions of the existing use case model.
+
+### Acceptance criteria
+
+- Use case creation succeeds.
+- Mandatory information is persisted.
+- Ownership is correct.
+- The use case is available for registering activities.
+- No unexpected validation errors occur.
+
+## 11. Scenario 5 — Register a use case activity
+
+### Steps
+
+1. Open the newly registered use case.
+2. Navigate to its activities.
+3. Create a new activity.
+4. Complete the required activity information.
+5. Describe why both structured and unstructured data are required.
+6. Complete applicable governance and risk information.
+7. Save the activity.
+8. Reopen the activity.
+9. Verify that it belongs to the correct use case.
+10. Verify that it is eligible for initiating a data consumption request.
+
+Suggested activity name:
+
+```text
+Generate contextual customer service recommendations
+```
+
+Suggested activity purpose:
+
+```text
+Combine customer profile and interaction information with
+approved customer service knowledge to support relevant
+and consistent customer service recommendations.
+```
+
+### Acceptance criteria
+
+- Activity creation succeeds.
+- The activity belongs to the correct use case.
+- Activity purpose and ownership are persisted.
+- The activity is available in the consumption request workflow.
+
+## 12. Scenario 6 — Request both data products
+
+### Steps
+
+1. Authenticate as the requester.
+2. Open the existing data consumption request workflow.
+3. Select the newly registered use case.
+4. Select the newly registered activity.
+5. Open the data product selection experience.
+6. Search for the published structured data product.
+7. Verify that it is displayed as Structured.
+8. Select the structured product.
+9. Search for the published unstructured data product.
+10. Verify that it is displayed as Unstructured.
+11. Select the unstructured product.
+12. Verify that both products remain selected.
+13. Verify that both selected products reference their published `1.0.0` releases.
+14. Proceed to asset review.
+
+Verify that the user can discover both formats through the same product selection experience.
+
+Do not create separate requests for the two formats.
+
+### Acceptance criteria
+
+- Both published data products appear in the existing selection list.
+- The correct data format is visible for each product.
+- Both products can be selected simultaneously.
+- Search, domain filtering and format filtering preserve selections.
+- Both selected release references are correct.
+- One combined consumption request is created.
+
+## 13. Scenario 7 — Review and submit the combined request
+
+### Structured product review
+
+Verify that the existing structured table review component is displayed.
+
+Both tables must initially be included.
+
+For this test, retain all eligible columns initially so that the structured owner can subsequently introduce meaningful column-level restrictions.
+
+Do not introduce unnecessary requester-side restrictions that would make it impossible to distinguish the owner's changes.
+
+Verify:
+
+- Table names.
+- Column names.
+- Qualified names.
+- Source URIs.
+- Existing classifications.
+- Table inclusion controls.
+- Column inclusion controls.
+- Existing filtering and masking capabilities.
+
+### Unstructured product review
+
+Verify that the existing knowledge bundle review component is displayed.
+
+Both knowledge bundles must initially be included.
+
+Verify:
+
+- Two grey folder blocks are displayed.
+- Bundle names are correct.
+- Qualified names are correct.
+- Source URIs are correct.
+- Catalog, schema, volume and directory information is correct.
+- Include/Exclude controls are available.
+- Individual Markdown file selection is not available.
+- Subdirectory filtering is not available.
+- Column and row filtering controls are not displayed.
+
+### Submission
+
+1. Review the combined request.
+2. Complete all required motivations and purpose information.
+3. Complete requester data minimization.
+4. Keep both structured tables included.
+5. Keep all eligible requested structured columns included.
+6. Keep both OKF bundles included.
+7. Save the draft.
+8. Reload the application.
+9. Reopen the draft.
+10. Verify that both product formats and all asset decisions are preserved.
+11. Complete the existing confirmation workflow.
+12. Submit the request.
+
+### Acceptance criteria
+
+- Both products appear in the same request.
+- Structured assets use the existing table review component.
+- Unstructured assets use the existing bundle review component.
+- Both tables are requested.
+- Both OKF bundles are requested.
+- Requester decisions are persisted correctly.
+- One consumption request is submitted.
+- The request is associated with the correct use case activity.
+
+## 14. Scenario 8 — Validate the initial Data Use Contract
+
+After submission, retrieve the initial Data Use Contract through the existing application experience.
+
+Verify the actual version numbering conventions.
+
+The expected initial contract version is `1` if this matches the existing implementation.
+
+The initial contract must contain both structured and unstructured product references.
+
+### Verify contract metadata
+
+- Contract identifier.
+- Contract name.
+- Contract version.
+- Contract lifecycle status.
+- Use case activity identifier.
+- Business purpose.
+- Usage description.
+- Both data product identifiers.
+- Both published product release references.
+- Correct source system identities.
+
+### Verify structured scope
+
+- Both tables are represented.
+- Requested columns are represented correctly.
+- Column policies reflect the requester decisions.
+- Canonical table and column identities are correct.
+- Existing structured policy semantics are preserved.
+
+### Verify unstructured scope
+
+- Both knowledge bundles are represented.
+- Both bundles have an Include decision.
+- Volume and directory identities are correct.
+- Knowledge format is OKF where represented by the implemented contract schema.
+- Complete recursive bundle inclusion is represented.
+- No artificial table or column definitions are generated.
+
+### Verify approval state
+
+The initial contract represents the requested consumption scope.
+
+It must not be interpreted as fully approved access before the required owner approvals have completed.
+
+Verify that the appropriate approval tasks are created for both data product owners.
+
+### Preserve initial evidence
+
+Export the initial ODCS YAML.
+
+Record:
+
+- Contract version.
+- Contract revision identifier.
+- Contract status.
+- YAML content hash.
+- Requested effective scope.
+- Pending approval tasks.
+
+Preserve the initial YAML as an immutable reference for subsequent comparisons.
+
+## 15. Scenario 9 — Structured data product owner review
+
+Authenticate as the first data product owner.
+
+### Objective
+
+Demonstrate that the structured owner can minimize the requested structured data independently of the unstructured product.
+
+### Steps
+
+1. Open the existing approval task overview.
+2. Locate the approval task for the combined consumption request.
+3. Open the structured product review.
+4. Verify the requesting use case and activity.
+5. Verify the original requester decisions.
+6. Verify that both requested tables are displayed.
+7. Keep both tables included.
+8. Exclude at least two previously requested columns.
+9. Prefer excluding one column from each table.
+10. Provide exclusion motivations where required.
+11. Review the resulting structured consumption scope.
+12. Confirm the owner decisions.
+13. Complete the structured product approval.
+
+Suggested restrictions:
+
+```text
+customer_profile
+    customer_id          Include
+    customer_segment     Include
+    email_address        Exclude
+
+customer_interactions
+    interaction_id       Include
+    interaction_type     Include
+    internal_notes       Exclude
+```
+
+Adapt these restrictions to the actual fixture columns.
+
+Select columns that are not mandatory for the remaining approved scope and do not invalidate existing required relationships or policies.
+
+Do not exclude an entire table in this scenario.
+
+The objective is to test column-level minimization while retaining both tables.
+
+### Acceptance criteria
+
+- The correct owner receives the approval task.
+- The owner can review the structured product.
+- Both tables remain included.
+- At least two requested columns are excluded.
+- Original requester decisions remain preserved.
+- Owner restrictions are recorded separately.
+- Exclusion motivations are recorded where required.
+- The structured approval is completed.
+- The unstructured product remains unchanged.
+- The unstructured approval remains pending.
+- The owner cannot modify decisions belonging to the other product owner.
+
+## 16. Scenario 10 — Validate the contract after structured approval
+
+Retrieve the current Data Use Contract following the first owner approval.
+
+Verify that the contract is updated according to the existing revision and versioning rules.
+
+If the application creates a new contract version for every completed owner review, the expected version progression is:
+
+```text
+Version 1 — Initial requester contract
+Version 2 — Structured owner restrictions applied
+```
+
+If the existing application aggregates multiple owner reviews before generating a new immutable version, verify that documented behavior instead.
+
+Do not introduce new versioning semantics for this test.
+
+### Verify structured changes
+
+- Both tables remain represented.
+- The newly excluded columns are recorded in the appropriate policy or decision history.
+- Excluded columns are absent from the applicable effective approved structured scope.
+- Unchanged columns remain included.
+- No unrelated column decisions have changed.
+
+### Verify unstructured preservation
+
+- Both OKF bundles remain in the original requested scope.
+- No unstructured owner decisions have been fabricated.
+- The unstructured product remains pending approval.
+- The structured owner has not modified unstructured decisions.
+
+### Verify contract integrity
+
+- The initial contract snapshot remains unchanged.
+- The current contract reflects the correct approval state.
+- The entire contract is not incorrectly marked fully approved.
+- No unauthorized access is implied for the pending unstructured product.
+
+Export the intermediate YAML or persisted review snapshot.
+
+Capture the structured owner decision evidence.
+
+## 17. Scenario 11 — Unstructured data product owner review
+
+Authenticate as the second data product owner.
+
+### Objective
+
+Demonstrate that the unstructured owner can minimize the requested knowledge scope by excluding one complete OKF bundle.
+
+### Steps
+
+1. Open the existing approval task overview.
+2. Locate the approval task for the same combined consumption request.
+3. Open the unstructured product review.
+4. Verify the requesting use case and activity.
+5. Verify the original requester decisions.
+6. Verify that the same bundle-level review component used by the requester is displayed.
+7. Verify that exactly two knowledge bundles are displayed.
+8. Verify that both bundles were originally requested.
+9. Keep the first knowledge bundle included.
+10. Exclude the second knowledge bundle.
+11. Provide an exclusion motivation where required.
+12. Verify the updated included and excluded counts.
+13. Confirm the owner decisions.
+14. Complete the unstructured product approval.
+
+Example:
+
+```text
+Customer Knowledge
+
+customer_guidelines       Include
+internal_procedures       Exclude
+```
+
+Suggested exclusion motivation:
+
+```text
+Internal operational procedures are not required for the
+approved customer service recommendation activity.
+```
+
+### Acceptance criteria
+
+- The correct unstructured owner receives the approval task.
+- The existing requester bundle review component is reused.
+- Both original knowledge bundles are visible.
+- One bundle remains included.
+- One complete bundle is excluded.
+- The excluded bundle remains visible in decision history.
+- Original requester decisions remain preserved.
+- The owner decision is recorded separately.
+- The exclusion motivation is recorded where required.
+- No individual file or subdirectory filtering is introduced.
+- The structured owner decisions remain unchanged.
+- The unstructured approval is completed.
+
+## 18. Scenario 12 — Validate the final Data Use Contract lifecycle
+
+After both owners have completed their reviews, open the combined Data Use Contract.
+
+Verify that the contract progresses to the appropriate approved lifecycle state according to the existing implementation.
+
+Where the existing lifecycle requires additional governance approval, complete those steps using the appropriate authorized test identities.
+
+Do not bypass required approvals.
+
+### Verify final approved scope
+
+The final contract must contain:
+
+- One use case activity.
+- Two data products.
+- Two published data product release references.
+- Two included structured tables.
+- A reduced set of approved structured columns.
+- Exactly one approved OKF knowledge bundle.
+- One excluded OKF knowledge bundle recorded in the appropriate policy or audit history.
+- Both owner approval decisions.
+
+### Verify lifecycle
+
+- All required owner approvals are completed.
+- Both approvals are attributable to the correct users.
+- Contract status reflects the actual approval outcome.
+- The final effective scope is calculated by the server.
+- The final approved scope does not exceed the original requested scope.
+- Excluded columns are not authorized.
+- The excluded knowledge bundle is not authorized.
+- No pending approval is incorrectly represented as completed.
+
+### Verify product release integrity
+
+Both data products must remain published at version `1.0.0`.
+
+Consumption restrictions must not create new data product publication versions.
+
+The owner decisions affect the Data Use Contract, not the published data product declarations.
+
+Verify that both original ODPS declarations and publication baselines remain unchanged.
+
+## 19. Scenario 13 — Validate the final ODCS YAML
+
+Retrieve the final Data Use Contract YAML through the existing application.
+
+Use the actual implemented ODCS specification and Marketplace extension schemas.
+
+The existing Data Use Contract architecture uses an ODCS-based declaration with Marketplace-specific custom properties for asset identity, source identity, policies and effective access.
+
+Preserve this architecture.
+
+The final YAML must be complete, readable, deterministic, structurally valid and semantically correct.
+
+Do not merely verify that a YAML document can be parsed.
+
+### Validate the contract envelope
+
+Verify all applicable fields:
+
+- `apiVersion`
+- `kind`
+- `id`
+- `name`
+- `version`
+- `status`
+- `description`
+- `schema`
+- `servers`
+- `customProperties`
+
+Preserve the existing ODCS specification version unless the implementation has explicitly migrated to another supported version.
+
+### Validate structured asset representation
+
+Verify that:
+
+- Both structured tables are correctly represented.
+- Table asset identities are correct.
+- Column asset identities are correct.
+- Physical names are correct.
+- Logical types are correct.
+- Physical types are correct.
+- Classifications are correct where available.
+- Source references are correct.
+- Owner-excluded columns are represented according to existing contract conventions.
+- Excluded columns are absent from the effective authorized consumption scope.
+
+Do not require excluded columns to disappear from every historical or descriptive section of the YAML if the existing specification retains them for traceability.
+
+The critical requirement is that excluded columns are not interpreted as authorized access.
+
+### Validate unstructured asset representation
+
+Verify that:
+
+- Both originally requested knowledge bundles are represented in the appropriate contract or decision structures.
+- The included bundle is represented as an approved unstructured asset.
+- The excluded bundle is recorded according to the existing policy and audit conventions.
+- Volume and directory identities are correct.
+- Canonical qualified names are correct.
+- The included bundle represents its complete recursive directory scope.
+- Individual Markdown files are not enumerated as separate contract assets.
+- No artificial table or column definitions are generated for knowledge bundles.
+- The excluded bundle is absent from effective approved access.
+
+Use the actual implemented ODCS-compatible representation.
+
+Do not invent unsupported ODCS schema fields merely to match illustrative examples.
+
+### Validate source identities
+
+Verify that the `servers` section and Marketplace `sourceIdentity` metadata correctly represent all relevant Databricks sources.
+
+Check:
+
+- Source system identifiers.
+- Source system codes.
+- Catalog names.
+- Schema names.
+- Environment.
+- Canonical source references.
+
+Avoid duplicate server entries where the same source reference can be reused.
+
+### Validate Marketplace contract scope
+
+Inspect the existing `contractScope` custom property.
+
+Verify that it contains or correctly references:
+
+- Data Use Contract identifier.
+- Use case activity identifier.
+- Both data product identifiers.
+- Published product release references.
+- Structured consumption policies.
+- Unstructured bundle policies.
+- Effective consumption scope.
+- Applicable extension version.
+
+The contract scope must accurately reflect the combined structured and unstructured approval outcome.
+
+## 20. Illustrative final contract scope
+
+The final contract should contain the equivalent of the following logical representation.
+
+The field names are illustrative and must be adapted to the actual implemented Marketplace contract extension.
+
+```yaml
+customProperties:
+- property: contractScope
+  vendor: marketplace
+  value:
+    extension_version: 2
+
+    data_use_contract_id: 52
+    use_case_activity_id: 120
+
+    data_product_ids:
+    - 57
+    - 81
+
+    policies:
+      target: source_system
+
+      columns:
+      - action: include
+        data_product_id: 57
+        table_asset_id: 4483
+        column_asset_id: 4484
+        reason: Requested by the consumer
+        parameters: {}
+
+      - action: exclude
+        data_product_id: 57
+        table_asset_id: 4483
+        column_asset_id: 4485
+        reason: Not required for the approved purpose
+        parameters: {}
+
+      - action: include
+        data_product_id: 57
+        table_asset_id: 4492
+        column_asset_id: 4493
+        reason: Requested by the consumer
+        parameters: {}
+
+      - action: exclude
+        data_product_id: 57
+        table_asset_id: 4492
+        column_asset_id: 4494
+        reason: Internal information not required
+        parameters: {}
+
+      row_filters: []
+      shared_conditions: []
+      product_conditions: []
+
+      bundles:
+      - action: include
+        data_product_id: 81
+        bundle_asset_id: 8201
+        reason: Required for the approved activity
+
+      - action: exclude
+        data_product_id: 81
+        bundle_asset_id: 8202
+        reason: Internal procedures are not required
+
+    effective_access:
+    - data_product_id: 57
+      table_asset_id: 4483
+      column_asset_ids:
+      - 4484
+
+    - data_product_id: 57
+      table_asset_id: 4492
+      column_asset_ids:
+      - 4493
+
+    - data_product_id: 81
+      bundle_asset_id: 8201
+      inclusion_scope: recursive
+```
+
+This example is intentionally abbreviated.
+
+The actual final contract must contain all required approved columns, actual identifiers, source identities and other mandatory metadata.
+
+Do not hardcode the illustrative identifiers.
+
+The final effective access must contain neither the excluded columns nor the excluded OKF bundle.
+
+## 21. Independently reconcile the final effective scope
+
+Build an independent expected consumption scope using:
+
+- The original published structured product release.
+- The original published unstructured product release.
+- The submitted requester decisions.
+- The structured owner decisions.
+- The unstructured owner decisions.
+
+Do not reuse the production effective access calculation implementation to calculate the expected test result.
+
+Compare the independently calculated scope against:
+
+1. Persisted contract records.
+2. Marketplace contract API responses.
+3. The final ODCS YAML.
+4. The effective access extension.
+5. The final contract UI.
+
+For structured assets, verify exact table and column identifiers.
+
+For unstructured assets, verify exact bundle identifiers and canonical volume-directory references.
+
+Do not rely only on counts.
+
+### Expected reconciliation
+
+| Item | Initially requested | Finally approved |
+|---|---:|---:|
+| Data products | 2 | 2 |
+| Structured products | 1 | 1 |
+| Unstructured products | 1 | 1 |
+| Structured tables | 2 | 2 |
+| Structured columns | N | N minus owner exclusions |
+| OKF knowledge bundles | 2 | 1 |
+| Required owner approvals | 2 | 2 completed |
+
+Calculate the actual structured column counts from the selected fixtures.
+
+The expected and actual effective scope must reconcile exactly.
+
+## 22. Scenario 14 — Validate contract versioning and YAML comparison
+
+Open the existing Data Use Contract version history.
+
+Verify that all contract revisions follow the established versioning conventions.
+
+Where each owner approval creates a new immutable revision, the expected progression is:
+
+| Contract version | Operation |
+|---|---|
+| 1 | Initial requester contract |
+| 2 | Structured owner column restrictions |
+| 3 | Unstructured owner bundle exclusion and completed approval |
+
+This progression is illustrative. The existing contract lifecycle remains authoritative.
+
+Verify:
+
+- The initial contract version remains available.
+- The structured owner changes are attributable to the correct review.
+- The unstructured owner changes are attributable to the correct review.
+- The final approved version is identifiable.
+- Historical immutable YAML declarations remain unchanged.
+- Contract identifiers remain consistent across revisions.
+- Contract versions progress correctly.
+- Published data product release references remain pinned to `1.0.0`.
+
+### YAML diff verification
+
+Compare the initial and final contract versions.
+
+Verify that the existing comparison experience clearly shows:
+
+- Structured column policy changes.
+- Removed effective column access.
+- Unstructured bundle policy changes.
+- Removal of the excluded bundle from effective access.
+- Relevant lifecycle and approval changes.
+- Contract version changes.
+
+The YAML diff must not contain unnecessary changes caused by unstable ordering, random identifiers or inconsistent serialization.
+
+Capture screenshots of the version history and YAML comparison.
+
+## 23. Scenario 15 — Validate final Data Use Contract presentation
+
+Inspect the final contract using the actual Marketplace frontend.
+
+Review:
+
+- Contract overview.
+- Contract details.
+- Use case activity reference.
+- Requested data products.
+- Structured asset scope.
+- Unstructured knowledge scope.
+- Requester decisions.
+- Owner decisions.
+- Effective approved access.
+- Approval history.
+- Contract version history.
+- YAML viewer.
+- YAML download.
+- YAML comparison.
+
+The experience must be visually consistent with the existing structured contract experience.
+
+Verify that unstructured knowledge bundles are not displayed as tables.
+
+Verify that structured-only metrics, such as column counts and row filters, are not incorrectly applied to unstructured products.
+
+The final summary should clearly communicate the approved scope.
+
+For example:
+
+```text
+Data Use Contract
+
+Data products: 2
+
+Structured
+    Customer Portfolio
+    2 approved tables
+    Approved columns: N
+    Excluded columns: 2 or more
+
+Unstructured
+    Customer Knowledge
+    2 requested knowledge bundles
+    1 approved knowledge bundle
+    1 excluded knowledge bundle
+
+Approvals
+    Structured data product owner: Approved
+    Unstructured data product owner: Approved
+```
+
+Use actual measured counts.
+
+Inspect the rendered YAML for:
+
+- Correct indentation.
+- Consistent property naming.
+- Appropriate ordering.
+- Readable formatting.
+- Absence of duplicated sections.
+- Absence of fabricated or unnecessary fields.
+- Correct syntax highlighting.
+- Correct copy and download behavior.
+
+Validate the downloaded YAML independently.
+
+## 24. Physical deployment boundary
+
+This test concerns publication, consumption, owner approval and Data Use Contract generation.
+
+Physical deployment of unstructured knowledge bundles remains outside the scope unless a separate supported deployment capability has already been implemented.
+
+Do not automatically grant access to the original Unity Catalog source volume.
+
+Both knowledge bundles may reside in the same volume, while only one bundle has been approved.
+
+A volume-level permission grant could expose the excluded bundle.
+
+Verify that:
+
+- Approval does not incorrectly trigger unrestricted source-volume access.
+- Unstructured assets are not passed to structured SQL view generation.
+- The application distinguishes approved contract scope from physically provisioned access.
+- Existing structured deployment behavior remains correct.
+- Mixed-format deployment status reflects actual deployment capabilities.
+- The contract is not falsely reported as fully deployed.
+
+Do not introduce an unsafe access deployment workaround to make the test pass.
+
+## 25. Additional targeted regression checks
+
+Perform the following targeted checks using existing authorized test mechanisms.
+
+### Independent owner decisions
+
+Verify that the structured owner cannot modify the unstructured product decisions and that the unstructured owner cannot modify the structured product decisions.
+
+### Approval order
+
+Where practical, repeat the combined approval workflow with the unstructured owner approving first.
+
+Verify that the final effective scope is equivalent regardless of approval order.
+
+Use a separate test request for this scenario.
+
+### Decision persistence
+
+Verify that owner decisions survive:
+
+- Browser refresh.
+- Navigation.
+- Reopening approval tasks.
+- Subsequent owner approvals.
+- Contract generation.
+
+### Idempotency
+
+Verify that repeated submission of an already completed approval is handled according to the existing lifecycle and does not create unintended duplicate contract revisions.
+
+### Historical integrity
+
+Verify that:
+
+- Both published data products remain at `1.0.0`.
+- Their published ODPS YAML remains unchanged.
+- Their publication baselines remain unchanged.
+- Historical Data Use Contract versions remain unchanged.
+
+### Metadata-only architecture
+
+Verify that Marketplace does not retrieve or process the underlying Markdown business documents during:
+
+- Product publication.
+- Consumption selection.
+- Requester review.
+- Owner approval.
+- Data Use Contract generation.
+
+## 26. Playwright execution requirements
+
+Use Playwright for all Marketplace business workflow interactions.
+
+Follow the existing repository testing conventions.
+
+Use:
+
+- Accessible roles.
+- Stable selectors.
+- Existing authentication helpers.
+- Separate browser contexts for different users.
+- Explicit state-based assertions.
+- Existing test fixture mechanisms.
+- Network and console monitoring.
+- Screenshots.
+- Tracing on failure.
+
+Avoid arbitrary delays.
+
+Wait for actual application state transitions.
+
+Use supported APIs or read-only database queries for independent verification where appropriate.
+
+Do not replace UI interactions with direct database modifications.
+
+Do not use mocked frontend responses as evidence of successful end-to-end integration.
+
+A successful UI notification alone is insufficient.
+
+Every important business action must be corroborated by persisted application state.
+
+## 27. Findings and remediation
+
+Maintain a structured findings register throughout execution.
+
+For every defect, record:
+
+- Finding identifier.
+- Scenario.
+- Severity.
+- Expected behavior.
+- Actual behavior.
+- Reproduction steps.
+- Root cause, where established.
+- Relevant screenshots.
+- Log or trace references.
+- Recommended correction.
+
+You are authorized to correct application defects discovered within this test scope.
+
+When a defect is identified:
+
+1. Reproduce the defect.
+2. Investigate the underlying cause.
+3. Implement a maintainable correction.
+4. Add or update regression tests.
+5. Execute the targeted tests.
+6. Rerun the affected end-to-end scenario.
+7. Verify that previously successful scenarios remain unaffected.
+
+Do not modify expected outcomes merely to obtain a successful result.
+
+Do not bypass validation, authorization, approval or lifecycle requirements.
+
+Do not introduce fixture-specific production behavior.
+
+Do not undertake unrelated architectural rewrites.
+
+If a defect affects contract generation, effective access, approval orchestration or versioning, repeat the complete combined consumption and approval lifecycle after the correction.
+
+## 28. Final code quality validation
+
+If application code has been modified during remediation, execute the applicable repository quality checks.
+
+Inspect the actual configured commands and CI workflows.
+
+Run:
+
+- Client linting.
+- Server linting.
+- Applicable type checking.
+- Applicable formatting checks.
+- Relevant client tests.
+- Relevant server tests.
+- Existing structured consumption regression tests.
+- Existing unstructured consumption regression tests.
+- Data Use Contract generation and versioning tests.
+- The complete new mixed-format Playwright scenario.
+
+Correct actionable errors and warnings.
+
+Do not disable quality checks or weaken assertions.
+
+If corrections affect shared contract or approval infrastructure, run the complete client and server test suites.
+
+The final reported results must correspond to the final code state.
+
+## 29. Test evidence and artifacts
+
+Create a dedicated test-results directory using a unique run identifier.
+
+Suggested structure:
+
+```text
+test-results/
+  mixed-format-data-product-e2e/
+    <run-id>/
+      report.md
+      findings.md
+      results.json
+      fixture-manifest.json
+      screenshots/
+      yaml/
+        structured-product-1.0.0.yaml
+        unstructured-product-1.0.0.yaml
+        duc-initial.yaml
+        duc-after-structured-review.yaml
+        duc-final-approved.yaml
+      baselines/
+      comparisons/
+      reconciliation/
+      approvals/
+      logs/
+      traces/
+```
+
+Adapt filenames to the actual contract revision behavior.
+
+### Required screenshots
+
+Capture evidence of:
+
+1. Unity Catalog source configuration.
+2. Completed source scan.
+3. Selected structured metadata assets.
+4. Selected OKF knowledge bundles.
+5. Structured product creation.
+6. Structured product owner acknowledgement.
+7. Structured product publication `1.0.0`.
+8. Structured ODPS YAML.
+9. Unstructured product creation.
+10. Unstructured product owner acknowledgement.
+11. Unstructured product publication `1.0.0`.
+12. Unstructured ODPS YAML.
+13. Use case registration.
+14. Use case activity registration.
+15. Combined product selection.
+16. Structured requester asset review.
+17. Unstructured requester bundle review.
+18. Initial Data Use Contract.
+19. Structured owner approval task.
+20. Structured column exclusions.
+21. Structured approval completion.
+22. Unstructured approval remaining pending.
+23. Unstructured owner approval task.
+24. Unstructured bundle exclusion.
+25. Unstructured approval completion.
+26. Final Data Use Contract overview.
+27. Final effective approved scope.
+28. Contract version history.
+29. YAML comparison.
+30. Final approved ODCS YAML.
+
+Use descriptive filenames with scenario numbers.
+
+Redact secrets and credentials.
+
+### YAML evidence
+
+Preserve the actual generated YAML declarations.
+
+Do not manually construct replacement YAML files to make the test appear successful.
+
+Calculate hashes of immutable historical declarations where practical.
+
+Provide readable comparisons between the initial and final Data Use Contract.
+
+### Reconciliation evidence
+
+Preserve machine-readable expected and actual consumption scopes.
+
+Include exact asset identifiers and decision results.
+
+Document any discrepancy and its resolution.
+
+## 30. Final acceptance criteria
+
+The complete test is considered successful only when all mandatory criteria are satisfied.
+
+### Publication
+
+- A structured data product containing exactly two Delta tables is published as `1.0.0`.
+- An unstructured data product containing exactly two OKF knowledge bundles is published as `1.0.0`.
+- Both products have different owners.
+- Both ownership acknowledgements are recorded.
+- Both ODPS declarations are valid.
+- Both publication baselines are preserved.
+
+### Use case and activity
+
+- A new use case is registered.
+- A new use case activity is registered.
+- The consumption request references the correct activity.
+- The business purpose is preserved throughout the contract lifecycle.
+
+### Consumption
+
+- Both data products can be selected in one request.
+- Both structured tables are initially requested.
+- Both OKF bundles are initially requested.
+- One initial Data Use Contract is generated.
+- Both product release references are correct.
+
+### Structured owner approval
+
+- The correct owner completes the review.
+- Both tables remain included.
+- At least two requested columns are excluded.
+- Original requester decisions remain preserved.
+- Owner restrictions are correctly recorded.
+- Excluded columns are absent from effective approved access.
+
+### Unstructured owner approval
+
+- The correct owner completes the review.
+- The requester bundle review component is reused.
+- One knowledge bundle remains included.
+- One knowledge bundle is excluded.
+- Original requester decisions remain preserved.
+- Owner restrictions are correctly recorded.
+- The excluded bundle is absent from effective approved access.
+
+### Data Use Contract
+
+- One combined Data Use Contract represents both formats.
+- Both owner approvals are correctly recorded.
+- Contract lifecycle transitions are correct.
+- Contract versions follow existing rules.
+- Historical immutable declarations remain unchanged.
+- The final ODCS YAML is valid.
+- Marketplace custom properties are valid.
+- Source identities are correct.
+- Structured policies are correct.
+- Unstructured policies are correct.
+- Effective access exactly matches the independently calculated approved scope.
+- YAML comparison correctly represents both owners' restrictions.
+- Both data products remain published at `1.0.0`.
+
+### Quality and integrity
+
+- No unresolved functional defects remain within the tested scope.
+- No unauthorized physical access grants are introduced.
+- No unsupported file-level filtering is introduced.
+- No business Markdown document contents are retrieved by Marketplace.
+- No critical browser console errors occur.
+- Relevant automated tests pass.
+- Applicable linting and quality checks pass.
+- All required evidence is available.
+
+Do not report full acceptance if any mandatory criterion remains unsatisfied.
+
+## 31. Final test report
+
+Create a final Markdown report containing the following sections.
+
+### A. Executive summary
+
+Report:
+
+- Overall result: PASS, FAIL or BLOCKED.
+- Marketplace environment tested.
+- Databricks environment tested.
+- Number of scenarios executed.
+- Number passed.
+- Number failed.
+- Number blocked.
+- Number of defects discovered.
+- Number of defects resolved.
+- Remaining limitations.
+
+### B. Scenario results
+
+| # | Scenario | Expected result | Actual result | Status |
+|---|---|---|---|---|
+| 1 | Environment and scanning | Fixtures available | | |
+| 2 | Structured publication | Published v1.0.0 | | |
+| 3 | Unstructured publication | Published v1.0.0 | | |
+| 4 | Use case registration | Created | | |
+| 5 | Activity registration | Created | | |
+| 6 | Combined product selection | Both selected | | |
+| 7 | Request review and submission | Combined request submitted | | |
+| 8 | Initial Data Use Contract | Both formats represented | | |
+| 9 | Structured owner review | Columns excluded | | |
+| 10 | Intermediate contract | Structured restrictions preserved | | |
+| 11 | Unstructured owner review | One bundle excluded | | |
+| 12 | Final contract lifecycle | Required approvals completed | | |
+| 13 | Final ODCS YAML | Valid and complete | | |
+| 14 | Contract versioning | History and diffs correct | | |
+| 15 | Final contract presentation | Approved scope displayed correctly | | |
+
+Use only:
+
+- PASS
+- FAIL
+- BLOCKED
+- NOT RUN
+
+### C. Published data products
+
+Document:
+
+- Product names.
+- Product identifiers.
+- Product formats.
+- Product owners.
+- Product release versions.
+- Associated assets.
+- Publication baseline identifiers.
+- ODPS validation results.
+
+### D. Contract version history
+
+Document each actual contract version or review revision.
+
+Include:
+
+- Version.
+- Lifecycle status.
+- Triggering operation.
+- Responsible actor.
+- Changed decisions.
+- Effective scope.
+- YAML evidence.
+
+### E. Final effective access reconciliation
+
+Provide actual measured results:
+
+| Asset | Initially requested | Owner decision | Finally approved | Result |
+|---|---|---|---|---|
+| Structured table 1 | Included | Included | Included | |
+| Structured table 2 | Included | Included | Included | |
+| Selected excluded column 1 | Included | Excluded | Excluded | |
+| Selected excluded column 2 | Included | Excluded | Excluded | |
+| OKF bundle 1 | Included | Included | Included | |
+| OKF bundle 2 | Included | Excluded | Excluded | |
+
+Extend this table to include all relevant assets and column decisions.
+
+### F. Final ODCS YAML assessment
+
+Explain:
+
+- ODCS schema validation results.
+- Marketplace extension validation results.
+- Structured asset representation.
+- Unstructured asset representation.
+- Source identity correctness.
+- Policy correctness.
+- Effective access correctness.
+- Versioning correctness.
+- Historical immutability.
+- YAML readability and presentation.
+
+Include the actual generated final ODCS YAML as a separate evidence artifact.
+
+### G. Findings and remediation
+
+Document all defects, their root causes, implemented corrections and retest results.
+
+### H. Quality checks
+
+Report actual linting, automated test and Playwright results.
+
+### I. Evidence index
+
+Provide relative paths to:
+
+- Screenshots.
+- YAML declarations.
+- Baselines.
+- Contract versions.
+- YAML comparisons.
+- Approval evidence.
+- Reconciliation reports.
+- Logs.
+- Traces.
+
+### J. Final recommendation
+
+Conclude whether the tested mixed-format publication and consumption workflow is functionally ready for release.
+
+Clearly distinguish successful governance and contract generation from physical access deployment capabilities.
+
+## 32. Final execution instructions
+
+Execute the complete workflow autonomously within the authorized development and test environments.
+
+Do not stop after:
+
+- Creating the Playwright tests.
+- Publishing the structured product.
+- Publishing the unstructured product.
+- Creating the use case.
+- Submitting the consumption request.
+- Completing only one owner approval.
+- Generating an intermediate Data Use Contract.
+- Observing a successful UI notification.
+- Parsing the final YAML without validating its semantics.
+
+Continue until both owners have completed their reviews and the final approved Data Use Contract has been independently validated.
+
+If defects are discovered, correct them and repeat the necessary tests.
+
+The final acceptance requires a real, working combined structured and unstructured governance workflow, resulting in one complete, valid, versioned and visually well-presented ODCS Data Use Contract.
+
+The final approved consumption scope must contain two structured tables with owner-restricted columns and exactly one approved OKF knowledge bundle.
+
+Preserve the published data product releases, original requester decisions, owner approval history and historical Data Use Contract versions.
+
+Do not fabricate successful execution results.

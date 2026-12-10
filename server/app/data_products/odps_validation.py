@@ -24,9 +24,9 @@ from app.data_products.declaration_errors import (
 )
 
 SCHEMA_SHA256 = "b7eae1af15b3c6b18e5dffaa2119212acb38ec73286933c76d16c8712e0d90d1"
-# Steward and table-only programmatic profiles are pinned alongside their typed request validation.
+# Steward and programmatic profiles are pinned alongside their typed request validation.
 PROFILE_SCHEMA_SHA256 = (
-    "2203dba3669b2de4c85d6033477125176626b783a00f075e8fe061a421e2b4f3"
+    "3b9c42ad56eacf79252e3fc9fd1e582523a2c736b3ad44566172bed0c302fb66"
 )
 SCHEMA_REFERENCE = "https://github.com/bitol-io/open-data-product-standard/blob/5f54a17296c3f294ea40c949a2a5ef268c20eb6b/schema/odps-json-schema-v1.1.0.json"
 MAX_DOCUMENT_BYTES = 262144

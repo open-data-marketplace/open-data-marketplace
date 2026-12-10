@@ -258,7 +258,9 @@ describe('DataAssetDetailPage', () => {
       const cards = wrapper.get('.asset-detail-overview__main').findAll(':scope > article')
       expect(cards[cards.length - 1]?.classes()).toContain('asset-detail-product-card')
       // Compact overviews use the catalogue's product identity; other layouts retain their text heading.
-      const productIcon = wrapper.find('.asset-detail-product-card .entity-icon')
+      const productIcon = wrapper.find(
+        '.asset-detail-product-card .asset-column-card-icon .entity-icon',
+      )
       const hasProductIcon = ['database', 'schema', 'table', 'column'].includes(code)
       expect(productIcon.exists()).toBe(hasProductIcon)
       if (hasProductIcon) {
@@ -283,6 +285,40 @@ describe('DataAssetDetailPage', () => {
       wrapper.unmount()
     },
   )
+  it.each([1, 2, 3, 4])('links all %i product memberships from both views', async (count) => {
+    // Each major version stays independently discoverable from the overview and product tab.
+    const products = Array.from({ length: count }, (_, index) => ({
+      id: 20 + index,
+      name: 'Customer 360',
+      definition: `Description for version ${index + 1}.`,
+      major_version: index + 1,
+    }))
+    setup(assetDetail({ data_products: products }))
+    const wrapper = mount(DataAssetDetailPage, { props: { assetId: 5 } })
+    await flushPromises()
+
+    const overview = wrapper.get('.asset-detail-product-card')
+    expect(overview.text().includes('Shared within one product family')).toBe(count > 1)
+    const overviewCards = overview.findAll('a[href^="#products/"]')
+    expect(overviewCards).toHaveLength(count)
+    for (const [index, product] of products.entries()) {
+      const card = overviewCards[index]
+      expect(card.attributes('href')).toBe(`#products/${product.id}`)
+      expect(card.get('h3').text()).toContain(`v${product.major_version}`)
+      expect(card.text()).toContain(product.definition)
+      expect(card.text()).toContain('View data product')
+      expect(card.get('.entity-icon').attributes('data-entity-icon')).toBe('package')
+    }
+
+    await wrapper.get('#asset-tab-data-product').trigger('click')
+    const tab = wrapper.get('#asset-panel-data-product')
+    expect(tab.findAll('a[href^="#products/"]').map((card) => card.attributes('href'))).toEqual(
+      products.map((product) => `#products/${product.id}`),
+    )
+    expect(tab.text().includes('separate major-version memberships')).toBe(count > 1)
+    wrapper.unmount()
+  })
+
   it('places the API hierarchy before quality without fetching individual ancestors', async () => {
     // The optional context uses the primary detail response and preserves existing sidebar order.
     const fetch = setup(
@@ -317,6 +353,27 @@ describe('DataAssetDetailPage', () => {
     expect(fetch.mock.calls.some(([url]) => String(url).includes('/parents'))).toBe(false)
     await wrapper.get('#asset-tab-properties').trigger('click')
     expect(wrapper.find('.asset-hierarchy').exists()).toBe(false)
+  })
+
+  it('uses the Volume glyph for an ancestor and the Folder glyph for the current Asset', async () => {
+    // The breadcrumb and hierarchy must keep the same physical icons for storage Assets.
+    setup(
+      assetDetail({
+        asset_type: { id: 16, code: 'directory', name: 'Directory', icon: null },
+        hierarchy: [
+          { id: 4, type: 'volume', label: 'Volume', name: 'Finance storage' },
+          { id: 5, type: 'directory', label: 'Directory', name: 'Reports', is_current: true },
+        ],
+      }),
+    )
+    const wrapper = mount(DataAssetDetailPage, { props: { assetId: 5 } })
+    await flushPromises()
+    for (const selector of ['.app-breadcrumb', '.asset-hierarchy']) {
+      const region = wrapper.get(selector)
+      expect(region.find('a[href="#assets/4"] svg.lucide-hard-drive').exists()).toBe(true)
+      expect(region.find('[aria-current="page"] svg.lucide-folder').exists()).toBe(true)
+    }
+    wrapper.unmount()
   })
 
   it('adds linked database and schema assets to catalog overviews without changing other relationships', async () => {
@@ -832,6 +889,47 @@ describe('DataAssetDetailPage', () => {
     expect(wrapper.get('#asset-panel-data-product').text()).toContain('Trusted customer data')
     expect(wrapper.find('button').text()).not.toContain('Register')
   })
+
+  it.each([
+    { definedSize: null, displaySize: '0 bytes' },
+    { definedSize: 64, displaySize: '64' },
+  ])(
+    'shows observed file properties with defined size $definedSize',
+    async ({ definedSize, displaySize }) => {
+      setup(
+        assetDetail({
+          name: 'empty.md',
+          display_name: null,
+          asset_type: { id: 8, code: 'file', name: 'File', icon: null },
+          attributes: {
+            items: [
+              {
+                attribute_type: { ...attributeType, code: 'file_size', name: 'File Size' },
+                value: definedSize,
+              },
+            ],
+            missing_required_codes: [],
+          },
+          metadata_json: {
+            _source_sync: { properties: { file_size: 0, last_modified: 1796842037000 } },
+          },
+        }),
+      )
+      const wrapper = mount(DataAssetDetailPage, { props: { assetId: 5 } })
+      await flushPromises()
+
+      const overview = wrapper.get('.asset-detail-property-grid')
+      expect(overview.findAll('dt').map((item) => item.text())).toEqual([
+        'File Size',
+        'Last modified',
+      ])
+      expect(overview.findAll('dd')[0]?.text()).toBe(displaySize)
+      expect(overview.findAll('dd')[1]?.text()).not.toBe('—')
+      await wrapper.get('#asset-tab-properties').trigger('click')
+      expect(wrapper.get('#asset-panel-properties').text()).toContain(displaySize)
+      wrapper.unmount()
+    },
+  )
 
   it('shows a useful unassigned state and omits unsupported tabs', async () => {
     setup(

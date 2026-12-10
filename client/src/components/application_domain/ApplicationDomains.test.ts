@@ -338,7 +338,7 @@ describe('application domain overview', () => {
     await wrapper.get('#domain-search').setValue('Bob')
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
     await wrapper.get('#domain-search').setValue('nothing matches')
-    expect(wrapper.text()).toContain('No matching application domains found')
+    expect(wrapper.text()).toContain('No application domains match your filters')
     await wrapper.get('.empty-state button').trigger('click')
     expect(wrapper.findAll('tbody tr')).toHaveLength(4)
     wrapper.unmount()

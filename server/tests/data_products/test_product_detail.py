@@ -72,11 +72,12 @@ def test_unsuccessful_or_unproven_recorded_checks_never_turn_green():
 
 def test_section_locations_follow_original_text_and_only_actual_sections():
     # Comments and absent schema/provenance remain absent from the navigation rather than synthesized.
-    text = "# first comment\r\nname: Portfolio\r\nteam:\r\n  members: []\r\noutputPorts: []\r\n"
+    text = "# first comment\r\nname: Portfolio\r\nteam:\r\n  members: []\r\noutputPorts: []\r\nversion: 1.0.0\r\n"
     sections = detail.declaration_sections(text)
     assert [(section.key, section.line) for section in sections] == [
         ("product_details", 2),
         ("ownership", 3),
+        ("release_version", 6),
     ]
     assert text.splitlines()[sections[1].line - 1] == "team:"
 

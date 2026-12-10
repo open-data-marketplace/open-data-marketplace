@@ -57,6 +57,8 @@ for (const anonymous of [false, true]) {
         return route.fulfill({
           json: { access_mode: 'public', authentication_enabled: true, registration_enabled: true },
         })
+      if (request.method() === 'GET' && url.pathname === '/api/auth/providers')
+        return route.fulfill({ json: { local: true, microsoft: false, google: false } })
       if (url.pathname === '/api/auth/session')
         return route.fulfill({
           json: anonymous

@@ -337,3 +337,37 @@
     flex-wrap: wrap;
   }
 }
+.source-synthetic-banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--status-info) 28%, var(--border-default));
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--status-info-bg) 65%, var(--bg-surface));
+}
+.source-synthetic-banner > svg {
+  width: var(--space-5);
+  height: var(--space-5);
+  color: var(--status-info);
+}
+.source-synthetic-banner h2 {
+  margin: 0;
+  color: var(--fg-heading);
+  font-size: var(--font-size-card-title);
+}
+.source-synthetic-banner p {
+  margin: var(--space-1) 0 0;
+  color: var(--fg-secondary);
+  font-size: var(--font-size-small);
+}
+@media (max-width: 680px) {
+  .source-synthetic-banner {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .source-synthetic-banner :deep(.marketplace-status-badge) {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

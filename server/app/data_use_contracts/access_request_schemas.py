@@ -3,9 +3,13 @@
 from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.data_use_contracts.schemas import DataUseContractCreate
+from app.data_use_contracts.schemas import (
+    DataUseContractCreate,
+    DataUseContractRequest,
+    RequestScopePreview,
+)
 from app.data_use_contracts.status import DataUseContractStatus
 
 
@@ -29,13 +33,16 @@ class AccessRequestResult(BaseModel):
     id: int
     request_key: UUID
     state: Literal["review_required", "submitted"]
-    information: DataUseContractCreate
+    information: DataUseContractRequest
     summary: AccessRequestSummary
     contract_id: int | None = None
     reference: str | None = None
     status: DataUseContractStatus | None = None
     review_url: str
     contract_url: str | None = None
+    scope_preview: RequestScopePreview | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     access_provisioned: Literal[False] = False
 
 
@@ -62,6 +69,13 @@ class RequestDataProductAccessInput(BaseModel):
         if self.information is not None and len(self.information.data_product_ids) > 50:
             raise ValueError("At most 50 data products can be requested together")
         return self
+
+
+class AccessRequestDraftInput(BaseModel):
+    # Browser saves can carry reviewed decisions without changing the existing agent request input.
+    model_config = ConfigDict(extra="forbid")
+    request_key: UUID
+    information: DataUseContractRequest
 
 
 class ConfirmAccessRequest(BaseModel):

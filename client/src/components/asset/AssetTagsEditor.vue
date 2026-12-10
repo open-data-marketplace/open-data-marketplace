@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tagDisplayName } from '../tags/tagPresentation';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { ApiError } from '../../services/auth';
 import {
@@ -72,7 +73,11 @@ async function search(query: string, signal?: AbortSignal) {
   for (const tag of page.items) catalogue.set(tag.id, tag);
   return page.items
     .filter((tag) => !selected.value.some((item) => item.id === tag.id))
-    .map((tag) => ({ value: tag.id, label: tag.name, description: tag.description ?? undefined }));
+    .map((tag) => ({
+      value: tag.id,
+      label: tagDisplayName(tag.name),
+      description: tag.description ?? undefined,
+    }));
 }
 
 function add(id: number | null) {

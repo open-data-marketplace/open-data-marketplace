@@ -322,16 +322,16 @@ function defaultLabel(definition: AttributeDefinition) {
         <p role="alert">Attribute definitions could not be loaded. {{ error }}</p>
         <button class="secondary-button" type="button" @click="load">Retry</button>
       </div>
-      <div v-else-if="!definitions.length" class="metadata-state">
+      <div v-else-if="!definitions.length" class="metadata-state marketplace-empty-panel">
         <template v-if="hasFilters">
-          <h3>No attribute definitions match your search.</h3>
+          <h3 class="marketplace-empty-heading">No attribute definitions match your search.</h3>
           <button class="secondary-button" type="button" @click="clearFilters">
             Clear filters
           </button>
         </template>
         <template v-else>
-          <h3>No attribute definitions</h3>
-          <p>
+          <h3 class="marketplace-empty-heading">No attribute definitions</h3>
+          <p class="marketplace-empty-description">
             Attribute Definitions describe reusable metadata properties that can be captured for
             technical assets.
           </p>

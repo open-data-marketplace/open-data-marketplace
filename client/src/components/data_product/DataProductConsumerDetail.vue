@@ -6,8 +6,7 @@ import MarketplacePage from '../shared/MarketplacePage.vue';
 import { AlertTriangle, Code2, Flag } from '@lucide/vue';
 import { lazyComponent } from '../shared/lazyComponent';
 import PublicationMethodBadge from './PublicationMethodBadge.vue';
-import PublicationActor from './PublicationActor.vue';
-import { publicationChannel, publicationMethod } from './publicationPresentation';
+import { publicationChannel } from './publicationPresentation';
 import {
   getProductPublicationDetail,
   type ProductPublicationDetail,
@@ -699,6 +698,13 @@ const pageNavigationItems = computed(
           published declaration yet.
         </p>
 
+        <p v-if="anonymousVisitor" class="data-assets-note publication-signin-note">
+          <button type="button" class="text-link" @click="requestSignIn(`products/${product.id}`)">
+            Sign in
+          </button>
+          to view publication details and immutable declarations.
+        </p>
+
         <section
           v-if="isBroken"
           class="product-compatibility-alert"
@@ -863,88 +869,6 @@ const pageNavigationItems = computed(
                 <UserLink :user-id="domainOwner.id" :display-name="domainOwnerName" show-avatar />
               </div>
             </div>
-          </section>
-
-          <section class="data-product-card publication-card">
-            <h2>Publication</h2>
-            <p v-if="anonymousVisitor" class="publication-signin-note">
-              <button
-                type="button"
-                class="text-link"
-                @click="requestSignIn(`products/${product.id}`)"
-              >
-                Sign in
-              </button>
-              to view publication details and immutable declarations.
-            </p>
-            <p v-else-if="publicationLoading" role="status">Loading publication details…</p>
-            <p v-else-if="publicationError" role="alert">{{ publicationError }}</p>
-            <dl v-else>
-              <div>
-                <dt>Method</dt>
-                <dd>
-                  {{
-                    publicationMethod(
-                      publicationDetails?.publication_method,
-                      publicationDetails?.creation_method_known ?? false,
-                      !!product.current_published_version,
-                    ).label
-                  }}
-                </dd>
-              </div>
-              <div v-if="publicationDetails?.creation_actor">
-                <dt>Created by</dt>
-                <dd>
-                  <PublicationActor
-                    :display-name="publicationDetails.creation_actor.name"
-                    :user-id="
-                      publicationDetails.creation_actor.kind === 'user'
-                        ? publicationDetails.creation_actor.id
-                        : null
-                    "
-                  />
-                </dd>
-              </div>
-              <template v-if="publicationDetails?.current_release">
-                <div>
-                  <dt>Publisher</dt>
-                  <dd>
-                    <PublicationActor
-                      :display-name="publicationDetails.current_release.publisher?.name"
-                      :user-id="
-                        publicationDetails.current_release.publisher?.kind === 'user'
-                          ? publicationDetails.current_release.publisher.id
-                          : null
-                      "
-                    />
-                  </dd>
-                </div>
-                <div>
-                  <dt>Channel</dt>
-                  <dd>{{ publicationChannel(publicationDetails.current_release.channel) }}</dd>
-                </div>
-                <div v-if="publicationDetails.current_release.provenance?.pipeline">
-                  <dt>Pipeline</dt>
-                  <dd>{{ publicationDetails.current_release.provenance.pipeline }}</dd>
-                </div>
-                <div v-if="publicationDetails.current_release.provenance?.repository">
-                  <dt>Repository</dt>
-                  <dd>{{ publicationDetails.current_release.provenance.repository }}</dd>
-                </div>
-                <div v-if="publicationDetails.current_release.provenance?.commit">
-                  <dt>Commit</dt>
-                  <dd>{{ publicationDetails.current_release.provenance.commit }}</dd>
-                </div>
-                <div v-if="publicationDetails.current_release.provenance?.run">
-                  <dt>Run</dt>
-                  <dd>{{ publicationDetails.current_release.provenance.run }}</dd>
-                </div>
-                <div>
-                  <dt>Latest release</dt>
-                  <dd>v{{ publicationDetails.current_release.version }}</dd>
-                </div>
-              </template>
-            </dl>
           </section>
 
           <ClassificationCard
@@ -1245,31 +1169,6 @@ const pageNavigationItems = computed(
 .product-predecessor-link :deep(.icon) {
   width: var(--entity-icon-xs);
   height: var(--entity-icon-xs);
-}
-.publication-card h2 {
-  margin-bottom: var(--space-3);
-}
-.publication-card dl {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-}
-.publication-card dl > div {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-3);
-}
-.publication-card dt {
-  color: var(--fg-secondary);
-  font-size: var(--font-size-caption);
-}
-.publication-card dd {
-  min-width: 0;
-  margin: 0;
-  color: var(--fg-primary);
-  font-size: var(--font-size-caption);
-  overflow-wrap: anywhere;
 }
 @media (max-width: 960px) {
   .data-product-actions {

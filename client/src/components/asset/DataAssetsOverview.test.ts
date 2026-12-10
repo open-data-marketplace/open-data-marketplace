@@ -441,7 +441,7 @@ describe('DataAssetsOverview', () => {
     )
     const filteredRequest = filteredRequests[filteredRequests.length - 1]
     expect(filteredRequest?.searchParams.get('rag_status')).toBe('red')
-    expect(wrapper.text()).toContain('No data assets match these filters.')
+    expect(wrapper.text()).toContain('No data assets match your filters.')
     expect(wrapper.get('.assets-browse__quality-summary').text()).toContain('Healthy1')
     wrapper.unmount()
   })

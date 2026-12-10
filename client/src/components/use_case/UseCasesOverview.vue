@@ -546,23 +546,37 @@ onBeforeUnmount(() => {
           <p role="alert">{{ error }}</p>
           <button class="button button-secondary" type="button" @click="loadUseCases">Retry</button>
         </div>
-        <div v-else-if="!total" class="portfolio-state use-cases-state portfolio-empty">
+        <div
+          v-else-if="!total"
+          class="portfolio-state use-cases-state portfolio-empty marketplace-empty-panel"
+        >
           <span class="portfolio-empty__icon" aria-hidden="true">
             <SearchX />
           </span>
-          <div class="portfolio-empty__copy">
-            <h2>No use cases found</h2>
-            <p>Try adjusting your search or filters.</p>
-          </div>
+          <h2 class="marketplace-empty-heading">
+            {{ hasFilters ? 'No use cases match your filters' : 'No use cases yet' }}
+          </h2>
+          <p class="marketplace-empty-description">
+            {{
+              hasFilters
+                ? 'Try another search or clear your filters.'
+                : 'Use cases appear here once they are added to the Marketplace.'
+            }}
+          </p>
           <button
             class="button button-secondary"
             type="button"
-            :disabled="!hasFilters"
+            v-if="hasFilters"
             @click="clearFilters"
           >
             <RotateCcw aria-hidden="true" />
             Clear filters
           </button>
+          <MarketplacePrimaryAction
+            v-else-if="canCreate"
+            label="Create new use case"
+            @click="emit('navigate', 'use-cases/create')"
+          />
         </div>
         <template v-else>
           <div
@@ -912,18 +926,15 @@ onBeforeUnmount(() => {
   opacity: var(--disabled-opacity);
 }
 .portfolio-state {
-  padding: var(--space-9) var(--space-5);
-  text-align: center;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--bg-surface);
 }
-.portfolio-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-5);
+.portfolio-state:where(:not(.marketplace-empty-panel)) {
+  padding: var(--space-9) var(--space-5);
+  text-align: center;
 }
+
 .portfolio-empty__icon {
   display: grid;
   place-items: center;
@@ -939,23 +950,7 @@ onBeforeUnmount(() => {
   height: var(--space-6);
   stroke-width: 1.5;
 }
-.portfolio-empty__copy {
-  display: grid;
-  gap: var(--space-2);
-}
-.portfolio-empty__copy h2 {
-  margin: 0;
-  color: var(--fg-heading);
-  font-size: var(--font-size-card-title);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-heading);
-}
-.portfolio-empty__copy p {
-  margin: 0;
-  color: var(--fg-secondary);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-body);
-}
+
 .portfolio-empty > button {
   display: inline-flex;
   align-items: center;

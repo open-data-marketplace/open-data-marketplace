@@ -21,6 +21,9 @@
   font-size: var(--font-size-caption);
 }
 .metadata-state {
+  color: var(--fg-secondary);
+}
+.metadata-state:where(:not(.marketplace-empty-panel, .marketplace-empty-row)) {
   display: flex;
   min-height: 14rem;
   flex-direction: column;
@@ -28,14 +31,13 @@
   justify-content: center;
   gap: var(--space-3);
   padding: var(--space-5);
-  color: var(--fg-secondary);
   text-align: center;
 }
 .metadata-state h3,
 .metadata-state p {
   margin: 0;
 }
-.metadata-state h3 {
+.metadata-state h3:not(.marketplace-empty-heading) {
   color: var(--fg-primary);
   font-size: var(--font-size-body);
 }

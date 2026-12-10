@@ -448,7 +448,14 @@ def schema_snapshot(
         "inputs": {
             name: {
                 **mapping.model_dump(
-                    mode="json", exclude={"schema_assertions", "description"}
+                    mode="json",
+                    exclude={
+                        "schema_assertions",
+                        "description",
+                        "format",
+                        "entry_point",
+                        "validation_evidence",
+                    },
                 ),
                 "description": descriptions.get(asset.id, asset.description),
                 "asset_id": asset.id,
@@ -514,7 +521,11 @@ def qualified_name_snapshot(snapshot: dict[str, JsonValue]) -> dict[str, JsonVal
         if not isinstance(elements, dict):
             continue
         for name, element in elements.items():
-            if not isinstance(element, dict) or element.get("kind") != "table":
+            if not isinstance(element, dict) or element.get("kind") not in {
+                "table",
+                "volume",
+                "directory",
+            }:
                 continue
             qualified_name = element.get("qualified_name")
             if isinstance(qualified_name, str):

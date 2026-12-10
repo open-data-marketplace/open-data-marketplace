@@ -13,11 +13,13 @@ from app.audit.service import set_audit_actor
 from app.authorization import policy
 from app.authorization.contribution_catalogue import ContributionAction as CA
 from app.authorization.contributions import require_resource_contribution
+from app.data_use_contracts.bundle_scope import validate_bundle_decisions
 from app.data_use_contracts.models import DataUseContract, DataUseContractRevision
 from app.data_use_contracts.odcs_extension import (
     SCOPE_PROPERTY,
     VENDOR,
     effective_access,
+    effective_bundles,
     validate_extension,
 )
 from app.data_use_contracts.odcs_metadata import require_unchanged_revision_metadata
@@ -106,6 +108,20 @@ class RevisionService:
         comparison = compare_revisions(parent, row)
         bindings = metadata.get("bindings")
         validation = metadata.get("validation")
+        scope = snapshot(row) if include_document else None
+        requested_bundles = []
+        if scope is not None and scope.bundles:
+            requested = self.db.scalar(
+                select(DataUseContractRevision)
+                .where(
+                    DataUseContractRevision.data_use_contract_id == contract.id,
+                    DataUseContractRevision.revision_type == "requested",
+                    DataUseContractRevision.revision_number <= row.revision_number,
+                )
+                .order_by(DataUseContractRevision.revision_number.desc())
+                .limit(1)
+            )
+            requested_bundles = snapshot(requested).policies.bundles
         return RevisionResponse(
             committed_changes=[
                 CommittedAddendumChange(
@@ -140,7 +156,9 @@ class RevisionService:
             comparison_complete=comparison.complete,
             odcs_document=row.odcs_document if include_document else None,
             odcs_yaml=row.odcs_yaml if include_document else None,
-            policies=snapshot(row).policies if include_document else None,
+            policies=scope.policies if scope else None,
+            bundles=scope.bundles if scope else [],
+            requester_bundle_decisions=requested_bundles,
             bindings=[TableBinding.model_validate(item) for item in bindings]
             if include_document and isinstance(bindings, list)
             else None,
@@ -327,6 +345,7 @@ class RevisionService:
             # Apply trusted parameter defaults to both copies after checking that the submitted policies agreed.
             portable.policies = proposal.policies
             portable.effective_access = effective_access(proposal.policies)
+            portable.effective_bundles = effective_bundles(portable)
             entries = proposal.odcs_document.get("customProperties")
             assert isinstance(entries, list)
             for entry in entries:
@@ -492,6 +511,7 @@ class RevisionService:
                 "policies",
                 "Policy columns must be part of the bound ODCS projection",
             )
+        validate_bundle_decisions(before.bundles, data.policies)
         result = self._policy_validation(contract, data.policies)
         self.authorization.require_requested_boundary(snapshot(requested), after)
         return result

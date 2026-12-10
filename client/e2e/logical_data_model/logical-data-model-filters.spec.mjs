@@ -176,7 +176,7 @@ for (const width of [390, 768, 1440, 1920]) {
         state = 'empty'
         await search.fill('missing')
         await page.clock.runFor(250)
-        await expect(page.getByRole('status')).toContainText('No Logical Data Models found')
+        await expect(page.getByRole('status')).toContainText('No logical data models yet')
         await expect(searchSurface).toHaveCSS('border-radius', '8px')
         state = 'error'
         await domain.click()

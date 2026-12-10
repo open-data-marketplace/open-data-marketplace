@@ -200,6 +200,23 @@ def test_three_owner_revisions_store_distinct_versions_and_final_yaml(
     w.db.rollback()
 
 
+def test_requested_and_approved_yaml_use_the_same_mapping_order(generated_world):
+    # Approving without restrictions should not reorder unchanged fields in the YAML diff.
+    g, w = generated_world, generated_world.world
+    contract = service.create_data_use_contract(request(w), w.db, w.requester)
+    initial = revision(w, contract)
+    assert initial.odcs_yaml is not None
+    decide(g, contract, w.owner, w.products[0].id)
+    decide(g, contract, g.owner_two, w.products[1].id)
+    approved = workflow(g, g.owner_two).revision(contract.id, current_id(contract))
+    assert approved.odcs_yaml is not None
+    initial_schema = yaml.safe_load(initial.odcs_yaml)["schema"]
+    approved_schema = yaml.safe_load(approved.odcs_yaml)["schema"]
+    assert yaml.safe_dump(initial_schema, sort_keys=False) == yaml.safe_dump(
+        approved_schema, sort_keys=False
+    )
+
+
 def test_stale_approval_hash_requires_current_owner_confirmation(generated_world):
     # A prior-format or changed fingerprint cannot finalize access without the owner's current confirmation.
     g, w = generated_world, generated_world.world

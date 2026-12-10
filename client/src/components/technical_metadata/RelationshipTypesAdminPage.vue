@@ -245,16 +245,18 @@ async function toggleActive(type: AssetRelationshipType, event: MouseEvent) {
         <p role="alert">Relationship types could not be loaded. {{ error }}</p>
         <button class="secondary-button" type="button" @click="load">Retry</button>
       </div>
-      <div v-else-if="!types.length" class="metadata-state">
+      <div v-else-if="!types.length" class="metadata-state marketplace-empty-panel">
         <template v-if="hasFilters">
-          <h3>No relationship types match your search.</h3>
+          <h3 class="marketplace-empty-heading">No relationship types match your search.</h3>
           <button class="secondary-button" type="button" @click="clearFilters">
             Clear filters
           </button>
         </template>
         <template v-else>
-          <h3>No relationship types defined</h3>
-          <p>Relationship Types describe how technical assets can relate to each other.</p>
+          <h3 class="marketplace-empty-heading">No relationship types defined</h3>
+          <p class="marketplace-empty-description">
+            Relationship Types describe how technical assets can relate to each other.
+          </p>
           <MarketplacePrimaryAction
             label="Add relationship type"
             :disabled="optionsUnavailable"

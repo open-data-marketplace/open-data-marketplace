@@ -26,6 +26,8 @@ ledger matches.
 | `pg_0003_relationship_constraints` | Foreign keys and additional search, scanning and Filter Group access paths after every table exists. |
 | `pg_0004_database_protections` | Guard functions and triggers for frozen input, readiness invalidation, history immutability and release review. |
 | `pg_0005_reference_data` | 81 installation records, including text-backed Column native types and the default-enabled application experience singleton, plus synchronization of eight owned sequences. No users or demo catalogue. |
+| `pg_0006_product_data_format` | Adds the constrained `data_product.data_format` column. Existing products default to `structured`. |
+| `pg_0007_source_tag_assignments` | Adds exact-case tag name comparison and source-owned assignment values. Existing manually managed links retain their IDs. |
 
 Definitions are frozen SQL and never import runtime ORM models. Alembic's
 environment imports model metadata only for future autogeneration. JSON storage
@@ -123,8 +125,13 @@ populated installation with this fresh-only baseline.
 
 ## Future changes and reversal
 
-Add feature-oriented revisions after `pg_0005_reference_data`. Do not edit an
+Add feature-oriented revisions after the current migration head, `pg_0007_source_tag_assignments`. Do not edit an
 already installed baseline or restore the removed MySQL history.
+
+Upgrading a compatible PostgreSQL catalogue from `pg_0005_reference_data` adds
+the product format column in place. Downgrade is blocked once the catalogue
+contains any unstructured products, because dropping the column would lose their
+format discriminator.
 
 Fresh creation omits the former development-group reset and its deleted grant
 tables. No business rows exist to backfill or reset. Filter Groups and their

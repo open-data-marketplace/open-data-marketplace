@@ -12,6 +12,7 @@ from app.core.database.expressions import catalogue_text
 from app.core.database.types import String
 from app.data_products.catalog_projection import effective_codes, row_metadata
 from app.data_products.model import DataProduct
+from app.data_products.okf_assets import DataFormat
 from app.data_products.schemas import (
     DataProductCatalogSummary,
     DataProductDiscoveryItem,
@@ -46,6 +47,8 @@ def discover_data_products(
     limit: int = 20,
     domain_ids: list[int] | None = None,
     statuses: list[DataProductStatus] | None = None,
+    data_format: DataFormat | None = None,
+    for_consumption: bool = False,
     types: Sequence[str] | None = None,
     certifications: list[bool] | None = None,
     quality_statuses: Sequence[DataProductQualityStatus] | None = None,
@@ -72,6 +75,16 @@ def discover_data_products(
         )
     approved = [visibility] if visibility is not None else []
     conditions = list(approved)
+    if data_format is not None:
+        conditions.append(DataProduct.data_format == data_format)
+    if for_consumption:
+        conditions.append(
+            or_(
+                DataProduct.data_format == "structured",
+                (DataProduct.status == "published")
+                & DataProduct.current_published_version.is_not(None),
+            )
+        )
     # Highest published major is selected among visible entries before ordinary row filters.
     # Publication history remains eligible after containment/retirement; a working successor has no release.
     if version_scope == "latest_published":

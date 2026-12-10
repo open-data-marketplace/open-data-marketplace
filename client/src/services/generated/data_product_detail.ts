@@ -1,4 +1,5 @@
 export interface DataProductDetail {
+  data_format?: "structured" | "unstructured"
   name: string
   definition: string
   type: "source-system aligned" | "subject-oriented" | "use case-specific"

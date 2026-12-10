@@ -393,7 +393,7 @@ describe('DataUseContractsOverview', () => {
       props: { mode: 'my-requests', currentUser: user, routeQuery: '' },
     })
     await flushPromises()
-    expect(wrapper.text()).toContain('You have not requested any data use contracts yet.')
+    expect(wrapper.text()).toContain('You have not requested any data use contracts yet')
     expect(wrapper.find('table').exists()).toBe(false)
     await wrapper.get('.duc-state button').trigger('click')
     expect(wrapper.emitted('navigate')?.slice(-1)[0]).toEqual(['data-use-contracts/request'])
@@ -407,7 +407,7 @@ describe('DataUseContractsOverview', () => {
     })
     await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toBe('Contracts unavailable.')
-    expect(wrapper.text()).not.toContain('No data use contracts found')
+    expect(wrapper.text()).not.toContain('No data use contracts yet')
     options.failed = false
     await wrapper.get('.duc-state button').trigger('click')
     await flushPromises()

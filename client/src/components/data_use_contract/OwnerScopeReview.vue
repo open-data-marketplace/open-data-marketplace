@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import '../shared/editor-form.css';
+import KnowledgeBundleReview from './KnowledgeBundleReview.vue';
+import type { BundleDecision } from '../../services/generated/bundle_decision';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { Filter } from '@lucide/vue';
 import { ApiError } from '../../services/auth';
@@ -55,6 +57,36 @@ const current = ref<RevisionResponse | null>(null);
 // Both reviewers edit the same table and column controls against a selected projection.
 const editorRevision = computed(() => props.requestScope ?? current.value);
 const policies = ref<AccessPolicyDocumentInput | null>(null);
+const bundles = computed(() =>
+  (editorRevision.value?.bundles ?? []).filter(
+    (bundle) => bundle.data_product_id === props.productId,
+  ),
+);
+const bundleDecisions = computed(() =>
+  (policies.value?.bundles ?? []).filter(
+    (decision) => decision.data_product_id === props.productId,
+  ),
+);
+const requesterBundles = computed(() =>
+  props.requestScope
+    ? undefined
+    : (current.value?.requester_bundle_decisions ?? []).filter(
+        (decision) => decision.data_product_id === props.productId,
+      ),
+);
+function setBundleAccess(id: number, action: BundleDecision['action']) {
+  // The UI mirrors the backend boundary for roots excluded by the requester.
+  if (
+    requesterBundles.value?.some(
+      (decision) => decision.bundle_asset_id === id && decision.action === 'exclude',
+    )
+  )
+    return;
+  const decision = bundleDecisions.value.find((row) => row.bundle_asset_id === id);
+  if (!decision) return;
+  decision.action = action;
+  changed();
+}
 const catalog = ref<MaskingPolicyOption[]>([]);
 const confirmation = ref<ApprovalScope | null>(null);
 const reason = ref('');
@@ -82,6 +114,15 @@ const modifications = computed(() => {
   // Count changed decisions in this Product only; other owners' policies never enter the review summary.
   const original = current.value?.policies;
   return (
+    bundleDecisions.value.filter(
+      (decision) =>
+        decision.action !==
+        original?.bundles?.find(
+          (saved) =>
+            saved.data_product_id === props.productId &&
+            saved.bundle_asset_id === decision.bundle_asset_id,
+        )?.action,
+    ).length +
     tables.value.filter(
       (table) =>
         tableAction(policies.value, table.table_asset_id) !==
@@ -460,6 +501,7 @@ function approvalFields(): Pick<
   const proposed: AccessPolicyDocumentInput = {
     ...policies.value,
     tables: policies.value.tables?.map((table) => ({ ...table })),
+    bundles: policies.value.bundles?.map((bundle) => ({ ...bundle })),
     columns: policies.value.columns?.map((column) => ({ ...column })),
     row_filters: policies.value.row_filters?.map((row) => ({ ...row })),
   };
@@ -469,6 +511,17 @@ function approvalFields(): Pick<
       table.action !== tableAction(current.value?.policies, table.table_asset_id)
     )
       table.reason = reason.value.trim();
+  for (const bundle of proposed.bundles ?? [])
+    if (
+      bundle.data_product_id === props.productId &&
+      bundle.action !==
+        current.value?.policies?.bundles?.find(
+          (saved) =>
+            saved.data_product_id === props.productId &&
+            saved.bundle_asset_id === bundle.bundle_asset_id,
+        )?.action
+    )
+      bundle.reason = reason.value.trim();
   for (const column of proposed.columns ?? [])
     if (
       column.data_product_id === props.productId &&
@@ -568,10 +621,20 @@ async function decide(reject = false) {
       <h3>ODCS owner review</h3>
       <p v-if="current">Revision {{ current.revision_number }} · {{ current.revision_status }}</p>
     </header>
-    <p v-if="!current && blocked" role="status">Loading requested tables and columns…</p>
+    <p v-if="!current && blocked" role="status">Loading requested data…</p>
     <p v-if="!current && error" role="alert">{{ error }}</p>
     <template v-if="editorRevision && policies">
+      <KnowledgeBundleReview
+        v-if="bundles.length"
+        :bundles="bundles"
+        :decisions="bundleDecisions"
+        :requester-decisions="requesterBundles"
+        :editable="editable"
+        :busy="blocked"
+        @decision="setBundleAccess"
+      />
       <OdcsSchemaExplorer
+        v-else
         :revision="editorRevision"
         :requester="!!requestScope"
         :policies="policies"
@@ -662,7 +725,13 @@ async function decide(reject = false) {
             <strong>{{ modifications }}</strong> unsaved modifications · Revision
             {{ current.revision_number }}
           </p>
-          <p class="review-policy-summary">
+          <p v-if="bundles.length" class="review-policy-summary">
+            {{ bundleDecisions.filter((decision) => decision.action === 'include').length }}
+            included bundles ·
+            {{ bundleDecisions.filter((decision) => decision.action === 'exclude').length }}
+            excluded bundles
+          </p>
+          <p v-else class="review-policy-summary">
             {{
               tables.filter((table) => tableAction(policies, table.table_asset_id) === 'exclude')
                 .length

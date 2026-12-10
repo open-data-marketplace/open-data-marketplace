@@ -15,7 +15,10 @@ export async function getProductTableTypeId(): Promise<number | undefined> {
   return page.items.find((type) => type.code === 'table')?.id
 }
 
+export type DataFormat = 'structured' | 'unstructured'
+
 export interface DataProductAssetListOptions {
+  dataFormat?: DataFormat
   domainId?: number
   search?: string
   assetTypeId?: number
@@ -34,6 +37,7 @@ function paramsFor(options: DataProductAssetListOptions): URLSearchParams {
   })
   // Domain ownership is resolved by the server before pagination.
   if (options.domainId !== undefined) params.set('domain_id', String(options.domainId))
+  if (options.dataFormat === 'unstructured') params.set('data_format', options.dataFormat)
   if (options.search) params.set('search', options.search)
   if (options.assetTypeId !== undefined) params.set('asset_type_id', String(options.assetTypeId))
   if (options.sourceSystemId !== undefined)
@@ -83,4 +87,21 @@ export function linkDataProductAsset(
 
 export function unlinkDataProductAsset(productId: number, assetId: number): Promise<void> {
   return request<void>(`/data-products/${productId}/assets/${assetId}`, 'DELETE')
+}
+
+// Keep the complete physical path visible without exposing technical locator syntax.
+export function okfBundlePath(locator: string | null | undefined): string {
+  const match = /^unity_catalog:\/\/[^/]+\/(.+)$/.exec(locator ?? '')
+  if (!match?.[1]) return ''
+  try {
+    return (
+      '/Volumes/' +
+      match[1]
+        .split('/')
+        .map((part) => decodeURIComponent(part.replace(/^:volume:/, '')))
+        .join('/')
+    )
+  } catch {
+    return locator ?? ''
+  }
 }

@@ -129,6 +129,8 @@ See [semantic indexing](../docs/semantic-indexing.md) and
 
 The pre-production history is consolidated into five ordered
 [baseline revisions](migrations/README.md), ending at `pg_0005_reference_data`.
+The current head, `pg_0006_product_data_format`, adds the format discriminator
+and classifies existing products as structured.
 The baseline is for empty PostgreSQL databases. It is not a MySQL data-transfer
 or revision-adoption procedure: never stamp an existing installation into it.
 Existing data requires a separately reviewed transfer, schema comparison and

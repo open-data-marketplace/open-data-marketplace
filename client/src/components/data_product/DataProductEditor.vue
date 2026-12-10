@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { confirmAction } from '../../composables/useActionConfirmation';
 import { useAgentAvailability } from '../../composables/useAgentAvailability';
 import { useProductReviewProgress } from '../../composables/useProductReviewProgress';
 import { useContributionAccess } from '../../composables/useContributionAccess';
@@ -153,6 +154,7 @@ const conflictLoadError = ref(false);
 type MetadataField = keyof DataProductFormValue;
 const conflictChoices = ref<Partial<Record<MetadataField, 'draft' | 'latest'>>>({});
 const fieldLabels: Record<MetadataField, string> = {
+  data_format: 'Data format',
   icon: 'Icon',
   name: 'Name',
   definition: 'Definition',
@@ -407,8 +409,30 @@ const breadcrumbItems = computed(() => [
   ...(product.value ? [{ label: product.value.name, href: `#products/${product.value.id}` }] : []),
   { label: isEdit.value ? 'Edit' : 'Create data product' },
 ]);
+const clearAssetsForFormat = ref(false);
+async function changeDataFormat(value: 'structured' | 'unstructured') {
+  if (value === form.value.data_format) return;
+  const hasAssets =
+    independentAssets.value.length > 0 ||
+    pendingAssets.value.length > 0 ||
+    (isEdit.value && linkedAssetCount.value !== 0);
+  if (
+    hasAssets &&
+    !(await confirmAction(
+      'Changing the data format clears the existing asset selection.',
+      'Change data format',
+    ))
+  )
+    return;
+  independentAssets.value = [];
+  pendingAssets.value = [];
+  clearAssetsForFormat.value = !!hasAssets;
+  form.value.data_format = value;
+}
+
 function emptyForm(): DataProductFormValue {
   return {
+    data_format: 'structured',
     icon: DEFAULT_DATA_PRODUCT_ICON,
     name: '',
     definition: '',
@@ -425,6 +449,7 @@ function formFromProduct(record: DataProduct): DataProductFormValue {
   // The ownership editor displays a pending nominee when the viewer can manage that assignment.
   return {
     icon: isValidDataProductIcon(record.icon) ? record.icon : DEFAULT_DATA_PRODUCT_ICON,
+    data_format: record.data_format ?? 'structured',
     name: record.name,
     definition: record.definition,
     type: record.type,
@@ -630,6 +655,7 @@ async function save() {
         ...form.value,
         domain_id: predecessor.domain_id,
         data_product_owner_id: predecessor.data_product_owner_id,
+        data_format: predecessor.data_format ?? 'structured',
         type: predecessor.type,
         update_frequency: predecessor.update_frequency,
         status: 'build' as const,
@@ -646,6 +672,11 @@ async function save() {
     return;
 
   const payload: DataProductWrite = {
+    ...(value.data_format === 'unstructured' ||
+    isEdit.value ||
+    predecessor?.data_format === 'unstructured'
+      ? { data_format: value.data_format ?? 'structured' }
+      : {}),
     icon: isValidDataProductIcon(value.icon) ? value.icon : DEFAULT_DATA_PRODUCT_ICON,
     name: value.name.trim(),
     definition: value.definition.trim(),
@@ -689,7 +720,12 @@ async function save() {
       ) {
         changed.push('data_product_owner_id');
       }
-      const changes = Object.fromEntries(changed.map((field) => [field, payload[field]]));
+      const changes = {
+        ...Object.fromEntries(changed.map((field) => [field, payload[field]])),
+        ...(changed.includes('data_format')
+          ? { clear_assets_for_format_change: clearAssetsForFormat.value }
+          : {}),
+      };
       const saved = await updateDataProduct(props.productId, changes, current.last_updated);
       reviewProgress.trackProduct(saved, current.last_updated);
       originalForm.value = { ...value };
@@ -1028,12 +1064,15 @@ const pageNavigationItems = computed(() =>
         <div class="data-product-editor__main-column">
           <DataProductForm
             v-model="form"
+            @format-change="changeDataFormat"
             :domains="domains"
             :users="users"
             :current-user="currentUser"
             :can-edit-owner="canEditOwner"
             :can-certify="canCertify"
-            :has-publication-history="!!product.current_published_version"
+            :has-publication-history="
+              !!product.current_published_version || !!product.predecessor_id
+            "
             :persisted-status="product.status"
             :saving="saving || reviewingConflict"
             :submission-disabled="!contributions.allowed.value"
@@ -1127,6 +1166,8 @@ const pageNavigationItems = computed(() =>
           :product-id="product.id"
           :domain-id="product.domain_id"
           :domain-change-pending="form.domain_id !== product.domain_id"
+          :format-change-pending="form.data_format !== (product.data_format ?? 'structured')"
+          :data-format="product.data_format"
           :can-publish="
             product.current_published_version
               ? publicationDetails?.permissions.can_publish
@@ -1169,6 +1210,7 @@ const pageNavigationItems = computed(() =>
     <DataProductForm
       v-else-if="!isEdit"
       v-model="form"
+      @format-change="changeDataFormat"
       :domains="domains"
       :users="users"
       :current-user="currentUser"
@@ -1320,6 +1362,7 @@ const pageNavigationItems = computed(() =>
       <template #assets>
         <div v-show="creationMode === 'independent'">
           <DataProductAssetsManager
+            :data-format="form.data_format"
             v-model:selection="independentAssets"
             :domain-id="form.domain_id"
             :domain-name="domains.find((domain) => domain.id === form.domain_id)?.name"
@@ -1335,6 +1378,7 @@ const pageNavigationItems = computed(() =>
           :key="selectedPredecessor.id"
           :product-id="selectedPredecessor.id"
           :domain-id="selectedPredecessor.domain_id"
+          :data-format="selectedPredecessor.data_format"
           v-model:selection="successorAssets"
           new-major
           creation

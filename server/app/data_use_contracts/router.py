@@ -9,6 +9,7 @@ from app.core.credentials import CredentialDecryptionError
 from app.core.dependencies import CurrentUser, DatabaseSession
 from app.data_use_contracts import access_request_service, deployment_state, service
 from app.data_use_contracts.access_request_schemas import (
+    AccessRequestDraftInput,
     AccessRequestResult,
     ConfirmAccessRequest,
 )
@@ -69,6 +70,33 @@ def retry_contract_deployment(
     # Queue a retry while keeping the approved revision and owner decisions intact.
     deployment_state.retry_deployment(db, contract_id, current_user)
     return Response(status_code=204)
+
+
+@router.post("/data-use-contract-access-requests", response_model=AccessRequestResult)
+def save_access_request(
+    data: AccessRequestDraftInput,
+    db: DatabaseSession,
+    current_user: CurrentUser,
+) -> AccessRequestResult:
+    # The browser uses the existing durable, requester-owned review model.
+    return access_request_service.prepare(
+        data.information, data.request_key, db, current_user
+    )
+
+
+@router.put(
+    "/data-use-contract-access-requests/{review_id}", response_model=AccessRequestResult
+)
+def update_access_request(
+    review_id: int,
+    data: AccessRequestDraftInput,
+    db: DatabaseSession,
+    current_user: CurrentUser,
+) -> AccessRequestResult:
+    # Only an unsubmitted review with the current confirmation key may change.
+    return access_request_service.update_draft(
+        review_id, data.information, data.request_key, db, current_user
+    )
 
 
 @router.get(

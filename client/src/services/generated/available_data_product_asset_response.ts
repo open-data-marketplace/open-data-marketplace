@@ -1,4 +1,8 @@
 export interface AvailableDataProductAssetResponse {
+  bundle_location?: string[] | null
+  marker_files?: string[] | null
+  assigned_product_family_id?: number | null
+  source_system_type?: string | null
   data_domain_id?: number | null
   assignment_mode?: string
   filter_group_id?: number | null

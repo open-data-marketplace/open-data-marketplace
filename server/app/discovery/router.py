@@ -185,10 +185,11 @@ from app.source_systems.schemas import (
     SourceSystemSummary,
     SourceTypeOption,
 )
+from app.tags import repository as tag_repository
 from app.tags.entity_types import TagEntityType
 from app.tags.filtering import TagFilters, tag_predicate
 from app.tags.models import Tag, TagAssignment
-from app.tags.schemas import TagPage, TagResponse
+from app.tags.schemas import TagOverviewPage, TagOverviewSort, TagPage, TagResponse
 from app.use_cases.activities import UseCaseActivityResponse, list_activities
 from app.use_cases.model import UseCase, UseCaseBusinessTerm
 from app.use_cases.overview import overview
@@ -1009,6 +1010,26 @@ def public_tags(
             c.db.scalars(query.order_by(Tag.name, Tag.id).offset(offset).limit(limit))
         ),
         total=c.count(query),
+    )
+
+
+@router.get("/tags/overview", response_model=TagOverviewPage)
+def public_tag_overview(
+    c: Catalogue,
+    search: Annotated[str, Query(max_length=255)] = "",
+    sort: TagOverviewSort = "name",
+    offset: Offset = 0,
+    limit: Limit = 20,
+) -> TagOverviewPage:
+    # Both terms of the public count use the approved discovery population.
+    return tag_repository.tag_overview(
+        c.db,
+        c.query("tag"),
+        c.visibility.ids("data_asset"),
+        search,
+        sort,
+        offset,
+        limit,
     )
 
 

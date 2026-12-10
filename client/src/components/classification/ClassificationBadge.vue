@@ -225,6 +225,7 @@ const tone = computed(
           </p>
         </template>
       </template>
+      <slot name="explanation" />
     </template>
   </div>
 </template>

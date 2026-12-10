@@ -384,6 +384,97 @@ def classify(
     return status, report.changes, warnings
 
 
+def assess_bundle_availability(
+    baseline: dict[str, JsonValue],
+    assets: dict[int, Asset],
+    run: SourceSystemSyncRun,
+    db: Session,
+    enumerations: list[DiscoveryEnumeration],
+) -> tuple[CompatibilityStatus, list[ReleaseChange], list[DeclarationIssue]] | None:
+    # Successful Files API listings describe immediate children of an exact path.
+    # Completeness of the metastore's visible catalog and volume lists is separate.
+    from app.data_products import okf_assets
+
+    findings: list[ReleaseChange] = []
+    warnings: list[DeclarationIssue] = []
+    observed_scope = False
+    eligible_ids = set(
+        db.scalars(select(Asset.id).where(Asset.id.in_(assets), okf_assets.eligible()))
+    )
+    elements = TypeAdapter(dict[str, dict[str, JsonValue]]).validate_python(
+        baseline.get("elements", {})
+    )
+    for name, binding in elements.items():
+        locator = binding.get("qualified_name")
+        identifier = binding.get("asset_id")
+        if not isinstance(locator, str) or not isinstance(identifier, int):
+            warnings.append(issue("The published OKF bundle identity is unavailable"))
+            continue
+        path = pointer(("elements", name))
+        asset = assets.get(identifier)
+        observed = (
+            asset is not None
+            and asset.last_seen_at == run.started_at
+            and asset.external_qualified_name == locator
+        )
+        listings = [
+            row
+            for row in enumerations
+            if row.container_identity
+            and ":volume:" in row.container_identity
+            and "directory" in row.asset_type_codes
+            and (
+                row.container_identity == locator
+                or locator.startswith(row.container_identity + "/")
+            )
+        ]
+        if observed:
+            # Missing markers are breaking only after the bundle's own listing finished.
+            listings = [row for row in listings if row.container_identity == locator]
+        observed_scope |= observed or bool(listings)
+        if observed and identifier in eligible_ids:
+            continue
+        depth = max((len(row.container_identity or "") for row in listings), default=0)
+        authoritative = bool(listings) and all(
+            row.status == "complete"
+            or (row.status == "limited" and row.diagnostic == "visibility_unverified")
+            for row in listings
+            if len(row.container_identity or "") == depth
+        )
+        if authoritative and (asset is None or asset.scan_eligible):
+            findings.append(
+                ReleaseChange(
+                    code="OKF_BUNDLE_MARKERS_MISSING"
+                    if observed
+                    else "OKF_BUNDLE_UNAVAILABLE",
+                    path=path,
+                    category="breaking",
+                    scope="catalog_evidence",
+                    before=locator,
+                )
+            )
+        else:
+            warnings.append(
+                issue(
+                    "The published OKF bundle could not be verified in this scan", path
+                )
+            )
+    if not observed_scope:
+        return None
+    status: CompatibilityStatus = (
+        "broken" if findings else "unknown" if warnings else "compatible"
+    )
+    warnings.append(
+        DeclarationIssue(
+            code="OKF_CONTENT_NOT_ASSESSED",
+            path="/",
+            message="This check verifies published OKF bundle availability and marker presence. "
+            "It does not assess knowledge content or producer validation evidence.",
+        )
+    )
+    return status, findings, warnings
+
+
 def latest_assessments(
     release_id: int, db: Session, *, lock: bool = False
 ) -> dict[int, ProductCompatibilityAssessment]:
@@ -698,82 +789,91 @@ def assess_product(
     ):
         return release.id
     baseline = source_snapshot(release.schema_snapshot, names)
-    # Preload the bounded release's direct columns once; wide live populations become unknown, never false recovery.
-    parents = [
-        a.id
-        for a in assets.values()
-        if a.asset_type.code in {"table", "view"}
-        and a.source_system_id == run.source_system_id
-    ]
-    children = (
-        db.execute(
-            select(AssetRelationship.source_asset_id, Asset)
-            .join(Asset, Asset.id == AssetRelationship.target_asset_id)
-            .join(
-                AssetRelationshipType,
-                AssetRelationshipType.id == AssetRelationship.relationship_type_id,
-            )
-            .where(
-                AssetRelationship.source_asset_id.in_(parents),
-                AssetRelationshipType.code == "contains",
-                AssetRelationshipType.is_active.is_(True),
-                Asset.source_system_id == run.source_system_id,
-            )
-            .options(selectinload(Asset.asset_type))
-            .order_by(Asset.id)
-            .limit(12001)
-            .execution_options(include_excluded_assets=True)
-        ).all()
-        if parents
-        else []
-    )
-    if len(children) > 12000:
-        current, warnings = (
-            deepcopy(baseline),
-            [
-                issue(
-                    "Live compatibility column population exceeds the bounded evidence limit"
-                )
-            ],
+    if product.data_format == "unstructured":
+        availability = assess_bundle_availability(
+            baseline, assets, run, db, enumerations
         )
+        if availability is None:
+            return None
+        state, findings, warnings = availability
     else:
-        preload: dict[int, list[Asset]] = {key: [] for key in parents}
-        for parent, child in children:
-            preload[parent].append(child)
-        from app.source_systems.scan_model import DiscoveredContainer
-        from app.unity_catalog.sync.staging_model import StagedDiscovery
-
-        staged = db.get(StagedDiscovery, run.id)
-        db.info["compatibility_children"] = preload
-        db.info["compatibility_staged_generation"] = bool(
-            staged and staged.finalization
+        # Preload the bounded release's direct columns once; wide live populations become unknown, never false recovery.
+        parents = [
+            a.id
+            for a in assets.values()
+            if a.asset_type.code in {"table", "view"}
+            and a.source_system_id == run.source_system_id
+        ]
+        children = (
+            db.execute(
+                select(AssetRelationship.source_asset_id, Asset)
+                .join(Asset, Asset.id == AssetRelationship.target_asset_id)
+                .join(
+                    AssetRelationshipType,
+                    AssetRelationshipType.id == AssetRelationship.relationship_type_id,
+                )
+                .where(
+                    AssetRelationship.source_asset_id.in_(parents),
+                    AssetRelationshipType.code == "contains",
+                    AssetRelationshipType.is_active.is_(True),
+                    Asset.source_system_id == run.source_system_id,
+                )
+                .options(selectinload(Asset.asset_type))
+                .order_by(Asset.id)
+                .limit(12001)
+                .execution_options(include_excluded_assets=True)
+            ).all()
+            if parents
+            else []
         )
-        db.info["compatibility_complete_populations"] = (
-            set(
-                db.scalars(
-                    select(DiscoveredContainer.imported_asset_id).where(
-                        DiscoveredContainer.source_system_id == run.source_system_id,
-                        DiscoveredContainer.imported_asset_id.in_(parents),
-                        DiscoveredContainer.discovery_run_id == run.id,
-                        DiscoveredContainer.enumeration_complete.is_(True),
+        if len(children) > 12000:
+            current, warnings = (
+                deepcopy(baseline),
+                [
+                    issue(
+                        "Live compatibility column population exceeds the bounded evidence limit"
+                    )
+                ],
+            )
+        else:
+            preload: dict[int, list[Asset]] = {key: [] for key in parents}
+            for parent, child in children:
+                preload[parent].append(child)
+            from app.source_systems.scan_model import DiscoveredContainer
+            from app.unity_catalog.sync.staging_model import StagedDiscovery
+
+            staged = db.get(StagedDiscovery, run.id)
+            db.info["compatibility_children"] = preload
+            db.info["compatibility_staged_generation"] = bool(
+                staged and staged.finalization
+            )
+            db.info["compatibility_complete_populations"] = (
+                set(
+                    db.scalars(
+                        select(DiscoveredContainer.imported_asset_id).where(
+                            DiscoveredContainer.source_system_id
+                            == run.source_system_id,
+                            DiscoveredContainer.imported_asset_id.in_(parents),
+                            DiscoveredContainer.discovery_run_id == run.id,
+                            DiscoveredContainer.enumeration_complete.is_(True),
+                        )
                     )
                 )
+                if staged is not None
+                and staged.finalization.get("reconciled")
+                and staged.finalization.get("coverage_completed")
+                else set()
             )
-            if staged is not None
-            and staged.finalization.get("reconciled")
-            and staged.finalization.get("coverage_completed")
-            else set()
-        )
-        try:
-            current, warnings = observed_snapshot(baseline, run, db, enumerations)
-        finally:
-            for key in (
-                "compatibility_children",
-                "compatibility_staged_generation",
-                "compatibility_complete_populations",
-            ):
-                db.info.pop(key, None)
-    state, findings, warnings = classify(release, baseline, current, warnings)
+            try:
+                current, warnings = observed_snapshot(baseline, run, db, enumerations)
+            finally:
+                for key in (
+                    "compatibility_children",
+                    "compatibility_staged_generation",
+                    "compatibility_complete_populations",
+                ):
+                    db.info.pop(key, None)
+        state, findings, warnings = classify(release, baseline, current, warnings)
     prior = latest.get(run.source_system_id)
     if state == "unknown" and prior is not None and prior.status == "broken":
         # Recovery needs complete matching evidence, not a partial scan that stopped seeing the break.

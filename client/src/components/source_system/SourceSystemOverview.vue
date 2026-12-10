@@ -9,6 +9,10 @@ import {
   Clock3,
   Columns3,
   Database,
+  File,
+  FlaskConical,
+  Folder,
+  HardDrive,
   Layers,
   Link2,
   RefreshCw,
@@ -21,6 +25,7 @@ import DataAssetHierarchyCard from '../asset/DataAssetHierarchyCard.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
 import { getSourceSystemOverview } from '../../services/sourceSystems';
 import { scanDate, scanStatus, scanTone } from './scanHistory';
+import { isUnconnectedSyntheticSource } from './syntheticSource';
 import type { SourceSystemDetailView } from '../../services/sourceSystems';
 import type { SourceSystemOverviewRead } from '../../services/generated/source_system_overview_read';
 import type { SourceOverviewScan } from '../../services/generated/source_overview_scan';
@@ -190,6 +195,10 @@ const composition = computed(() => {
     ];
   const counts = props.system.asset_counts;
   const document = props.system.connector_configuration?.dataset_type === 'collection';
+  // Both Unity Catalog connectors can discover storage Assets alongside relational metadata.
+  const unityCatalog = ['unity_catalog', 'databricks_unity_catalog'].includes(
+    props.system.source_type,
+  );
   return [
     ...(props.system.connector_configuration?.container_kinds?.[0] === 'catalog'
       ? [{ label: 'Catalogs', count: counts.catalog ?? 0, icon: Database }]
@@ -206,12 +215,31 @@ const composition = computed(() => {
       count: document ? (counts.field ?? 0) : counts.column,
       icon: Columns3,
     },
+    ...(unityCatalog
+      ? [
+          { label: 'Volumes', count: counts.volume, icon: HardDrive },
+          { label: 'Folders', count: counts.directory, icon: Folder },
+          { label: 'Files', count: counts.file, icon: File },
+        ]
+      : []),
   ];
 });
 </script>
 
 <template>
   <div class="source-dashboard">
+    <section
+      v-if="isUnconnectedSyntheticSource(system)"
+      class="source-synthetic-banner"
+      aria-label="Synthetic data source"
+    >
+      <FlaskConical aria-hidden="true" />
+      <div>
+        <h2>Synthetic data source</h2>
+        <p>This source contains generated demo data for testing and demonstrations.</p>
+      </div>
+      <MarketplaceStatusBadge label="Demo metadata can't be scanned." tone="info" />
+    </section>
     <section v-if="manualSource && !catalogueOnly" class="source-card">
       <h2>Metadata maintained manually</h2>
       <p>

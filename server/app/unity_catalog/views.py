@@ -29,7 +29,11 @@ from app.core.credentials import decrypt_password
 from app.core.database.locks import AdvisoryLock
 from app.core.database.session import SessionLocal
 from app.core.outbound_http import outbound_tls_context
-from app.data_use_contracts.deployment_state import deployment_lock_name, deployment_now
+from app.data_use_contracts.deployment_state import (
+    UNSUPPORTED_BUNDLE_DEPLOYMENT,
+    deployment_lock_name,
+    deployment_now,
+)
 from app.data_use_contracts.filter_predicates import (
     FilterExpression,
     FilterGroup,
@@ -1123,6 +1127,13 @@ def _run_deployment(db: Session, contract_id: int, fence: AdvisoryLock) -> None:
         revision = db.get(DataUseContractRevision, revision_id)
         if revision is None:
             raise ValueError("Approved revision is unavailable")
+        if snapshot(revision).bundles:
+            # Bundle scopes are never routed through SQL or whole-volume privileges.
+            contract.deployment_state = "blocked"
+            contract.deployment_error = UNSUPPORTED_BUNDLE_DEPLOYMENT
+            contract.deployment_lease_until = None
+            db.commit()
+            return
         plan = _destinations(db, contract, revision)
         if plan is None:
             contract.deployment_state = "blocked"

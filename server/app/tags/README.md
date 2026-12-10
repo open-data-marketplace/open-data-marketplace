@@ -49,7 +49,7 @@ Where a catalogue supports filtering by several Tags, **All** requires every sel
 
 ## 5. Contribute confidentiality through an explicit classification
 
-An administrator can assign one of the fixed confidentiality levels directly to a Tag. For example, if the administrator assigns **Confidential** to a Tag named **GDPR**, that Tag contributes Confidential to each directly tagged Data Asset, Critical Data Element, or Data Product. Those receivers can pass the classification through the supported confidentiality paths. The most restrictive applicable level wins, including any higher level from another Tag or a direct assignment.
+An administrator can assign one of the fixed confidentiality levels directly to a Tag. For example, if the administrator assigns **Confidential** to a Tag named **GDPR**, that Tag contributes Confidential to each Data Asset, Critical Data Element, or Data Product that has a manually managed link to that Tag. Those receivers can pass the classification through the supported confidentiality paths. The most restrictive applicable level wins, including any higher level from another Tag or a direct assignment.
 
 A Tag name alone contributes no confidentiality level. Applying a classified Tag to a Business Term, Business Object, Business Attribute, Glossary, Collection, or Use Case adds the discovery label without creating a confidentiality path. Removing a qualifying Tag assignment removes that path. Removing the classification from the Tag removes its contribution everywhere while preserving its assignments. Deactivation preserves the classification effect of existing links. See the [Classifications rulebook](../classifications/README.md) for the supported propagation paths and impact preview.
 
@@ -57,8 +57,36 @@ A Tag name alone contributes no confidentiality level. Applying a classified Tag
 
 | Area | Expected evidence |
 | --- | --- |
-| Shared definitions | Only administrators manage the global vocabulary. Names and normalized slugs remain unique, and edits appear wherever the Tag is assigned. |
+| Shared definitions | Administrators manage the global vocabulary. Source scans register names they encounter. Names and normalized slugs remain unique, and edits appear wherever the Tag is assigned. |
 | Assignment authority | Each supported target enforces its current visibility, governance, lifecycle, and contribution rules. Stale selections leave the saved links intact. |
-| Lifecycle | Inactive Tags cannot be newly assigned. Existing links remain readable, and deletion removes links and the Tag's direct classification together. |
+| Lifecycle | Manual assignment requires an active Tag. Existing links remain readable, and deletion removes links and the Tag's direct classification together. |
 | Discovery | Results and counts follow target visibility. Tag filters use direct assignments and respect All and Any matching. |
 | Confidentiality | A configured level contributes only through eligible direct receivers and supported downstream paths. Removing the final qualifying path recalculates the effective level from the remaining sources. |
+
+## Tags discovered from Unity Catalog
+
+Tag names share one case-insensitive registry. Manual and discovered names are
+trimmed and stored in lowercase, with a unique database constraint on the
+canonical name. Names may contain up to 256 characters.
+The registry slug remains a separate case-insensitive identifier. The scanner
+generates a deterministic slug for unfamiliar keys and retains the description,
+color, active status, slug and ID of existing definitions.
+
+Each assignment is uniquely identified by tag ID, target type, target ID and
+source system. A null source represents a manual link, including links
+whose original author no longer exists. A manual link and a discovered link
+for the same key can coexist. Each is shown separately on asset details and
+manual editing only affects the manual link. SQL null represents an omitted
+value, and an empty string represents a supplied empty value. Search and
+filtering continue to use tag IDs and return a matching asset once regardless
+of how many origins assigned the tag. Asset detail shows inherited source tags
+separately. A direct source value overrides a schema value, and a schema value
+overrides a catalog value. Columns and storage files do not inherit source
+tags. Derived tags do not create assignment rows. Discovered links do not
+participate in confidentiality classification propagation.
+
+The scan resolves distinct names once per bounded persistence batch. PostgreSQL
+handles concurrent registrations atomically. Link reconciliation updates only
+changed values, removes missing links only after an authoritative read for that
+asset, and preserves the tag definition. Missing assets retain their historical
+assignments until the existing source purge removes their links.

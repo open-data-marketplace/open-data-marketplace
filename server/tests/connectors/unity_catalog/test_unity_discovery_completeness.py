@@ -146,18 +146,24 @@ def test_mixed_browse_and_select_access_keeps_healthy_scopes_and_skips_denied_sc
 
 @pytest.mark.parametrize("staged", [False, True])
 @pytest.mark.parametrize(
-    "detail_problem", [None, "denied", "wrong_id", "untyped", "browse_only"]
+    "detail_problem",
+    [None, "denied", "wrong_id", "untyped", "browse_only", "projection_mismatch"],
 )
 def test_databricks_detail_controls_exact_column_evidence(staged, detail_problem):
-    # Detail must describe the listed object, and its verified columns replace the list projection.
+    # Agreeing projections certify columns. List-only columns remain visible without certifying absence.
     rest = client()
     actual = connector(rest)
     listed: dict[str, object] = {
         "name": "orders",
         "table_id": "orders-id",
         "table_type": "VIEW",
-        "columns": [{"name": "list_only", "type_name": "STRING"}],
+        "columns": [{"name": "verified", "type_name": "LONG"}],
     }
+    if detail_problem in {"browse_only", "projection_mismatch"}:
+        listed["columns"] = [
+            {"name": "verified", "type_name": "LONG"},
+            {"name": "list_only", "type_name": "STRING"},
+        ]
 
     if detail_problem == "browse_only":
         # A broad listing may expose names without permission to verify the corresponding columns.
@@ -236,13 +242,18 @@ def test_databricks_detail_controls_exact_column_evidence(staged, detail_problem
             entry.container_identity == schema and entry.status == "limited"
             for entry in evidence
         )
+    if detail_problem == "projection_mismatch":
+        assert any(
+            entry.container_identity == table and entry.status == "limited"
+            for entry in evidence
+        )
     assert complete_column_population(table, evidence) is (detail_problem is None)
     assert not any(item.covers(schema + "/unseen", "view") for item in evidence)
     assert [asset.name for asset in assets if asset.asset_type_code == "column"] == (
         ["verified"]
         if detail_problem is None
-        else ["list_only"]
-        if detail_problem == "browse_only"
+        else ["verified", "list_only"]
+        if detail_problem in {"browse_only", "projection_mismatch"}
         else []
     )
 

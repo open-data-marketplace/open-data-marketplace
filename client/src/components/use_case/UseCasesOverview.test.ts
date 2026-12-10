@@ -225,6 +225,18 @@ describe('UseCasesOverview', () => {
     expect(wrapper.get('#use-case-results-title').text()).toBe('1 use case')
   })
 
+  it('offers creation from an empty catalogue when the viewer can create use cases', async () => {
+    mockUseCaseApi([])
+    const wrapper = mountOverview()
+    await flushPromises()
+
+    const state = wrapper.get('.use-cases-state')
+    expect(state.get('h2').text()).toBe('No use cases yet')
+    expect(state.get('button').text()).toContain('Create new use case')
+    await state.get('button').trigger('click')
+    expect(wrapper.emitted('navigate')).toEqual([['use-cases/create']])
+  })
+
   it('shows the empty-catalogue message when there are no records', async () => {
     vi.mocked(getEffectiveCapabilities).mockResolvedValue({
       resource_type: 'use_case',
@@ -237,8 +249,9 @@ describe('UseCasesOverview', () => {
     wrappers.push(wrapper)
     await flushPromises()
 
-    expect(wrapper.get('.use-cases-state h2').text()).toBe('No use cases found')
-    expect(wrapper.text()).toContain('Try adjusting your search or filters.')
+    expect(wrapper.get('.use-cases-state h2').text()).toBe('No use cases yet')
+    expect(wrapper.get('.use-cases-state').text()).toContain('once they are added')
+    expect(wrapper.find('.use-cases-state button').exists()).toBe(false)
     expect(wrapper.find('.use-case-card').exists()).toBe(false)
     expect(wrapper.find('button.create-button').exists()).toBe(false)
   })
@@ -323,8 +336,10 @@ describe('UseCasesOverview', () => {
     await applyFilter(wrapper, 'domain', ['10'])
     await applyFilter(wrapper, 'type', ['defensive'])
     await applyFilter(wrapper, 'status', ['retired'])
-    expect(wrapper.get('.use-cases-state h2').text()).toBe('No use cases found')
-    expect(wrapper.get('.use-cases-state p').text()).toBe('Try adjusting your search or filters.')
+    expect(wrapper.get('.use-cases-state h2').text()).toBe('No use cases match your filters')
+    expect(wrapper.get('.use-cases-state p').text()).toBe(
+      'Try another search or clear your filters.',
+    )
     expect(wrapper.get('#use-case-results-title').text()).toBe('0 use cases')
 
     await wrapper.get('.use-cases-state button').trigger('click')

@@ -16,6 +16,10 @@ class Tag(Base):
         UniqueConstraint("slug", name="uq_tags_slug"),
         CheckConstraint("CHAR_LENGTH(TRIM(name)) > 0", name="ck_tags_name"),
         CheckConstraint(
+            'name = (lower(btrim(name) COLLATE marketplace_as_ci) COLLATE "C")',
+            name="ck_tags_canonical_name",
+        ),
+        CheckConstraint(
             "REGEXP_LIKE(slug COLLATE \"C\", '^[a-z0-9]+(-[a-z0-9]+)*$', 'c')",
             name="ck_tags_slug",
         ),
@@ -26,7 +30,7 @@ class Tag(Base):
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    name: Mapped[str] = mapped_column(String(256, collation="C"), nullable=False)
     slug: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str | None] = mapped_column(String(500))
     color: Mapped[str | None] = mapped_column(String(7))
@@ -36,7 +40,7 @@ class Tag(Base):
 
     @validates("name")
     def validate_name(self, key: str, value: str) -> str:
-        # All ORM writers use the same display-name rules.
+        # All ORM writers use the same canonical name rules.
         return validate_name(value)
 
     @validates("slug")

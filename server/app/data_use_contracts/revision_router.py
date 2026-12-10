@@ -8,6 +8,7 @@ from pydantic import JsonValue
 from app.core.dependencies import CurrentUser, DatabaseSession
 from app.data_use_contracts.owner_workflow import (
     ApprovalScope,
+    BundleAmendmentRequest,
     ConsumerAmendmentRequest,
     OwnerAddendumRequest,
     OwnerWorkflow,
@@ -195,6 +196,20 @@ def commit_addendum(
 ) -> RevisionResponse:
     # Business services enforce scope, validation, concurrency and atomic approval invalidation.
     return OwnerWorkflow(db, actor, runtime).addendum(contract_id, product_id, data)
+
+
+@router.post(
+    "/revisions/bundle-amendments", response_model=RevisionResponse, status_code=201
+)
+def amend_bundles(
+    contract_id: int,
+    data: BundleAmendmentRequest,
+    db: DatabaseSession,
+    actor: CurrentUser,
+    runtime: Runtime,
+) -> RevisionResponse:
+    # The previous effective revision remains in force while the changed owners review the new request.
+    return OwnerWorkflow(db, actor, runtime).amend_bundles(contract_id, data)
 
 
 @router.post("/revisions/amendments", response_model=RevisionResponse, status_code=201)

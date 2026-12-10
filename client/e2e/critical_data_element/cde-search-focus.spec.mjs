@@ -95,8 +95,12 @@ for (const theme of ['light', 'dark']) {
         theme,
       )
       await page.goto('/#critical-data-elements')
-      const search = page.getByRole('searchbox', { name: 'Search by Business Term' })
-      const field = page.locator('.cde-overview__hero .domain-search')
+      const hero = page.locator('.cde-overview__hero')
+      const filters = page.getByRole('complementary', { name: 'CDE filters' })
+      const search = filters.getByRole('searchbox', { name: 'Search by Business Term' })
+      const field = filters.locator('.marketplace-filter-panel__search .domain-search--compact')
+      await expect(search).toBeVisible()
+      await expect(hero.getByRole('searchbox')).toHaveCount(0)
       const border = await field.evaluate((element) => getComputedStyle(element).borderColor)
 
       // Search remains visibly focused without the stacked outline and glow.

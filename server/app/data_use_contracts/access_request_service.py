@@ -1,7 +1,7 @@
 """Save a review, then create exactly one governed contract when it is confirmed."""
 
 from datetime import UTC, datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import ColumnElement, select
@@ -19,8 +19,14 @@ from app.data_use_contracts.access_request_schemas import (
     AccessRequestResult,
     AccessRequestSummary,
 )
+from app.data_use_contracts.bundle_scope import product_formats
 from app.data_use_contracts.models import DataUseContract
-from app.data_use_contracts.schemas import DataUseContractCreate
+from app.data_use_contracts.schemas import (
+    DataUseContractCreate,
+    DataUseContractRequest,
+    RequestScopePreview,
+    ReviewedRequestScope,
+)
 from app.external_agents.permissions import require_tool
 from app.users.model import User
 
@@ -126,7 +132,12 @@ def result(
         id=review.id,
         request_key=UUID(review.request_key),
         state="submitted" if review.submitted_at is not None else "review_required",
-        information=DataUseContractCreate.model_validate(review.information),
+        information=DataUseContractRequest.model_validate(review.information),
+        scope_preview=RequestScopePreview.model_validate(
+            review.summary["scope_preview"]
+        )
+        if review.summary.get("scope_preview") is not None
+        else None,
         summary=AccessRequestSummary.model_validate(review.summary),
         contract_id=contract.id if contract else None,
         reference=f"DUC-{contract.id:04d}" if contract else None,
@@ -134,6 +145,70 @@ def result(
         review_url=f"#access-requests/{review.id}",
         contract_url=f"#data-use-contracts/{contract.id}" if contract else None,
     )
+
+
+def draft_content(
+    data: DataUseContractCreate,
+    db: Session,
+    actor: Principal,
+) -> tuple[dict[str, object], dict[str, object]]:
+    # Bind default Includes to the exact reviewed release before saving any unstructured intent.
+    review_summary = summary(data, db, actor=actor).model_dump(mode="json")
+    reviewed = data.reviewed_scope if isinstance(data, DataUseContractRequest) else None
+    if reviewed is not None or product_formats(db, set(data.data_product_ids)):
+        preview = contracts.preview_request_scope(data, db, actor)
+        review_summary["scope_preview"] = preview.model_dump(mode="json")
+        if reviewed is None:
+            data = DataUseContractRequest(
+                **data.model_dump(exclude={"reviewed_scope"}),
+                reviewed_scope=ReviewedRequestScope(
+                    fingerprint=preview.fingerprint, policies=preview.policies
+                ),
+            )
+    info = data.model_copy(
+        update={"data_product_ids": sorted(data.data_product_ids)}
+    ).model_dump(mode="json")
+    return info, review_summary
+
+
+def update_draft(
+    identifier: int,
+    data: DataUseContractRequest,
+    key: UUID,
+    db: Session,
+    actor: User,
+) -> AccessRequestResult:
+    # Confirmation keys rotate after edits so an older browser tab cannot submit a changed draft.
+    set_audit_actor(db, actor)
+    review = db.scalar(
+        select(AccessRequestReview)
+        .where(
+            AccessRequestReview.id == identifier,
+            _requester(actor),
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if review is None:
+        raise HTTPException(404, "Access request not found")
+    if review.submitted_at is not None or review.request_key != str(key):
+        raise HTTPException(409, "This draft has changed or was already submitted")
+    if (
+        review.information.get("reviewed_scope") is not None
+        and data.reviewed_scope is None
+    ):
+        raise HTTPException(
+            422, "Send complete reviewed decisions when editing a saved scope"
+        )
+    information, review_summary = draft_content(data, db, actor)
+    if review.information == information and review.summary == review_summary:
+        db.commit()
+        return result(review, db, actor)
+    review.information = information
+    review.summary = review_summary
+    review.request_key = str(uuid4())
+    db.commit()
+    return result(review, db, actor)
 
 
 def prepare(
@@ -159,6 +234,7 @@ def prepare(
     review = db.scalar(query)
     if review is None:
         try:
+            information, review_summary = draft_content(data, db, actor)
             review = AccessRequestReview(
                 requester_id=actor.id if isinstance(actor, User) else None,
                 requester_agent_id=actor.agent_id
@@ -166,7 +242,7 @@ def prepare(
                 else None,
                 request_key=str(key),
                 information=information,
-                summary=summary(data, db, actor=actor).model_dump(mode="json"),
+                summary=review_summary,
             )
             db.add(review)
             db.commit()
@@ -179,7 +255,14 @@ def prepare(
         except Exception:
             db.rollback()
             raise
-    if review.information != information:
+    saved = review.information
+    if (
+        not isinstance(data, DataUseContractRequest) or data.reviewed_scope is None
+    ) and review.summary.get("scope_preview") is not None:
+        # A retry without explicit decisions can only retrieve the original saved scope.
+        saved = {k: v for k, v in saved.items() if k != "reviewed_scope"}
+        information = {k: v for k, v in information.items() if k != "reviewed_scope"}
+    if saved != information:
         raise HTTPException(409, "Request key belongs to different request information")
     return result(review, db, actor)
 
@@ -207,10 +290,12 @@ def submit(key: UUID, db: Session, actor: Principal) -> AccessRequestResult:
                 raise HTTPException(
                     409, "Prepare a new request and select a Use Case Activity."
                 )
-            data = DataUseContractCreate.model_validate(review.information)
+            data = DataUseContractRequest.model_validate(review.information)
             current = summary(data, db, lock=True, actor=actor)
             # Changed scope or ownership requires a new review instead of silent reassignment.
-            if current.model_dump(mode="json") != review.summary:
+            if current.model_dump(mode="json") != {
+                k: v for k, v in review.summary.items() if k != "scope_preview"
+            }:
                 raise HTTPException(
                     409, "Request details changed; prepare and review a new request"
                 )

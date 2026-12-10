@@ -491,6 +491,7 @@ for (const width of [1536, 768, 390]) {
       }, theme)
       // Editing focus must not thicken fields, move their edges, or hide the active control.
       async function expectSubtle(control) {
+        await expect(control).toBeEnabled()
         const before = await control.boundingBox()
         await page.keyboard.press('Tab')
         await control.focus()

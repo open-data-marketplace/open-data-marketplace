@@ -29,6 +29,23 @@ const status = ref<SourceSystemSyncRunRead['status'] | ''>('');
 const trigger = ref<SourceSystemSyncRunRead['trigger_type'] | ''>('');
 const period = ref<'all' | 'today' | 'week'>('all');
 const offset = ref(0);
+// The default queue includes every request the viewer can access.
+const hasFilters = computed(() =>
+  Boolean(
+    search.value.trim() ||
+    sourceId.value ||
+    status.value ||
+    trigger.value ||
+    period.value !== 'all',
+  ),
+);
+
+function clearFilters() {
+  // Restore the full queue and let its filters reload the first page.
+  search.value = status.value = trigger.value = '';
+  sourceId.value = null;
+  period.value = 'all';
+}
 // Restore filters before installing reset/request watchers; reload must not silently change the user's queue view.
 usePersistentViewState(
   ['admin/technical-metadata/scan-queue'],
@@ -440,7 +457,16 @@ onBeforeUnmount(() => {
               </td>
             </tr>
             <tr v-if="!loading && !error && data && !data.items.length">
-              <td colspan="7" class="scan-queue-empty">No scan requests match these filters.</td>
+              <td colspan="7" class="scan-queue-empty marketplace-empty-row">
+                <span class="marketplace-empty-message">{{
+                  hasFilters
+                    ? 'No scan requests match your filters.'
+                    : 'No scan requests yet. Scheduled and manual scans appear here once requested.'
+                }}</span>
+                <button v-if="hasFilters" type="button" class="text-link" @click="clearFilters">
+                  Clear filters
+                </button>
+              </td>
             </tr>
             <tr v-if="loading && !data">
               <td colspan="7" class="scan-queue-empty" role="status">Loading scan requests…</td>
@@ -648,9 +674,11 @@ onBeforeUnmount(() => {
   background: var(--status-danger-bg);
 }
 .scan-queue-empty {
+  color: var(--fg-secondary);
+}
+.scan-queue-empty:where(:not(.marketplace-empty-row)) {
   padding: var(--space-8);
   text-align: center;
-  color: var(--fg-secondary);
 }
 @media (max-width: 75rem) {
   .scan-queue-filters {

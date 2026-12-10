@@ -11,6 +11,7 @@ from app.data_use_contracts.models import (
     DataUseContractDataProduct,
     DataUseContractRevision,
 )
+from app.data_use_contracts.odcs_extension import included_bundle_keys
 from app.data_use_contracts.revision_diff import snapshot
 from app.data_use_contracts.schemas import (
     DataUseContractOverviewItem,
@@ -119,6 +120,11 @@ def scope_summary(
         return result
     if not scope.bindings_complete:
         return result
+    if scope.bundles:
+        result.bundle_count = len(scope.bundles)
+        result.included_bundle_count = len(included_bundle_keys(scope.policies))
+        if not scope.tables:
+            return result
     # Stable Asset IDs deduplicate shared tables/columns; masking retains output, exclusion removes it.
     excluded = {
         (t.data_product_id, t.table_asset_id)

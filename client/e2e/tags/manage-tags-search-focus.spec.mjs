@@ -20,7 +20,7 @@ for (const theme of ['light', 'dark']) {
                   role: 'admin',
                   roles_and_responsibilities: [],
                 }
-              : path === '/api/tags'
+              : ['/api/tags', '/api/tags/overview'].includes(path)
                 ? { items: [], total: 0 }
                 : [],
         })
@@ -32,7 +32,10 @@ for (const theme of ['light', 'dark']) {
         theme,
       )
       await page.goto('/#tags')
-      await page.getByRole('button', { name: 'Manage tags', exact: true }).click()
+      await page
+        .getByLabel('Tags', { exact: true })
+        .getByRole('button', { name: 'Manage tags', exact: true })
+        .click()
       const search = page.getByRole('searchbox', { name: 'Search global tags' })
       const field = page.locator('.manage-tags-search')
 

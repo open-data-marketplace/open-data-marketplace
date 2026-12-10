@@ -9,7 +9,17 @@ from app.assets.model import AssetStatus
 from app.source_systems.schemas import TechnicalAssetCounts
 
 TechnicalAssetCode = Literal[
-    "catalog", "database", "schema", "table", "view", "column", "collection", "field"
+    "catalog",
+    "database",
+    "schema",
+    "table",
+    "view",
+    "column",
+    "collection",
+    "field",
+    "volume",
+    "directory",
+    "file",
 ]
 
 

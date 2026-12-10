@@ -56,6 +56,16 @@ for (const [name, route] of cases) {
     // Unknown reads and all writes fail locally rather than reaching a real API.
     await page.route('**/api/**', async (request) => {
       const url = new URL(request.request().url())
+      const resource = url.searchParams.get('resource_type')
+      const id = url.searchParams.get('resource_id')
+      if (
+        request.request().method() === 'GET' &&
+        url.pathname === '/api/authorization/capabilities' &&
+        ((resource === 'data_product' && id === '1') || (resource === 'data_asset' && id === '425'))
+      )
+        return request.fulfill({
+          json: { resource_type: resource, manage_classification: true },
+        })
       if (url.pathname === '/api/use-cases/overview')
         return request.fulfill({
           json: {
@@ -104,6 +114,10 @@ for (const [name, route] of cases) {
         await expect(page.getByRole('alert')).toHaveCount(0)
       }
       await page.waitForFunction(() => !document.querySelector('#main-content [aria-busy=true]'))
+      if (name === 'product-detail' || name === 'technical-asset')
+        await expect(page.getByRole('button', { name: 'Manage classification' })).toBeVisible()
+      if (name === 'technical-asset')
+        await expect(page.getByRole('button', { name: 'Manage tags' })).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
       // Geometry protects structural contracts without asserting font rasterization details.
       const geometry = await page.evaluate(() => {

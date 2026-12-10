@@ -217,6 +217,8 @@ for (const [route, field] of [
         return intercepted.fulfill({
           json: { pending: 0, approved: 0, rejected: 0, completed_by_me: 0 },
         })
+      if (path === '/auth/providers' && intercepted.request().method() === 'GET')
+        return intercepted.fulfill({ json: { local: true, microsoft: false, google: false } })
       if (path === '/auth/session') return intercepted.fulfill({ json: user })
       // Authoring remains manual when the generation provider is not configured.
       if (path === '/agent/readiness')

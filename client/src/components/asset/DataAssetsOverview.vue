@@ -77,6 +77,17 @@ const sourceTypesLoading = ref(false);
 const sourceTypesError = ref('');
 const status = ref<AssetStatus | ''>('');
 const qualityStatus = ref<DataQualityRagStatus | ''>('');
+// Keep the default inventory scope when identifying a user-filtered result.
+const hasFilters = computed(() =>
+  [
+    search.value,
+    assetTypeId.value,
+    sourceType.value,
+    selectedDomains.value.length,
+    status.value,
+    qualityStatus.value,
+  ].some(Boolean),
+);
 const sort = ref<'name-asc' | 'quality-asc' | 'quality-desc'>('name-asc');
 const offset = ref(0);
 const loading = ref(true);
@@ -591,8 +602,23 @@ onBeforeUnmount(() => {
         <div v-else-if="loading" class="assets-browse__message" role="status">
           Loading data assets…
         </div>
-        <div v-else-if="!assets.length" class="assets-browse__message">
-          No data assets match these filters.
+        <div v-else-if="!assets.length" class="assets-browse__message marketplace-empty-row">
+          <span class="marketplace-empty-message">{{
+            hasFilters
+              ? 'No data assets match your filters.'
+              : 'No data assets yet. Assets appear here when they are catalogued and visible in this scope.'
+          }}</span>
+          <button
+            v-if="hasFilters"
+            class="text-link"
+            type="button"
+            @click="
+              searchText = '';
+              clearFilters();
+            "
+          >
+            Clear filters
+          </button>
         </div>
         <p v-if="classificationsError && assets.length" class="assets-browse__message" role="alert">
           Classifications could not be loaded.
@@ -1015,8 +1041,10 @@ onBeforeUnmount(() => {
   text-decoration: underline;
 }
 .assets-browse__message {
-  padding: var(--space-6);
   color: var(--fg-secondary);
+}
+.assets-browse__message:where(:not(.marketplace-empty-row)) {
+  padding: var(--space-6);
   text-align: center;
 }
 .assets-browse a:focus-visible,

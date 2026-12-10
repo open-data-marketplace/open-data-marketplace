@@ -1864,6 +1864,8 @@ onUnmounted(() => {
   </div>
 </template>
 
+<style src="../../styles/empty-states.css"></style>
+
 <style scoped>
 /* Organization identity stays bounded within the header. */
 img.marketplace-logo {

@@ -632,6 +632,35 @@ def test_real_login_write_authorization_private_gate_and_logout(catalogue, monke
     assert client.get("/markdown/index.md").status_code == 401
 
 
+def test_public_tag_overview_includes_color_and_excludes_inactive_definitions(
+    catalogue,
+):
+    # Anonymous discovery exposes the color of active Tags and keeps inactive Tags out of counts.
+    from app.tags.models import Tag
+
+    client, ids = catalogue
+    db: Session = app.dependency_overrides[get_db]()
+    active = db.get(Tag, ids["tag"])
+    assert active is not None
+    active.color = "#aabbcc"
+    inactive = Tag(
+        name=f"{active.name}-inactive",
+        slug=f"{active.slug}-inactive",
+        color="#886644",
+        is_active=False,
+    )
+    db.add(inactive)
+    db.commit()
+
+    response = client.get("/api/public/tags/overview", params={"search": active.name})
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["total"] == 1
+    assert [(row["id"], row["color"], row["is_active"]) for row in data["items"]] == [
+        (active.id, "#aabbcc", True)
+    ]
+
+
 def test_governance_scoped_results_and_markdown_share_approval(catalogue):
     # Active Tags and published Products remain public; proposed CDEs and private vocabulary stay hidden.
     client, ids = catalogue
@@ -647,6 +676,13 @@ def test_governance_scoped_results_and_markdown_share_approval(catalogue):
     tag = client.get(f"/api/public/tags/{ids['tag']}")
     assert tag.status_code == 200, tag.text
     assert client.get(f"/api/public/tags/{ids['hidden_tag']}").status_code == 200
+    overview = client.get(
+        "/api/public/tags/overview", params={"search": tag.json()["name"]}
+    )
+    assert overview.status_code == 200, overview.text
+    assert overview.json()["total"] == 1
+    assert overview.json()["items"][0]["id"] == ids["tag"]
+    assert overview.json()["items"][0]["asset_count"] == 0
     tags = client.get(f"/api/public/tags/entities/data_product/{ids['product']}")
     assert tags.status_code == 200, tags.text
     assert [row["id"] for row in tags.json()["items"]] == [ids["tag"]]

@@ -68,6 +68,7 @@ def data_product_context() -> Generator[
     product = DataProduct(
         id=30,
         family_id=30,
+        data_format="structured",
         **payload,
         last_updated=last_updated,
         ownership_acknowledged=True,
@@ -185,6 +186,7 @@ def test_create_data_product_preserves_ids_and_boolean(data_product_context) -> 
     assert response.json() == {
         "id": 31,
         "family_id": 31,
+        "data_format": "structured",
         "family_public_id": None,
         "major_version": 1,
         "predecessor_id": None,
@@ -326,6 +328,7 @@ def test_list_data_products_paginates(data_product_context) -> None:
         {
             "id": 30,
             "family_id": 30,
+            "data_format": "structured",
             "family_public_id": None,
             "major_version": 1,
             "predecessor_id": None,
@@ -375,6 +378,7 @@ def test_update_data_product_preserves_boolean_and_relationship_ids(
     assert response.json() == {
         "id": 30,
         "family_id": 30,
+        "data_format": "structured",
         "family_public_id": None,
         "major_version": 1,
         "predecessor_id": None,

@@ -40,9 +40,20 @@ class ProfileModel(BaseModel):
 class OutputElement(ProfileModel):
     logical_name: str = Field(min_length=1, max_length=255)
     kind: Literal[
-        "database", "schema", "table", "view", "column", "collection", "field"
+        "database",
+        "schema",
+        "table",
+        "view",
+        "column",
+        "collection",
+        "field",
+        "volume",
+        "directory",
     ]
     qualified_name: str = Field(min_length=1, max_length=700)
+    format: Literal["okf"] | None = None
+    entry_point: Literal["index.md"] | None = None
+    validation_evidence: Literal["okf-validation.json"] | None = None
     parent: str | None = Field(default=None, min_length=1, max_length=255)
     # Presence, never the default value, distinguishes preserve from an explicit clear.
     description: str | None = Field(
@@ -65,6 +76,7 @@ class OutputElement(ProfileModel):
 
 
 class RootProfile(ProfileModel):
+    data_format: Literal["structured", "unstructured"] = "structured"
     profile: Literal["marketplace-publishing-v1"]
     domain_id: int = Field(gt=0)
     environment: Literal["catalog"]
@@ -92,6 +104,7 @@ class PortProfile(ProfileModel):
 
 
 class ProgrammaticRootProfile(ProfileModel):
+    data_format: Literal["structured", "unstructured"] = "structured"
     profile: Literal["marketplace-publishing-v1"]
     domain_id: int | None = Field(default=None, gt=0)
     environment: Literal["catalog"]
@@ -120,7 +133,7 @@ class ProgrammaticRootProfile(ProfileModel):
 class ProgrammaticOutputElement(OutputElement):
     # Author labels are retained as documentation; catalog identity comes only from the Qualified Name.
     logical_name: str = ""
-    kind: Literal["table"]
+    kind: Literal["table", "volume", "directory"]
 
 
 class ProgrammaticPortProfile(ProfileModel):
@@ -134,7 +147,7 @@ class PublicationRequest(BaseModel):
     declaration: dict[str, JsonValue] | str = Field(
         description=(
             "ODPS 1.1.0 JSON object or bounded safe YAML with Marketplace profile v1. "
-            "Programmatic publication accepts tables only, resolved by exact catalog qualified_name. "
+            "Outputs resolve by exact catalog qualified_name to tables or explicitly declared OKF bundle roots. "
             "Use exactly one root-profile owner_reference_kind containing an existing username "
             "or owner_email_reference_kind containing an existing email address. "
             "External application tokens may omit domain_id; other publishers must supply it. "

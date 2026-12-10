@@ -119,9 +119,9 @@ onBeforeUnmount(() => {
     </div>
     <div
       v-else-if="ready && !loading && !favoritesLoading && !favoritesReadError && !error"
-      class="empty-state"
+      class="empty-state marketplace-empty-panel"
     >
-      <h3>No saved products yet.</h3>
+      <h3 class="marketplace-empty-heading">No saved products yet.</h3>
       <a
         class="button button-secondary"
         href="#products"

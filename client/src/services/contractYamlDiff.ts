@@ -226,11 +226,31 @@ export function odcsSections(text: string): DeclarationSection[] {
     price: 'Pricing',
     terms: 'Terms',
     description: 'Description',
+    version: 'Contract version',
   }
   const result: DeclarationSection[] = []
+  let topLevel = ''
   yamlLines(text).forEach((line, index) => {
     const key = /^([A-Za-z_][A-Za-z0-9_]*):/.exec(line)?.[1]
-    if (!key) return
+    if (!key) {
+      // The generated Marketplace extension has separate inventory, policy and effective lists.
+      if (topLevel === 'customProperties') {
+        const bundleSection = /^ {4}(bundles|effective_bundles):|^ {6}(bundles):/.exec(line)
+        if (bundleSection) {
+          const section = bundleSection[2] ? 'bundle_decisions' : bundleSection[1]
+          const label =
+            section === 'bundle_decisions'
+              ? 'Bundle decisions'
+              : section === 'effective_bundles'
+                ? 'Effective knowledge bundles'
+                : 'Bundle inventory'
+          if (!result.some((item) => item.key === section))
+            result.push({ key: section, label, line: index + 1 })
+        }
+      }
+      return
+    }
+    topLevel = key
     const label = labels[key]
     if (label) result.push({ key, label, line: index + 1 })
     else if (!result.length)

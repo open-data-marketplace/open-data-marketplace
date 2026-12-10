@@ -555,6 +555,10 @@ class UnityCatalogSyncPolicy(SyncPolicy):
                 raise ConnectorDiscoveryError()
         return parts
 
+    def tag_parts(self, locator: str) -> list[str]:
+        # Tags use provider names, but only after validating the persisted canonical locator.
+        return self._parts(locator)
+
     def scope_root(self, qualified_name_value: str) -> str:
         return self._parts(qualified_name_value)[0]
 

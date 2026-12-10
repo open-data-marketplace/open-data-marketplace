@@ -369,16 +369,29 @@ onBeforeUnmount(() => {
           <p>{{ error }}</p>
           <button type="button" @click="load">Retry</button>
         </div>
-        <div v-else-if="!page?.items.length" class="business-rules__state" role="status">
-          <h3>{{ hasFilters ? 'No matching Business Rules' : 'No Business Rules yet' }}</h3>
-          <p>
+        <div
+          v-else-if="!page?.items.length"
+          class="business-rules__state marketplace-empty-panel"
+          role="status"
+        >
+          <h3 class="marketplace-empty-heading">
+            {{ hasFilters ? 'No business rules match your filters' : 'No business rules yet' }}
+          </h3>
+          <p class="marketplace-empty-description">
             {{
               hasFilters
-                ? 'Try changing or resetting your filters.'
-                : 'Governed rules will appear here when available.'
+                ? 'Try another search or clear your filters.'
+                : 'Business rules appear here once they are added to a domain you can access.'
             }}
           </p>
-          <button v-if="hasFilters" type="button" @click="resetFilters">Clear all</button>
+          <button v-if="hasFilters" type="button" @click="resetFilters">Clear filters</button>
+          <a
+            v-else-if="managementDomains.length"
+            :href="createHref"
+            class="button button-secondary"
+          >
+            Create business rule
+          </a>
         </div>
         <template v-else>
           <MarketplaceTableSurface
@@ -704,6 +717,9 @@ onBeforeUnmount(() => {
   text-decoration: underline;
 }
 .business-rules__state {
+  color: var(--fg-secondary);
+}
+.business-rules__state:where(:not(.marketplace-empty-panel)) {
   display: grid;
   min-height: var(--space-9);
   align-content: center;
@@ -711,7 +727,6 @@ onBeforeUnmount(() => {
   gap: var(--space-3);
   padding-block: var(--space-7);
   text-align: center;
-  color: var(--fg-secondary);
 }
 .business-rules__state :is(p, h3) {
   margin: 0;

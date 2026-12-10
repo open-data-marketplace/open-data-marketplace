@@ -266,7 +266,7 @@ describe('DomainsDiscovery', () => {
     await wrapper.get('#domains-discovery-search').setValue('ASSESSMENTS')
     expect(wrapper.findAll('.domain-discovery-card')).toHaveLength(1)
     await wrapper.get('#domains-discovery-search').setValue('missing')
-    expect(wrapper.text()).toContain('No matching domains found')
+    expect(wrapper.text()).toContain('No data domains match your filters')
     await wrapper.get('.discovery-empty button').trigger('click')
     await chooseSelectOption(wrapper, 'domains-discovery-sort', 'Name (Z-A)')
     await flushPromises()
@@ -519,6 +519,6 @@ describe('DomainsDiscovery', () => {
     fail = false
     await wrapper.get('.discovery-empty button').trigger('click')
     await flushPromises()
-    expect(wrapper.text()).toContain('No domains are available')
+    expect(wrapper.text()).toContain('No data domains yet')
   })
 })

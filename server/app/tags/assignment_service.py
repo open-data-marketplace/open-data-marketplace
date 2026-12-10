@@ -1,9 +1,12 @@
 """Authorize entity Tag changes and return visibility-filtered assignment pages."""
 
+from collections import defaultdict
+
 from fastapi import HTTPException
-from sqlalchemy import func, select, union_all
+from sqlalchemy import func, or_, select, union_all
 from sqlalchemy.orm import Session
 
+from app.assets.model import Asset, AssetType
 from app.audit.service import set_audit_actor
 from app.business_terms.models.term import BusinessTerm
 from app.critical_data_elements.model import CriticalDataElement
@@ -13,6 +16,7 @@ from app.tags.models import Tag, TagAssignment
 from app.tags.schemas import (
     AssignedEntity,
     AssignmentPage,
+    SourceTagValue,
     TagAssignmentsUpdate,
     TagPage,
     TagResponse,
@@ -20,6 +24,41 @@ from app.tags.schemas import (
 from app.tags.service import commit, get_tag
 from app.tags.targets import TARGET_MODELS, visible_targets
 from app.users.model import User
+
+
+def _source_tag_ancestors(db: Session, asset: Asset) -> list[int]:
+    # Unity Catalog catalog and schema tags can apply to contained objects.
+    # Columns and storage files do not inherit Unity Catalog tags.
+    locator = asset.external_qualified_name or ""
+    if (
+        asset.source_system_id is None
+        or asset.asset_type.code not in {"schema", "table", "view", "volume"}
+        or not locator.startswith("unity_catalog://")
+    ):
+        return []
+    authority, _, path = locator.removeprefix("unity_catalog://").partition("/")
+    parts = path.split("/")
+    expected_depth = 2 if asset.asset_type.code == "schema" else 3
+    if len(parts) != expected_depth:
+        return []
+    ancestors = [
+        f"unity_catalog://{authority}/" + "/".join(parts[:depth])
+        for depth in range(1, expected_depth)
+    ]
+    return list(
+        db.scalars(
+            select(Asset.id)
+            .join(AssetType)
+            .where(
+                Asset.source_system_id == asset.source_system_id,
+                Asset.external_qualified_name.collate("C").in_(ancestors),
+                Asset.status == "active",
+                Asset.scan_eligible.is_(True),
+                AssetType.code.in_(("catalog", "schema")),
+            )
+            .order_by(func.length(Asset.external_qualified_name).desc(), Asset.id)
+        )
+    )
 
 
 def entity_tags(
@@ -31,19 +70,67 @@ def entity_tags(
     limit: int,
 ) -> TagPage:
     # One joined page query serves all labels; inactive definitions remain visible on existing links.
-    authorize_tag_assignment(db, actor, entity_type, entity_id, "read")
-    statement = (
-        select(Tag)
-        .join(TagAssignment, TagAssignment.tag_id == Tag.id)
-        .where(
-            TagAssignment.entity_type == entity_type.value,
-            TagAssignment.entity_id == entity_id,
+    entity = authorize_tag_assignment(db, actor, entity_type, entity_id, "read")
+    ancestors = _source_tag_ancestors(db, entity) if isinstance(entity, Asset) else []
+    direct_or_inherited = TagAssignment.entity_id == entity_id
+    if ancestors and isinstance(entity, Asset):
+        direct_or_inherited = or_(
+            direct_or_inherited,
+            TagAssignment.entity_id.in_(ancestors)
+            & (TagAssignment.source_system_id == entity.source_system_id),
         )
+    links = select(TagAssignment).where(
+        TagAssignment.entity_type == entity_type.value,
+        direct_or_inherited,
+    )
+    statement = select(Tag).where(
+        Tag.id.in_(links.with_only_columns(TagAssignment.tag_id))
     )
     total = db.scalar(select(func.count()).select_from(statement.subquery())) or 0
-    items = db.scalars(statement.order_by(Tag.name, Tag.id).offset(offset).limit(limit))
+    items = list(
+        db.scalars(statement.order_by(Tag.name, Tag.id).offset(offset).limit(limit))
+    )
+    assignments: dict[int, list[TagAssignment]] = defaultdict(list)
+    for link in db.scalars(
+        links.where(TagAssignment.tag_id.in_([item.id for item in items])).order_by(
+            TagAssignment.id
+        )
+    ):
+        assignments[link.tag_id].append(link)
+    # For each source, retain the direct value or the closest ancestor value.
+    precedence = {
+        asset_id: rank for rank, asset_id in enumerate([entity_id, *ancestors])
+    }
+
+    def source_values(tag_id: int) -> list[SourceTagValue]:
+        values = {}
+        for link in sorted(
+            assignments[tag_id], key=lambda link: precedence[link.entity_id]
+        ):
+            source = link.source_system_id
+            if source is not None and source not in values:
+                values[source] = SourceTagValue(
+                    source_system_id=source,
+                    value=link.value,
+                    inherited_from_asset_id=link.entity_id
+                    if link.entity_id != entity_id
+                    else None,
+                )
+        return list(values.values())
+
     return TagPage(
-        items=[TagResponse.model_validate(item) for item in items], total=total
+        items=[
+            TagResponse.model_validate(item).model_copy(
+                update={
+                    "manually_assigned": any(
+                        link.source_system_id is None for link in assignments[item.id]
+                    ),
+                    "source_assignments": source_values(item.id),
+                }
+            )
+            for item in items
+        ],
+        total=total,
     )
 
 
@@ -61,6 +148,7 @@ def assign_tag(
                 TagAssignment.tag_id == tag_id,
                 TagAssignment.entity_type == entity_type.value,
                 TagAssignment.entity_id == entity_id,
+                TagAssignment.source_system_id.is_(None),
             )
         )
         is not None
@@ -91,6 +179,7 @@ def remove_tag(
             TagAssignment.tag_id == tag_id,
             TagAssignment.entity_type == entity_type.value,
             TagAssignment.entity_id == entity_id,
+            TagAssignment.source_system_id.is_(None),
         )
         .with_for_update()
     )
@@ -119,6 +208,8 @@ def assigned_entities(
             TagAssignment.entity_type,
             TagAssignment.entity_id,
             TagAssignment.assigned_by,
+            TagAssignment.source_system_id,
+            TagAssignment.value,
             TagAssignment.created_at,
             name.label("name"),
         ).join(model, model.id == TagAssignment.entity_id)
@@ -140,7 +231,7 @@ def assigned_entities(
     total = db.scalar(select(func.count()).select_from(visible)) or 0
     rows = db.execute(
         select(visible)
-        .order_by(visible.c.entity_type, visible.c.entity_id)
+        .order_by(visible.c.entity_type, visible.c.entity_id, visible.c.id)
         .offset(offset)
         .limit(limit)
     ).mappings()
@@ -175,6 +266,7 @@ def update_assignments(
             .where(
                 TagAssignment.entity_type == entity_type.value,
                 TagAssignment.entity_id == entity_id,
+                TagAssignment.source_system_id.is_(None),
             )
             .with_for_update()
         )
@@ -206,9 +298,4 @@ def update_assignments(
             )
         )
     commit(db)
-    selected = sorted(
-        (definitions[tag_id] for tag_id in desired), key=lambda tag: (tag.name, tag.id)
-    )
-    return TagPage(
-        items=[TagResponse.model_validate(tag) for tag in selected], total=len(selected)
-    )
+    return entity_tags(db, actor, entity_type, entity_id, 0, max(100, len(desired)))

@@ -618,6 +618,7 @@ def list_my_pending_reviews(
             DataProduct,
             Domain,
             UseCase,
+            UseCaseActivity.name,
             User,
         )
         .join(DataUseContractDataProduct.data_use_contract)
@@ -677,7 +678,15 @@ def list_my_pending_reviews(
     )
     items = []
     today = datetime.now(UTC).date()
-    for approval, contract, product, domain, use_case, _requester_user in rows:
+    for (
+        approval,
+        contract,
+        product,
+        domain,
+        use_case,
+        activity_name,
+        _requester_user,
+    ) in rows:
         items.append(
             DataUseContractMyPendingReview(
                 current_revision_id=contract.current_revision_id,
@@ -685,6 +694,7 @@ def list_my_pending_reviews(
                 contract_id=contract.id,
                 reference=_contract_reference(contract.id),
                 use_case=DataUseContractOverviewUseCase.model_validate(use_case),
+                use_case_activity_name=activity_name,
                 data_product=DataUseContractPendingReviewProduct(
                     id=product.id,
                     name=product.name,
@@ -913,10 +923,11 @@ def request_activity(
 
 
 def preview_request_scope(
-    data: DataUseContractCreate, db: Session, actor: User
+    data: DataUseContractCreate, db: Session, actor: Principal
 ) -> RequestScopePreview:
     # Apply the same requester and governing domain boundaries before exposing scope metadata.
-    require_enabled_user(actor)
+    if isinstance(actor, User):
+        require_enabled_user(actor)
     parent = request_activity(data.use_case_activity_id, db).use_case
     decision = contribution_decision(
         db,
@@ -945,7 +956,8 @@ def preview_request_scope(
             for product_id in products
         ],
     )
-    return preview_initial_scope(db, draft)
+    reviewed = data.reviewed_scope if isinstance(data, DataUseContractRequest) else None
+    return preview_initial_scope(db, draft, reviewed)
 
 
 def add_data_use_contract(

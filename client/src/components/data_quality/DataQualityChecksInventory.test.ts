@@ -258,7 +258,7 @@ describe('Check-centric quality inventory', () => {
     vi.mocked(api.getQualityChecks).mockResolvedValue(inventory({ total: 0, items: [] }))
     await wrapper.get('[role="alert"] button').trigger('click')
     await flushPromises()
-    expect(wrapper.text()).toContain('No checks match')
+    expect(wrapper.text()).toContain('No active quality checks yet')
     expect(api.getCheckTrends).not.toHaveBeenCalled()
   })
 

@@ -342,7 +342,7 @@ test('Check inventory contains empty and failed reads without losing retry contr
       route.fulfill({ json: { ...data, items: [], total: 0 } }),
     )
     await page.reload()
-    await expect(page.getByText('No checks match the current filters.')).toBeVisible()
+    await expect(page.getByText('No quality checks match your filters.')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: `${screenshots}/empty-${width}-${theme}.png` })
     await page.unroute(checksRoute)

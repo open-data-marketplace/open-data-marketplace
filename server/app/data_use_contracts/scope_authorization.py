@@ -11,6 +11,7 @@ from app.data_use_contracts.models import (
     DataUseContractDataProduct,
     DataUseContractRevision,
 )
+from app.data_use_contracts.odcs_extension import included_bundle_keys
 from app.data_use_contracts.odcs_metadata import without_revision_metadata
 from app.data_use_contracts.revision_diff import (
     product_ids,
@@ -141,6 +142,12 @@ class ContractScopeAuthorizationService:
         self, requested: ScopeSnapshot, proposed: ScopeSnapshot
     ) -> None:
         # Owners may restrict the consumer's requested projection, never silently enlarge it.
+        if requested.bundles != proposed.bundles or not included_bundle_keys(
+            proposed.policies
+        ) <= included_bundle_keys(requested.policies):
+            raise HTTPException(
+                403, "Bundle access must remain inside the original consumer request"
+            )
         original_tables = {
             (t.data_product_id, t.table_asset_id): {
                 c.column_asset_id for c in t.columns

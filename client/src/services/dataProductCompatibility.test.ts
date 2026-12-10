@@ -167,3 +167,33 @@ it('clears row issues after the server verifies recovery', async () => {
   expect(result.issues.size).toBe(0)
   expect(fetch).toHaveBeenCalledTimes(1)
 })
+
+it.each([
+  ['OKF_BUNDLE_UNAVAILABLE', 'OKF bundle unavailable'],
+  ['OKF_BUNDLE_MARKERS_MISSING', 'OKF bundle markers missing'],
+])('describes the affected bundle for %s', (code, title) => {
+  const { assessment, snapshot } = compatibilityFixture()
+  const locator = 'unity_catalog://demo/banking/delivery/:volume:knowledge/loan-renewal'
+  snapshot.elements = {
+    'catalog/loan-renewal': {
+      asset_id: 21,
+      kind: 'directory',
+      catalog_name: 'loan-renewal',
+      qualified_name: locator,
+    },
+  }
+  snapshot.inferred_elements = []
+  assessment.sources[0].findings = [
+    {
+      code,
+      path: '/elements/catalog~1loan-renewal',
+      category: 'breaking',
+      scope: 'catalog_evidence',
+      before: locator,
+    },
+  ]
+  expect(assetCompatibilityIssues(assessment, snapshot).get(21)?.[0]).toMatchObject({
+    title,
+    subject: 'loan-renewal',
+  })
+})

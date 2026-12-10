@@ -192,6 +192,21 @@ class UnityCatalogMetadataConnector(MetadataConnector):
         except ConnectorConfigurationError:
             raise
 
+    def read_tags(self, entity_type: str, entity_name: str) -> dict[str, str | None]:
+        # Both Unity readers share the authoritative per-entity tag interface.
+        return self._client.read_entity_tags(entity_type, entity_name)
+
+    def read_bulk_tags(
+        self, entities: dict[int, tuple[str, tuple[str, ...]]]
+    ) -> dict[int, dict[str, str | None]] | None:
+        # Keep the optional warehouse path on the native adapter.
+        from app.unity_catalog.sql_warehouse.metadata import NativeMetadataReader
+        from app.unity_catalog.sql_warehouse.tags import information_schema_tags
+
+        if isinstance(self._client, NativeMetadataReader):
+            return information_schema_tags(self._client, entities)
+        return None
+
     def close(self) -> None:
         # Optional lineage shares this pool; the orchestrator closes it after both operations finish.
         self._client.close()
@@ -211,7 +226,7 @@ class UnityCatalogMetadataConnector(MetadataConnector):
         schema: str,
         item: DiscoveredAsset,
         listed: dict[str, object],
-    ) -> tuple[dict[str, object], Literal["complete", "incomplete"] | None]:
+    ) -> tuple[dict[str, object], Literal["complete", "incomplete", "limited"] | None]:
         # Only an exact, non-browse detail response can certify this table's columns.
         client = self._client
         if (
@@ -245,7 +260,24 @@ class UnityCatalogMetadataConnector(MetadataConnector):
             or missing_metadata_fields(detail)
         ):
             return without_columns, "incomplete"
-        return {**listed, "columns": detail["columns"]}, "complete"
+        # Databricks can list columns that the corresponding detail endpoint omits.
+        # Keep positive observations from both, but never infer absence from conflicting projections.
+        detailed_columns = detail["columns"]
+        assert isinstance(detailed_columns, list)
+        detailed_names = {column["name"] for column in detailed_columns}
+        listed_columns = listed.get("columns")
+        if isinstance(listed_columns, list) and not missing_metadata_fields(listed):
+            listing_only = [
+                column
+                for column in listed_columns
+                if column["name"] not in detailed_names
+            ]
+            if listing_only:
+                return {
+                    **listed,
+                    "columns": [*detailed_columns, *listing_only],
+                }, "limited"
+        return {**listed, "columns": detailed_columns}, "complete"
 
     def preview_scope(self) -> Iterator[DiscoveryBatch]:
         # Reuse normalized enumeration and completeness safeguards, without columns, definitions or lineage collection.
@@ -686,6 +718,8 @@ class UnityCatalogMetadataConnector(MetadataConnector):
                                 status=column_status,
                                 diagnostic="column_metadata_unavailable"
                                 if column_status == "incomplete"
+                                else "visibility_unverified"
+                                if column_status == "limited"
                                 else None,
                             )
                     except (

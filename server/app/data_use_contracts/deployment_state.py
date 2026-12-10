@@ -35,13 +35,20 @@ def deployment_now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
-def queue_deployment(contract: DataUseContract) -> None:
+UNSUPPORTED_BUNDLE_DEPLOYMENT = "okf_deployment_unsupported"
+
+
+def queue_deployment(
+    contract: DataUseContract, *, contains_bundles: bool = False
+) -> None:
     # A newly approved scope starts a fresh attempt schedule in the approval transaction.
-    contract.deployment_state = "queued"
+    contract.deployment_state = "blocked" if contains_bundles else "queued"
     contract.deployment_attempts = 0
-    contract.deployment_next_attempt_at = deployment_now()
+    contract.deployment_next_attempt_at = None if contains_bundles else deployment_now()
     contract.deployment_lease_until = None
-    contract.deployment_error = None
+    contract.deployment_error = (
+        UNSUPPORTED_BUNDLE_DEPLOYMENT if contains_bundles else None
+    )
 
 
 def retry_deployment(db: Session, contract_id: int, actor: User) -> None:
@@ -58,6 +65,8 @@ def retry_deployment(db: Session, contract_id: int, actor: User) -> None:
     )
     if contract is None:
         raise HTTPException(404, "Data use contract not found")
+    if contract.deployment_error == UNSUPPORTED_BUNDLE_DEPLOYMENT:
+        raise HTTPException(409, "OKF bundle deployment is unavailable")
     if (
         contract.deployment_state not in {"blocked", "retry_scheduled"}
         or contract.effective_revision_id is None

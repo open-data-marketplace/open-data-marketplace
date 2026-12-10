@@ -146,6 +146,9 @@ complete scan can report recovery as `compatible`, without a new release.
 Product and explicit Asset membership domain checks apply before any findings
 are exposed. Overview responses remain compact; the separate human-only live
 compatibility/drift endpoints retain their authentication boundaries.
+Unstructured products retain the `not_assessed` compatibility state. The live
+drift endpoint can still flag changes to catalog bundle identities and marker
+availability recorded by scans.
 
 ## Publish increments or propose the next major
 
@@ -180,18 +183,28 @@ catalog identities, Assets or publication authority.
 
 ## Declaration and validation rules
 
-- Only **tables** may be mapped in programmatic declarations. Databases,
-  schemas, columns and other kinds produce a friendly unsupported-kind error.
+- Structured programmatic outputs support **tables**. A declaration with
+  `data_format: unstructured` in the root Marketplace custom properties
+  supports Unity Catalog OKF bundle roots of kind `volume` or `directory`.
+  Omit `data_format` for the historical structured behavior.
+- Each OKF output mapping uses the exact scanned `qualified_name` and declares
+  `format: okf`, `entry_point: index.md` and
+  `validation_evidence: okf-validation.json`. Both files must be present
+  directly under the selected root. The declaration references the bundle as
+  a single asset, and Marketplace records evidence and content compatibility
+  as unassessed.
+- Product families retain their data format. Overlapping OKF paths cannot be
+  assigned to different families.
 - `domain_id` may be omitted; the token is authoritative. The standard `domain`
   name must still match its exact assigned domain.
-- Every `qualified_name` must match one existing, authorized, eligible table
-  exactly, including case and punctuation. The table's effective Data Domain
-  must match the token's domain.
+- Every `qualified_name` must match one existing, authorized, eligible Asset
+  exactly, including case and punctuation. Its effective Data Domain must
+  match the token's domain.
 - Choose exactly one existing enabled owner by direct
   `owner_reference_kind: john.doe` or
   `owner_email_reference_kind: john.doe@example.test`.
 - `logical_name` is optional internal documentation; it does not establish
-  identity or need to match the table's name.
+  identity or need to match the Asset's name.
 - Every new release must exceed the family's highest published semantic
   version and satisfy existing compatibility rules. Authorized exact retries
   reuse immutable evidence.

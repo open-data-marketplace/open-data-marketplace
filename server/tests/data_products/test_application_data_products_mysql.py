@@ -7,6 +7,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import delete, inspect, select
 
+from app.assets.model import Asset, AssetRelationship, AssetRelationshipType, AssetType
 from app.data_products import service
 from app.data_products.model import (
     ApplicationProductCreation,
@@ -15,6 +16,7 @@ from app.data_products.model import (
     DataProductOwnershipTask,
     DataProductRelease,
 )
+from app.data_products.odps_validation import parse_declaration
 from app.data_products.review_model import DataProductReview
 from app.external_agents.model import ExternalAgentToken
 from tests.data_products.test_product_publications_mysql import pytestmark as pytestmark
@@ -39,6 +41,83 @@ def independent_declaration(world, application_table):
     document = deepcopy(document)
     document.pop("id")
     return original, table, document, token
+
+
+def test_application_accepts_okf_declaration_via_human_ownership(
+    world, transport, independent_declaration
+):
+    # Application credentials submit the declaration, while only its nominated human approves the release.
+    _original, table, document, token = independent_declaration
+    source = table.source_system
+    assert source is not None
+    source.source_type = "unity_catalog"
+    types = dict(world.db.execute(select(AssetType.code, AssetType.id)).all())
+    contains = world.db.scalar(
+        select(AssetRelationshipType.id).where(AssetRelationshipType.code == "contains")
+    )
+    locator = f"unity_catalog://{source.code}/cat/schema/:volume:knowledge"
+    bundle = Asset(
+        name="knowledge",
+        source_system_id=source.id,
+        external_qualified_name=locator,
+        asset_type_id=types["volume"],
+        status="active",
+    )
+    world.db.add(bundle)
+    world.db.flush()
+    for name in ("index.md", "okf-validation.json"):
+        marker = Asset(
+            name=name,
+            source_system_id=source.id,
+            external_qualified_name=f"{locator}/{name}",
+            asset_type_id=types["file"],
+            status="active",
+        )
+        world.db.add(marker)
+        world.db.flush()
+        world.db.add(
+            AssetRelationship(
+                source_asset_id=bundle.id,
+                target_asset_id=marker.id,
+                relationship_type_id=contains,
+            )
+        )
+    world.db.commit()
+    document["customProperties"][0]["value"]["data_format"] = "unstructured"
+    element = {
+        "kind": "volume",
+        "qualified_name": locator,
+        "format": "okf",
+        "entry_point": "index.md",
+        "validation_evidence": "okf-validation.json",
+    }
+    document["outputPorts"][0]["customProperties"][0]["value"]["elements"] = [element]
+    headers = {"Authorization": f"Bearer {token}", "Idempotency-Key": "okf-ownership"}
+    created = transport.post(
+        "/application/data-products",
+        headers=headers,
+        json={"declaration": document, "confirmed": True},
+    )
+    assert created.status_code == 202, created.text
+    draft = created.json()["data_product"]
+    assert draft["status"] == "build" and draft["current_release"] is None
+    assert world.db.get_one(DataProduct, draft["id"]).data_format == "unstructured"
+
+    login(transport, world.owner)
+    accepted = transport.post(
+        f"/data-products/{draft['id']}/acknowledge-ownership",
+        json={"motivation": "I accept responsibility for this knowledge bundle."},
+    )
+    assert accepted.status_code == 200, accepted.text
+    assert accepted.json()["status"] == "published"
+    assert accepted.json()["compatibility_status"] == "not_assessed"
+    response = transport.get(
+        f"/application/data-products/{draft['id']}", headers=headers
+    )
+    assert response.status_code == 200, response.text
+    yaml = parse_declaration(response.json()["current_release"]["declaration_yaml"])
+    assert yaml["customProperties"] == document["customProperties"]
+    assert yaml["outputPorts"] == document["outputPorts"]
 
 
 def test_ui_acceptance_publishes_each_major_and_increments_need_no_reacceptance(

@@ -23,7 +23,10 @@ const props = withDefaults(
       | 'column'
       | 'schema'
       | 'collection'
-      | 'field';
+      | 'field'
+      | 'volume'
+      | 'directory'
+      | 'file';
     datasetType?: 'table' | 'collection';
     manuallyMaintained?: boolean;
     fieldType?: 'column' | 'field';
@@ -58,8 +61,17 @@ const container = ref('');
 const pageSize = 8;
 let controller: AbortController | undefined;
 let debounce: ReturnType<typeof setTimeout> | undefined;
-const plural = computed(() =>
-  props.kind === 'collection'
+// Storage rows share a catalogue scope but have no relational row or column counts.
+const storageLabels = { volume: 'volume', directory: 'folder', file: 'file' } as const;
+const storageLabel = computed(() =>
+  props.kind === 'volume' || props.kind === 'directory' || props.kind === 'file'
+    ? storageLabels[props.kind]
+    : null,
+);
+const isStorageContainer = computed(() => props.kind === 'volume' || props.kind === 'directory');
+const plural = computed(() => {
+  if (storageLabel.value) return `${storageLabel.value}s`;
+  return props.kind === 'collection'
     ? 'collections and views'
     : props.kind === 'field'
       ? 'fields'
@@ -77,20 +89,26 @@ const plural = computed(() =>
                   ? 'views'
                   : type.value === 'table'
                     ? 'tables'
-                    : 'tables and views',
-);
+                    : 'tables and views';
+});
 // Catalog roots share container counts without a schema filter.
 const isContainer = computed(() => ['catalog', 'database', 'schema'].includes(props.kind));
 const isTable = computed(() => ['table', 'view', 'collection'].includes(props.kind));
 const isNavigableAsset = computed(() =>
   props.kind === 'catalog'
     ? !props.autoSelect
-    : ['asset', 'table', 'view', 'column', 'collection', 'field'].includes(props.kind),
+    : !!storageLabel.value ||
+      ['asset', 'table', 'view', 'column', 'collection', 'field'].includes(props.kind),
 );
 // Catalog and Schema names open their Asset page; catalog rows select local contents independently.
 const hasAssetNameLink = computed(
   () => isNavigableAsset.value || ['catalog', 'schema'].includes(props.kind),
 );
+const columnCount = computed(() => {
+  if (props.kind === 'catalog') return 8;
+  if (storageLabel.value) return isStorageContainer.value ? 7 : 5;
+  return isContainer.value || ['asset', 'column', 'field'].includes(props.kind) ? 7 : 6;
+});
 // Only the catalog master list selects its contents when the row is clicked.
 const selectsCatalogContents = computed(() => props.kind === 'catalog' && props.autoSelect);
 function selectCatalogRow(event: MouseEvent, asset: SourceAssetRead) {
@@ -294,6 +312,15 @@ function page(value: number) {
             <th scope="col">{{ kind === 'field' ? 'Required by validator' : 'Nullable' }}</th>
             <th scope="col">Description</th>
           </template>
+          <template v-else-if="storageLabel">
+            <th scope="col">Schema</th>
+            <th scope="col">Description</th>
+            <template v-if="isStorageContainer">
+              <th scope="col">Folders</th>
+              <th scope="col">Files</th>
+            </template>
+            <th scope="col">Last scanned</th>
+          </template>
           <template v-else>
             <th scope="col">
               {{ containerLabel }}
@@ -361,6 +388,17 @@ function page(value: number) {
               <DescriptionPreview :text="asset.description" />
             </td>
           </template>
+          <template v-else-if="storageLabel">
+            <td>{{ asset.schema_name || '—' }}</td>
+            <td class="source-asset-description">
+              <DescriptionPreview :text="asset.description" />
+            </td>
+            <template v-if="isStorageContainer">
+              <td>{{ asset.descendant_counts?.directory ?? 0 }}</td>
+              <td>{{ asset.descendant_counts?.file ?? 0 }}</td>
+            </template>
+            <td>{{ date(asset.last_seen_at) }}</td>
+          </template>
           <template v-else>
             <td>{{ asset.schema_name || asset.database_name || '—' }}</td>
             <td>
@@ -379,7 +417,7 @@ function page(value: number) {
           </template>
           <td>
             <a
-              v-if="isNavigableAsset"
+              v-if="isNavigableAsset && !storageLabel"
               class="source-icon-button"
               :href="`#assets/${asset.id}`"
               :aria-label="`View ${asset.name}`"
@@ -398,29 +436,12 @@ function page(value: number) {
           </td>
         </tr>
         <tr v-if="loading && !rows.length">
-          <td
-            :colspan="
-              kind === 'catalog'
-                ? 8
-                : isContainer || ['column', 'field'].includes(kind) || kind === 'asset'
-                  ? 7
-                  : 6
-            "
-          >
+          <td :colspan="columnCount">
             <div class="source-skeleton" role="status">Loading {{ plural }}...</div>
           </td>
         </tr>
         <tr v-else-if="!rows.length">
-          <td
-            :colspan="
-              kind === 'catalog'
-                ? 8
-                : isContainer || ['column', 'field'].includes(kind) || kind === 'asset'
-                  ? 7
-                  : 6
-            "
-            class="source-empty"
-          >
+          <td :colspan="columnCount" class="source-empty">
             {{
               query || type || container
                 ? 'No matching metadata. Try another search or filter.'
@@ -438,7 +459,7 @@ function page(value: number) {
       :count="rows.length"
       :total="total"
       :page-size="pageSize"
-      :singular="kind"
+      :singular="storageLabel ?? kind"
       :plural="plural"
       :loading="loading"
       @page="page"

@@ -142,7 +142,7 @@ describe('GlossaryOverview', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
     await chooseSelectOption(wrapper, 'filter-by-glossary-owner', 'bob')
     expect(wrapper.findAll('tbody tr')).toHaveLength(0)
-    expect(wrapper.get('.empty-state h2').text()).toBe('No matching glossaries found')
+    expect(wrapper.get('.empty-state h2').text()).toBe('No glossaries match your filters')
     await wrapper.get('.empty-state .secondary-button').trigger('click')
     expect(wrapper.findAll('tbody tr')).toHaveLength(4)
     wrapper.unmount()

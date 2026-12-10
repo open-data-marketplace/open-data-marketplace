@@ -125,7 +125,7 @@ for (const width of [390, 768, 1440, 1920]) {
       await page.getByRole('menuitem', { name: 'Delete Finance Platform', exact: true }).click()
       await dialog.getByRole('button', { name: 'Delete source system', exact: true }).click()
       await expect(
-        page.getByRole('heading', { name: 'No source systems found', exact: true }),
+        page.getByRole('heading', { name: 'No source systems yet', exact: true }),
       ).toBeVisible()
       expect(state.writes).toBe(2)
       expect(state.retention).toEqual(['false', 'true'])

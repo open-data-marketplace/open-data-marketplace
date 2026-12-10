@@ -15,6 +15,7 @@ from pydantic import (
 from app.data_products.schemas import DataProductResponse
 from app.data_use_contracts.revision_schemas import (
     AccessPolicyDocument,
+    BundleBinding,
     ClassificationCode,
     MaskingPolicyOption,
     TableBinding,
@@ -60,6 +61,9 @@ class RequestScopePreview(BaseModel):
     fingerprint: str
     odcs_document: dict[str, JsonValue]
     bindings: list[TableBinding]
+    bundles: list[BundleBinding] = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     policies: AccessPolicyDocument
     masking_catalog: list[MaskingPolicyOption]
     product_classifications: dict[int, ClassificationCode] = Field(default_factory=dict)
@@ -78,7 +82,7 @@ class DataUseContractCreate(_ContractInformation):
 
 
 class DataUseContractRequest(DataUseContractCreate):
-    # Direct browser submissions may carry the complete reviewed projection.
+    # Browser and saved-review submissions may carry the complete reviewed projection.
     reviewed_scope: ReviewedRequestScope | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -318,6 +322,8 @@ class DataUseContractScopeSummary(BaseModel):
     validation_status: Literal["valid", "invalid", "unknown"] = "unknown"
     table_count: int | None = None
     projected_column_count: int | None = None
+    bundle_count: int | None = None
+    included_bundle_count: int | None = None
 
 
 class DataUseContractOdcsSummary(BaseModel):
@@ -424,6 +430,7 @@ class DataUseContractMyPendingReview(BaseModel):
     contract_id: int
     reference: str
     use_case: DataUseContractOverviewUseCase
+    use_case_activity_name: str | None = None
     data_product: DataUseContractPendingReviewProduct
     submitted_by: DataUseContractOverviewUser
     submitted_at: datetime

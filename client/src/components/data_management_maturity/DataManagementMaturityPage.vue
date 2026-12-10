@@ -733,9 +733,11 @@ function navigateToEntity(route: string) {
           :options="startOverviewRequestOptions()"
         />
 
-        <p v-if="hasEmptyScope" class="maturity-empty-scope" role="status">
-          No eligible records were found in this scope. Metrics are shown as not applicable where
-          the denominator is zero.
+        <p v-if="hasEmptyScope" class="maturity-empty-scope marketplace-empty-row" role="status">
+          <span class="marketplace-empty-message"
+            >No eligible records were found in this scope. Metrics are shown as not applicable where
+            the denominator is zero.</span
+          >
         </p>
 
         <MarketplacePageNavigation
@@ -1405,12 +1407,14 @@ function navigateToEntity(route: string) {
 }
 .maturity-message,
 .maturity-empty-scope {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4);
   border: var(--border-width) solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--bg-surface);
+}
+.maturity-message {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
 }
 .maturity-message h2,
 .maturity-message p,

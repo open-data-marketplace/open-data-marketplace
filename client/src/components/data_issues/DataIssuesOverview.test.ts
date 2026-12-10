@@ -374,7 +374,7 @@ describe('reported issues reuse', () => {
     expect(wrapper.text()).not.toContain(issue.title)
     resolveNew(page([]))
     await flushPromises()
-    expect(wrapper.text()).toContain('No data issues found for this user')
+    expect(wrapper.text()).toContain('No data issues match your filters')
     expect(getIssues).toHaveBeenLastCalledWith(expect.objectContaining({ reporter_id: 41 }))
   })
 

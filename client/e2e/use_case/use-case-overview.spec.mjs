@@ -151,7 +151,9 @@ test('real Domain and status filters combine; search and empty-state clear work'
   await page
     .getByRole('searchbox', { name: 'Search use cases', exact: true })
     .fill('no matching portfolio scenario')
-  await expect(page.getByRole('heading', { name: 'No use cases found', exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'No use cases match your filters', exact: true }),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters', exact: true }).click()
   await ready(page)
 })

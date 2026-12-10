@@ -393,6 +393,8 @@ def declaration_sections(text: str) -> list[DeclarationSection]:
                     "product_details"
                     if not path
                     and key.value in {"apiVersion", "kind", "id", "name", "description"}
+                    else "release_version"
+                    if not path and key.value == "version"
                     else "ownership"
                     if not path and key.value == "team"
                     else "output_schema"
@@ -416,6 +418,7 @@ def declaration_sections(text: str) -> list[DeclarationSection]:
     labels = {
         "product_details": "Product details",
         "ownership": "Ownership",
+        "release_version": "Release version",
         "output_schema": "Output schema",
         "asset_mappings": "Asset mappings",
         "provenance": "Provenance",
@@ -444,6 +447,26 @@ def release_yaml(
         ).strip("-")
         or "data-product"
     )
+    checks = recorded_checks(release)
+    if product.data_format == "unstructured":
+        # The release comparison covers catalog references. Marker presence does not assess knowledge.
+        checks[-1].label = "Declaration compatibility"
+        checks.extend(
+            (
+                PublicationCheck(
+                    key="okf_evidence",
+                    label="OKF validation evidence",
+                    status="unknown",
+                    detail="Not assessed",
+                ),
+                PublicationCheck(
+                    key="knowledge_compatibility",
+                    label="Knowledge content compatibility",
+                    status="unknown",
+                    detail="Not assessed",
+                ),
+            )
+        )
     return ReleaseYamlResponse(
         release=release_summary(release, db),
         yaml_text=text,
@@ -459,7 +482,7 @@ def release_yaml(
         else "No declaration was stored for this release.",
         is_current=product.current_published_version == release.version,
         sections=declaration_sections(text) if text else [],
-        checks=recorded_checks(release),
+        checks=checks,
     )
 
 

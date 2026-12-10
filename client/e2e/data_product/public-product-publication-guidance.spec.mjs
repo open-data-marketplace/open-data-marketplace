@@ -108,7 +108,8 @@ for (const productId of [1, 22, 24]) {
         await expect(page.locator('.data-product-introduction__definition')).toHaveCount(1)
         await expect(hero.locator('.data-product-introduction__definition')).toHaveCount(0)
         await expect(page.locator('.product-release-strip')).toHaveCount(0)
-        const guidance = page.locator('.publication-card .publication-signin-note')
+        await expect(page.locator('.publication-card')).toHaveCount(0)
+        const guidance = page.locator('.publication-signin-note')
         await expect(guidance).toHaveCount(1)
         await expect(guidance).toContainText(
           'to view publication details and immutable declarations.',
@@ -118,7 +119,7 @@ for (const productId of [1, 22, 24]) {
             exact: false,
           }),
         ).toHaveCount(1)
-        await expect(page.locator('.publication-card [role="alert"]')).toHaveCount(0)
+        await expect(guidance.getByRole('alert')).toHaveCount(0)
         await expect(
           page.locator('.data-product-tabs').locator('..').getByRole('alert'),
         ).toHaveCount(0)

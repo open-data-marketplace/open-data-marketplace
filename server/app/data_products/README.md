@@ -94,6 +94,12 @@ A completed metadata scan assesses the latest published release of each affected
 
 Removing or renaming a promised table or column, changing a recorded type, or adding a required column under the breaking-change policy can make the current interface Broken. Partial scans, access restrictions, exclusions, and unrequested populations do not establish removal. Incomplete evidence cannot clear a previously demonstrated break. Recovery requires sufficient fresh evidence from the affected Source System, and the overall release becomes Compatible once every output Source System meets that standard.
 
+For unstructured releases, scan compatibility reports whether the published OKF
+bundle locations and both direct marker files are available. An interrupted or
+denied listing leaves that evidence unverified. A later successful scan of the
+restored bundles clears the availability finding. This assessment does not
+evaluate Markdown content or the producer's validation evidence.
+
 Compatibility is separate from the Product lifecycle. A Product can remain Published while its compatibility is Broken. Scans update assessment evidence without changing the published interface, release version, ownership, or business metadata. Publishing a new release resets compatibility to Not assessed for that release. Earlier findings remain available in history.
 
 Permanent Source System deletion also marks a Published Product Broken if it removes an Asset promised by the current release. That finding records removal from the Marketplace catalogue, not deletion from the external platform, so it has no scan run ID. Retaining the Assets or removing only links outside the published interface does not change compatibility.

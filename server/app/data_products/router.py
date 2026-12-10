@@ -27,6 +27,7 @@ from app.data_products.discovery import (
     discover_data_products,
 )
 from app.data_products.model import DataProduct
+from app.data_products.okf_assets import DataFormat
 from app.data_products.publication_service import readable_product
 from app.data_products.review import retry_review
 from app.data_products.review_read import (
@@ -245,6 +246,7 @@ def list_independent_data_product_assets(
     asset_status: Annotated[AssetStatus | None, Query(alias="status")] = None,
     include_sources: bool = False,
     available_only: bool = False,
+    data_format: DataFormat | None = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> AvailableDataProductAssetPageResponse:
@@ -259,6 +261,7 @@ def list_independent_data_product_assets(
         status=asset_status,
         include_sources=include_sources,
         available_only=available_only,
+        data_format=data_format,
         offset=offset,
         limit=limit,
     )
@@ -290,6 +293,8 @@ def discover_products(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     domain_ids: Annotated[list[int] | None, Query(max_length=100)] = None,
     statuses: Annotated[list[DataProductStatus] | None, Query(max_length=6)] = None,
+    data_format: DataFormat | None = None,
+    for_consumption: bool = False,
     types: Annotated[
         list[Literal["source-system aligned", "subject-oriented", "use case-specific"]]
         | None,
@@ -331,6 +336,8 @@ def discover_products(
         limit=limit,
         domain_ids=domain_ids,
         statuses=statuses,
+        data_format=data_format,
+        for_consumption=for_consumption,
         types=types,
         certifications=certifications,
         quality_statuses=quality_statuses,
@@ -636,6 +643,7 @@ def list_available_data_product_assets(
     asset_status: Annotated[AssetStatus | None, Query(alias="status")] = None,
     include_sources: bool = False,
     available_only: bool = False,
+    data_format: DataFormat | None = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> AvailableDataProductAssetPageResponse:
@@ -648,6 +656,7 @@ def list_available_data_product_assets(
         status=asset_status,
         include_sources=include_sources,
         available_only=available_only,
+        data_format=data_format,
         offset=offset,
         limit=limit,
     )

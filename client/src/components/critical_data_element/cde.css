@@ -191,8 +191,10 @@
   text-decoration: underline;
 }
 .cde-state {
-  padding: var(--space-6);
   color: var(--fg-secondary);
+}
+.cde-state:where(:not(.marketplace-empty-row)) {
+  padding: var(--space-6);
 }
 .cde-form {
   display: grid;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tagDisplayName } from '../tags/tagPresentation';
 import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
 import MarketplaceFilterPanel from '../shared/MarketplaceFilterPanel.vue';
 import MarketplacePage from '../shared/MarketplacePage.vue';
@@ -120,7 +121,7 @@ const statusOptions: FilterOption[] = [
   { value: 'draft', label: 'Draft' },
 ];
 const tagOptions = computed<FilterOption[]>(() =>
-  tags.value.map((tag) => ({ value: String(tag.id), label: tag.name })),
+  tags.value.map((tag) => ({ value: String(tag.id), label: tagDisplayName(tag.name) })),
 );
 
 const domainNames = computed(
@@ -761,8 +762,11 @@ const pageNavigationItems = computed(() => [
                 @page="changePage"
               />
             </template>
-            <div v-else-if="!visibleGlossaries.length" class="business-terms-card__empty">
-              <h3>
+            <div
+              v-else-if="!visibleGlossaries.length"
+              class="business-terms-card__empty marketplace-empty-panel"
+            >
+              <h3 class="marketplace-empty-heading">
                 {{
                   domainId !== undefined
                     ? 'No glossaries available in this Data Domain'
@@ -771,25 +775,28 @@ const pageNavigationItems = computed(() => [
                       : 'No public glossaries available'
                 }}
               </h3>
-              <p>
+              <p class="marketplace-empty-description">
                 {{
                   domainId !== undefined
                     ? 'Terms from readable glossaries in this Data Domain will appear here.'
                     : businessLayer
-                      ? 'Create a Collection and add an object or attribute to get started.'
+                      ? 'Objects and attributes from public collections appear here when available.'
                       : 'Business terms from public glossaries will appear here.'
                 }}
               </p>
             </div>
-            <div v-else-if="!visibleTerms.length" class="business-terms-card__empty">
-              <h3>
+            <div
+              v-else-if="!visibleTerms.length"
+              class="business-terms-card__empty marketplace-empty-panel"
+            >
+              <h3 class="marketplace-empty-heading">
                 {{
                   businessLayer
                     ? 'No objects or attributes available'
                     : 'No business terms available'
                 }}
               </h3>
-              <p>
+              <p class="marketplace-empty-description">
                 {{
                   domainId !== undefined
                     ? 'This Data Domain does not contain any active business terms yet.'
@@ -799,23 +806,33 @@ const pageNavigationItems = computed(() => [
                 }}
               </p>
             </div>
-            <div v-else-if="!matchingTerms.length" class="business-terms-card__empty">
-              <h3>
+            <div
+              v-else-if="!matchingTerms.length"
+              class="business-terms-card__empty marketplace-empty-panel"
+            >
+              <h3 class="marketplace-empty-heading">
                 {{
                   businessLayer
-                    ? 'No matching objects or attributes found'
-                    : 'No matching business terms found'
+                    ? 'No objects or attributes match your filters'
+                    : 'No business terms match your filters'
                 }}
               </h3>
-              <p>
+              <p class="marketplace-empty-description">
                 {{
                   domainId === undefined
                     ? 'Try another search or choose a different Data Domain, glossary, status or tag.'
                     : 'Try another search or choose a different glossary, status or tag.'
                 }}
               </p>
-              <button class="secondary-button" type="button" @click="clearFilters">
-                Clear all
+              <button
+                class="secondary-button"
+                type="button"
+                @click="
+                  searchQuery = '';
+                  clearFilters();
+                "
+              >
+                Clear filters
               </button>
             </div>
           </section>
@@ -965,17 +982,16 @@ const pageNavigationItems = computed(() => [
 }
 .business-terms-card__empty,
 .business-terms-overview__state {
-  padding: var(--space-7);
   border: 1px dashed var(--border-default);
   border-radius: var(--radius-card);
   color: var(--fg-secondary);
+}
+.business-terms-card__empty:where(:not(.marketplace-empty-panel)),
+.business-terms-overview__state {
+  padding: var(--space-7);
   text-align: center;
 }
-.business-terms-card__empty h3 {
-  margin: 0 0 var(--space-2);
-  color: var(--fg-primary);
-}
-.business-terms-card__empty p,
+.business-terms-card__empty:where(:not(.marketplace-empty-panel)) p,
 .business-terms-overview__state p {
   margin: 0 0 var(--space-3);
 }

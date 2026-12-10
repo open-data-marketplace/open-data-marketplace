@@ -216,7 +216,7 @@ for (const theme of ['light', 'dark']) {
       await expect(page.locator('#domain-panel-business-terms')).toBeVisible()
       await page.getByRole('searchbox', { name: 'Search business terms' }).fill('unmatched')
       await expect(page.locator('#domain-panel-business-terms')).toContainText(
-        'No matching business terms found',
+        'No business terms match your filters',
       )
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
@@ -398,7 +398,9 @@ for (const role of ['admin', 'parent-owner', 'reader']) {
     await panel.getByRole('searchbox', { name: 'Search domains' }).fill('belg')
     await expect(panel.locator('tbody tr')).toHaveCount(1)
     await panel.getByRole('searchbox', { name: 'Search domains' }).fill('unmatched country')
-    await expect(panel.getByRole('heading', { name: 'No matching domains found' })).toBeVisible()
+    await expect(
+      panel.getByRole('heading', { name: 'No domains match your filters' }),
+    ).toBeVisible()
     await panel.getByRole('searchbox', { name: 'Search domains' }).fill('')
     await panel.getByRole('button', { name: 'Add new subdomain', exact: true }).click()
     await expect(

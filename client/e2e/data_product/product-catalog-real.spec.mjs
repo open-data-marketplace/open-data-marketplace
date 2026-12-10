@@ -199,12 +199,12 @@ test('initial loading, stable filter refresh, retry and empty states', async ({ 
   await expect(page.locator('.catalog-family').first()).toBeVisible()
   empty = 'matches'
   await page.locator('#data-products-search').fill('No matching products')
-  await expect(page.getByRole('heading', { name: 'No data products found' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'No data products match your filters' }),
+  ).toBeVisible()
   empty = 'catalog'
   await page.getByRole('button', { name: 'Clear filters', exact: true }).click()
-  await expect(
-    page.getByRole('heading', { name: 'No data products have been added' }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No data products yet' })).toBeVisible()
 })
 
 test('representative quality, assurance, long content and keyboard controls', async ({ page }) => {
@@ -394,7 +394,9 @@ test('a working successor shows its proposed version and an authorized predecess
   )
   await page.locator('#catalog-version-scope').click()
   await page.getByRole('option', { name: 'Latest published major only' }).click()
-  await expect(page.getByRole('heading', { name: 'No data products found' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'No data products match your filters' }),
+  ).toBeVisible()
 })
 
 test('anonymous family scope hides unpublished members, counts and governance actions', async ({

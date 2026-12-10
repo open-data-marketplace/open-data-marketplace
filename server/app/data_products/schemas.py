@@ -15,6 +15,7 @@ from pydantic import (
 from app.assets.schemas import AssetRead
 from app.data_products.compatibility_model import CompatibilityStatus
 from app.data_products.detail_schemas import ProductMajorSummary
+from app.data_products.okf_assets import DataFormat
 from app.data_products.status import DataProductStatus
 
 
@@ -67,6 +68,7 @@ class DataProductDefinitionSuggestionResponse(BaseModel):
 class DataProductMetadata(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    data_format: DataFormat = "structured"
     name: str = Field(min_length=1, max_length=255)
     definition: str = Field(min_length=1)
     type: Literal["source-system aligned", "subject-oriented", "use case-specific"]
@@ -119,6 +121,12 @@ class DataProductApiCreate(DataProductMetadata):
 
 
 class DataProductResponse(DataProductWrite):
+    @field_validator("data_format", mode="before")
+    @classmethod
+    def legacy_format(cls, value: str | None) -> str:
+        # Legacy projections may have no stored format; they describe structured products.
+        return "structured" if value is None else value
+
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 
     ownership_acknowledged: bool
@@ -156,6 +164,8 @@ class DataProductApiUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    data_format: DataFormat | None = None
+    clear_assets_for_format_change: StrictBool = False
     name: str | None = Field(default=None, min_length=1, max_length=255)
     definition: str | None = Field(default=None, min_length=1)
     type: (
@@ -323,6 +333,10 @@ class DataProductAssetPageResponse(BaseModel):
 
 
 class AvailableDataProductAssetResponse(AssetRead):
+    bundle_location: list[str] | None = None
+    marker_files: list[str] | None = None
+    assigned_product_family_id: int | None = None
+    source_system_type: str | None = None
     asset_type_name: str
     source_system_name: str | None
     assigned_data_product_id: int | None = None

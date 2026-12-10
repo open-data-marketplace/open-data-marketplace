@@ -51,6 +51,7 @@ def test_initial_document_includes_effective_access(
         justification="Reviewed request",
         data_products=[DataUseContractDataProduct(data_product_id=10)],
     )
+    monkeypatch.setattr(generation, "product_formats", lambda *_: set())
     monkeypatch.setattr(
         generation,
         "requested_tables",

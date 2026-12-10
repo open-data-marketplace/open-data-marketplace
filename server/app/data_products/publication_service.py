@@ -31,7 +31,7 @@ from app.authorization.contribution_catalogue import ContributionAction
 from app.authorization.principal import AgentPrincipal, ApplicationPrincipal
 from app.authorization.principal import PublicationPrincipal as Principal
 from app.core.database.errors import INVARIANT_CONFLICT_STATES, sqlstate
-from app.data_products import ownership_transfer
+from app.data_products import okf_assets, ownership_transfer
 from app.data_products.contributions import (
     product_contribution_decision,
     require_product_contribution,
@@ -138,6 +138,10 @@ LIMITATIONS = [
     "Catalog drift checks cannot detect physical changes not yet discovered by connectors.",
     "Publication does not provision access, create lineage or upgrade existing consumer contracts.",
 ]
+
+OKF_LIMITATION = (
+    "OKF validation evidence and knowledge content compatibility were not assessed."
+)
 
 
 @contextmanager
@@ -488,7 +492,7 @@ def resolve_asset(
     )
     if len(assets) != 1:
         raise invalid(
-            "The Qualified Name was not found or is ambiguous in the catalog. Copy the exact Qualified Name from an existing, available table.",
+            "The Qualified Name was not found or is ambiguous in the catalog. Copy the exact Qualified Name from an existing, available Asset.",
             "QUALIFIED_NAME",
         )
     asset = assets[0]
@@ -502,7 +506,7 @@ def resolve_asset(
             or not source.is_active
         ):
             raise invalid(
-                "The table must belong to the publisher's Data Domain and have an active Source System.",
+                "The Asset must belong to the publisher's Data Domain and have an active Source System.",
                 "ASSET_DOMAIN",
             )
     if (
@@ -531,9 +535,12 @@ def port_profile(
             elements = value.get("elements")
             if isinstance(elements, list):
                 for index, element in enumerate(elements):
-                    if isinstance(element, dict) and element.get("kind") != "table":
+                    if isinstance(element, dict) and element.get("kind") not in (
+                        "table",
+                        *okf_assets.BUNDLE_TYPES,
+                    ):
                         raise invalid(
-                            "Programmatic publication currently supports tables only. Remove this Asset or select an existing table.",
+                            "Programmatic publication supports tables and OKF volumes or directories.",
                             "ASSET_TYPE_UNSUPPORTED",
                             extension_path(
                                 port.get("customProperties"),
@@ -620,6 +627,7 @@ def port_mappings(
     result: dict[str, tuple[OutputElement, Asset]] = {}
     names: set[str] = set()
     qnames: set[str] = set()
+    okf_output = root.data_format == "unstructured" and field == "outputPorts"
     for index, port in enumerate(ports):
         path = f"/{field}/{index}"
         if not isinstance(port, dict):
@@ -643,6 +651,31 @@ def port_mappings(
                 extension_path(port.get("customProperties"), path + "/customProperties")
                 + f"/elements/{element_index}"
             )
+            if okf_output:
+                if (
+                    element.kind not in okf_assets.BUNDLE_TYPES
+                    or element.format != "okf"
+                    or element.entry_point != okf_assets.MARKERS[0]
+                    or element.validation_evidence != okf_assets.MARKERS[1]
+                    or element.schema_assertions
+                    or element.parent is not None
+                ):
+                    raise invalid(
+                        "Unstructured outputs require an OKF volume or directory with both marker references",
+                        path=element_path,
+                    )
+            elif element.kind in okf_assets.BUNDLE_TYPES or any(
+                value is not None
+                for value in (
+                    element.format,
+                    element.entry_point,
+                    element.validation_evidence,
+                )
+            ):
+                raise invalid(
+                    "OKF mappings are supported only in unstructured outputs",
+                    path=element_path,
+                )
             if (
                 not programmatic and "/" in element.logical_name
             ) or element.qualified_name in qnames:
@@ -1492,6 +1525,14 @@ def _plan_publication(
         if family_releases
         else set()
     )
+    format_owner = target or predecessor
+    if format_owner is not None and format_owner.data_format != root.data_format:
+        raise invalid(
+            "A product family cannot change data format", path="/customProperties"
+        )
+    unstructured = root.data_format == "unstructured"
+    if unstructured:
+        okf_assets.lock_claims(db)
     lock_declaration_assets(
         document,
         db,
@@ -1507,6 +1548,13 @@ def _plan_publication(
         root,
         programmatic=programmatic,
     )
+    if unstructured:
+        okf_assets.require_bundles(
+            db,
+            {asset.id for _, asset in outputs.values()},
+            format_owner.family_id if format_owner else None,
+        )
+
     inputs = port_mappings(
         document, "inputPorts", db, actor, root, programmatic=programmatic
     )
@@ -2068,7 +2116,9 @@ def publication_validation(
         family_id=plan.family.id if plan.family else None,
         exposed_asset_ids=sorted(snapshot_asset_ids(plan.snapshot)),
         schema_sha256=SCHEMA_SHA256,
-        limitations=LIMITATIONS,
+        limitations=[*LIMITATIONS, OKF_LIMITATION]
+        if plan.root.data_format == "unstructured"
+        else LIMITATIONS,
         evidence_issues=plan.evidence_issues,
         comparison=plan.comparison,
         existing_release_id=plan.existing_release.id if plan.existing_release else None,
@@ -2218,6 +2268,7 @@ def publish(
             db.flush()
             product = DataProduct(
                 family_id=family.id,
+                data_format=plan.root.data_format,
                 major_version=semantic_version(plan.version)[0],
                 environment=plan.root.environment,
                 predecessor_id=plan.predecessor.id if plan.predecessor else None,
@@ -2344,7 +2395,7 @@ def publish(
                     "version_progression",
                     "family_membership",
                 ],
-                "limitations": LIMITATIONS,
+                "limitations": validation.limitations,
                 "provenance": "supplied_unverified"
                 if provenance is not None
                 else "not_supplied",
@@ -2533,6 +2584,7 @@ def create_draft(
             raise invalid("Description must be an object")
         product = DataProduct(
             family_id=family.id,
+            data_format=plan.root.data_format,
             environment=plan.root.environment,
             publication_method="programmatic",
             publication_proposal=application_ownership_proposal(plan.document, actor)
@@ -2744,6 +2796,7 @@ def stage_major_proposal(
         raise invalid("Description must be an object")
     product = DataProduct(
         family_id=plan.family.id,
+        data_format=plan.predecessor.data_format,
         predecessor_id=plan.predecessor.id,
         major_version=semantic_version(plan.version)[0],
         environment=plan.root.environment,
@@ -2991,6 +3044,12 @@ def drift(
             asset.external_qualified_name != mapping.qualified_name
             or asset.status != "active"
             or asset.asset_type.code != mapping.kind
+            or (
+                mapping.kind in okf_assets.BUNDLE_TYPES
+                and not db.scalar(
+                    select(okf_assets.eligible()).where(Asset.id == asset_id)
+                )
+            )
         ):
             changed.append(name)
     inputs: dict[str, tuple[OutputElement, Asset]] = {}

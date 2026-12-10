@@ -115,11 +115,16 @@ const columnOptions = [
   { value: 'frequency', label: 'Update frequency' },
 ];
 const columns = ref(['domain', 'publication', 'status', 'quality', 'contract']);
-const visibleColumns = computed(() =>
-  columns.value.filter(
-    (column) => column !== 'quality' || experienceEnabled('quality_remediation_enabled'),
-  ),
-);
+const visibleColumns = computed(() => {
+  // Keep the contract next to row actions even when optional columns are enabled.
+  const metadata = columns.value.filter(
+    (column) =>
+      column !== 'contract' &&
+      (column !== 'quality' || experienceEnabled('quality_remediation_enabled')),
+  );
+  if (columns.value.includes('contract')) metadata.push('contract');
+  return metadata;
+});
 const columnsMenu = ref<HTMLDetailsElement | null>(null);
 function closeColumns(event: KeyboardEvent) {
   // Escape returns keyboard users to the column chooser without changing preferences.
@@ -714,19 +719,28 @@ onBeforeUnmount(() => {
         message="Data products could not be loaded. Please try again."
         @retry="loadProducts"
       />
-      <div v-else-if="!catalogueTotal" class="data-products-state">
-        <h2>No data products have been added</h2>
-        <p>Data products will appear here when available.</p>
+      <div v-else-if="!catalogueTotal" class="data-products-state marketplace-empty-panel">
+        <h2 class="marketplace-empty-heading">No data products yet</h2>
+        <p class="marketplace-empty-description">
+          Data products appear here once they are available to you in the Marketplace.
+        </p>
         <MarketplacePrimaryAction
           v-if="canCreateProduct"
           label="Create data product"
           @click="emit('create')"
         />
       </div>
-      <div v-else-if="!total" class="data-products-state">
-        <h2>No data products found</h2>
-        <p>Try adjusting your search or filters.</p>
-        <button class="button button-secondary" type="button" @click="clearFilters">
+      <div v-else-if="!total" class="data-products-state marketplace-empty-panel">
+        <h2 class="marketplace-empty-heading">No data products match your filters</h2>
+        <p class="marketplace-empty-description">Try another search or clear your filters.</p>
+        <button
+          class="button button-secondary"
+          type="button"
+          @click="
+            versionScope = 'all';
+            clearFilters();
+          "
+        >
           Clear filters
         </button>
       </div>
@@ -740,14 +754,19 @@ onBeforeUnmount(() => {
             Data products and their publication, quality, and contract information
           </caption>
           <colgroup>
-            <col class="catalog-col-product" />
+            <col />
             <col v-for="column in visibleColumns" :key="column" :class="`catalog-col-${column}`" />
             <col class="catalog-col-actions" />
           </colgroup>
           <thead>
             <tr>
               <th scope="col">Data product</th>
-              <th v-for="column in visibleColumns" :key="column" scope="col">
+              <th
+                v-for="column in visibleColumns"
+                :key="column"
+                :class="{ 'catalog-contract-heading': column === 'contract' }"
+                scope="col"
+              >
                 {{ columnOptions.find((option) => option.value === column)?.label }}
               </th>
               <th scope="col"><span class="sr-only">Actions</span></th>
@@ -994,9 +1013,6 @@ onBeforeUnmount(() => {
 .catalog-table--extended :deep(.marketplace-table) {
   min-width: 1400px;
 }
-.catalog-col-product {
-  width: 30%;
-}
 .catalog-col-domain {
   width: 16%;
 }
@@ -1010,17 +1026,29 @@ onBeforeUnmount(() => {
   width: 12%;
 }
 .catalog-col-contract {
-  width: 11%;
+  /* Fit the longest contract label and keep any surplus space in product information. */
+  width: calc(2 * var(--space-9) + var(--space-2));
 }
 .catalog-col-actions {
   width: calc(var(--space-8) + 2 * var(--space-4));
 }
-.catalog-table--extended .catalog-col-product {
-  width: 25%;
+.catalog-table--extended .catalog-col-domain,
+.catalog-table--extended .catalog-col-status {
+  width: 12%;
+}
+.catalog-table--extended .catalog-col-publication {
+  width: 14%;
+}
+.catalog-table--extended .catalog-col-quality {
+  width: 10%;
 }
 .catalog-table--extended .catalog-col-type,
 .catalog-table--extended .catalog-col-frequency {
-  width: 12%;
+  width: 9%;
+}
+.data-products-table .catalog-contract-heading {
+  padding-inline: var(--space-3);
+  text-align: right;
 }
 .data-products-table :deep(th) {
   height: auto;
@@ -1063,7 +1091,6 @@ onBeforeUnmount(() => {
   color: var(--status-danger);
 }
 .data-products-state {
-  padding: var(--space-6);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--bg-surface);

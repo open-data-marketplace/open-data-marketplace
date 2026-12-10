@@ -312,6 +312,27 @@ it('uses a compact direct-only card for Tags without duplicating the management 
   expect(wrapper.get('button').text()).toBe('Manage classification')
 })
 
+it('shows product confidentiality guidance only in the effective badge tooltip', async () => {
+  const wrapper = mount(ClassificationCard, {
+    props: {
+      target: { target_type: 'DATA_PRODUCT', target_id: 7 },
+      entityName: 'Customer portfolio',
+      loading: false,
+      error: '',
+      result: { ...resolved, target_type: 'DATA_PRODUCT' },
+    },
+  })
+  wrappers.push(wrapper)
+  const guidance = 'Applicable confidentiality propagates to linked Data Assets'
+  expect(wrapper.text()).not.toContain(guidance)
+  await wrapper.get('.classification-levels a').trigger('focus')
+  const tooltip = wrapper.get('[aria-describedby]').attributes('aria-describedby')
+  expect(wrapper.get(`[id="${tooltip}"]`).text()).toContain(guidance)
+  expect(wrapper.get(`[id="${tooltip}"]`).text()).toContain(
+    'Highest applicable classification takes precedence.',
+  )
+})
+
 it('explains authoritative inheritance on hover, preserves links and supports Escape', async () => {
   // The winning source and its path come from the existing authorized page batch.
   const wrapper = mount(ClassificationBadge, {

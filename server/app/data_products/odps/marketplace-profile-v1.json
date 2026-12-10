@@ -84,7 +84,9 @@
             "view",
             "column",
             "collection",
-            "field"
+            "field",
+            "volume",
+            "directory"
           ],
           "title": "Kind",
           "type": "string"
@@ -94,6 +96,45 @@
           "minLength": 1,
           "title": "Qualified Name",
           "type": "string"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "const": "okf",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Format"
+        },
+        "entry_point": {
+          "anyOf": [
+            {
+              "const": "index.md",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry Point"
+        },
+        "validation_evidence": {
+          "anyOf": [
+            {
+              "const": "okf-validation.json",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Validation Evidence"
         },
         "parent": {
           "anyOf": [
@@ -142,6 +183,15 @@
     "root": {
       "additionalProperties": false,
       "properties": {
+        "data_format": {
+          "default": "structured",
+          "enum": [
+            "structured",
+            "unstructured"
+          ],
+          "title": "Data Format",
+          "type": "string"
+        },
         "profile": {
           "const": "marketplace-publishing-v1",
           "title": "Profile",
@@ -241,6 +291,15 @@
     "programmatic_root": {
       "additionalProperties": false,
       "properties": {
+        "data_format": {
+          "default": "structured",
+          "enum": [
+            "structured",
+            "unstructured"
+          ],
+          "title": "Data Format",
+          "type": "string"
+        },
         "profile": {
           "const": "marketplace-publishing-v1",
           "title": "Profile",
@@ -346,7 +405,11 @@
           "type": "string"
         },
         "kind": {
-          "const": "table",
+          "enum": [
+            "table",
+            "volume",
+            "directory"
+          ],
           "title": "Kind",
           "type": "string"
         },
@@ -355,6 +418,45 @@
           "minLength": 1,
           "title": "Qualified Name",
           "type": "string"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "const": "okf",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Format"
+        },
+        "entry_point": {
+          "anyOf": [
+            {
+              "const": "index.md",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry Point"
+        },
+        "validation_evidence": {
+          "anyOf": [
+            {
+              "const": "okf-validation.json",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Validation Evidence"
         },
         "parent": {
           "anyOf": [

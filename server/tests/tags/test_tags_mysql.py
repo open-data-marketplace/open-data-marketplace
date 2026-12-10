@@ -60,16 +60,18 @@ def test_creation_lookup_defaults_and_timestamps(db: Session) -> None:
     assert tag.updated_at > old
 
 
-@pytest.mark.parametrize("field", ["name", "slug"])
-def test_case_insensitive_uniqueness_for_all_writers(db: Session, field: str) -> None:
-    # Raw SQL bypasses normalization, proving case protection resides in MySQL too.
+def test_canonical_name_and_case_insensitive_slug_uniqueness(db: Session) -> None:
+    # SQL writers cannot create case variants or bypass the lowercase registry.
     tag = make_tag(db)
-    values = {"name": uuid4().hex, "slug": uuid4().hex}
-    values[field] = getattr(tag, field).upper()
-    with pytest.raises(DatabaseError), db.begin_nested():
-        db.connection().execute(
-            text("INSERT INTO tags (name, slug) VALUES (:name, :slug)"), values
-        )
+    for values in (
+        {"name": tag.name.upper(), "slug": uuid4().hex},
+        {"name": tag.name, "slug": uuid4().hex},
+        {"name": uuid4().hex, "slug": tag.slug.upper()},
+    ):
+        with pytest.raises(DatabaseError), db.begin_nested():
+            db.connection().execute(
+                text("INSERT INTO tags (name, slug) VALUES (:name, :slug)"), values
+            )
 
 
 @pytest.mark.parametrize(
@@ -187,3 +189,98 @@ def test_repository_flush_does_not_commit(db: Session) -> None:
         transaction.rollback()
     assert repository.get_tag(db, identity) is None
     assert assignment_repository.list_for_entity(db, "glossary", 1) == []
+
+
+def test_source_assignments_reconcile_without_touching_manual_or_other_sources(
+    db: Session,
+) -> None:
+    from app.audit.scan_activity import scan_activity
+    from app.source_systems.model import SourceSystem
+    from app.tags.source_assignments import reconcile_assets
+
+    with scan_activity(db):
+        source, other = [
+            SourceSystem(
+                code=uuid4().hex,
+                name=f"Source tags {uuid4().hex}",
+                source_type="unity_catalog",
+            )
+            for _ in range(2)
+        ]
+        db.add_all([source, other])
+        db.flush()
+        tag = make_tag(db)
+        manual = TagAssignment(tag_id=tag.id, entity_type="data_asset", entity_id=10001)
+        db.add(manual)
+        db.flush()
+        slug, description = tag.slug, tag.description
+        reconcile_assets(db, other.id, {10001: {tag.name: "other"}})
+        reconcile_assets(
+            db,
+            source.id,
+            {
+                10001: {tag.name.upper(): "other-case", tag.name: ""},
+                10002: {tag.name.upper(): None},
+            },
+        )
+
+        def state():
+            return {
+                (row.source_system_id, row.entity_id): (row.id, row.tag_id, row.value)
+                for row in db.scalars(
+                    select(TagAssignment)
+                    .where(TagAssignment.tag_id == tag.id)
+                    .execution_options(populate_existing=True)
+                )
+            }
+
+        initial = state()
+        assert initial[source.id, 10001][1:] == (tag.id, "")
+        assert initial[source.id, 10002][1:] == (tag.id, None)
+        reconcile_assets(
+            db, source.id, {10001: {tag.name: ""}, 10002: {tag.name: None}}
+        )
+        assert state() == initial
+        reconcile_assets(db, source.id, {10001: {tag.name: "updated"}})
+        assert state()[source.id, 10001] == (
+            initial[source.id, 10001][0],
+            tag.id,
+            "updated",
+        )
+        assert state()[source.id, 10002] == initial[source.id, 10002]
+        reconcile_assets(db, source.id, {10001: {}, 10002: {}})
+        assert state() == {
+            identity: row
+            for identity, row in initial.items()
+            if identity[0] != source.id
+        }
+        assert (tag.slug, tag.description) == (slug, description)
+
+
+def test_concurrent_discovery_resolves_one_shared_tag():
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from app.audit.scan_activity import scan_session
+    from app.tags.source_assignments import resolve_names
+
+    name = f"concurrent tag {uuid4().hex}"
+    start = Barrier(2, timeout=10)
+
+    def resolve():
+        with scan_session(lambda: Session(engine)) as db, db.begin():
+            db.execute(text("SET LOCAL lock_timeout = '10s'"))
+            start.wait()
+            return resolve_names(db, {name.upper()}).ids[name]
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first, second = [pool.submit(resolve) for _ in range(2)]
+            assert first.result(timeout=15) == second.result(timeout=15)
+        with Session(engine) as db:
+            assert list(db.scalars(select(Tag.id).where(Tag.name == name))) == [
+                first.result()
+            ]
+    finally:
+        with scan_session(lambda: Session(engine)) as db, db.begin():
+            db.execute(delete(Tag).where(Tag.name == name))

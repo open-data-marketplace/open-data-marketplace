@@ -2,6 +2,7 @@
 
 import json
 import logging
+from _thread import LockType
 from collections import defaultdict
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -10,6 +11,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from functools import wraps
 from pathlib import Path
+from threading import Lock
 from time import perf_counter, process_time
 
 from sqlalchemy import Connection, Engine, event
@@ -41,6 +43,7 @@ PHASES = frozenset(
         "comparison_verification",
         "readiness_verification",
         "source_fingerprinting",
+        "tags",
     }
 )
 OPERATIONS = frozenset(
@@ -52,6 +55,7 @@ OPERATIONS = frozenset(
         "volume_details",
         "directories",
         "table_details",
+        "entity_tags",
         "comment_write",
     }
 )
@@ -105,6 +109,7 @@ class ScanTelemetry:
     cpu_started: float = field(default_factory=process_time)
     phases: dict[str, dict[str, float]] = field(default_factory=dict)
     requests: dict[str, RemoteMeasurements] = field(default_factory=dict)
+    _remote_lock: LockType = field(default_factory=Lock, repr=False)
     database: dict[str, float] = field(default_factory=lambda: defaultdict(float))
     assets: dict[str, int] = field(default_factory=dict)
     application_batches: dict[str, ApplicationBatchMeasurements] = field(
@@ -127,30 +132,31 @@ class ScanTelemetry:
         # Unknown operation names cannot introduce object names or URLs into metric dimensions.
         if operation not in OPERATIONS:
             raise ValueError("Unknown scan operation")
-        metrics = self.requests.setdefault(operation, RemoteMeasurements())
-        metrics.requests += 1
-        metrics.bytes += size
-        metrics.seconds += elapsed
-        metrics.retries += int(retry)
-        metrics.max_seconds = max(metrics.max_seconds, elapsed)
-        # Only numeric HTTP status codes are retained, never upstream exception messages.
-        # Fixed latency buckets retain distributions without storing individual request traces.
-        bucket = next(
-            (
-                limit
-                for limit in (0.01, 0.05, 0.1, 0.5, 1, 5, 30, 300)
-                if elapsed <= limit
-            ),
-            None,
-        )
-        label = str(bucket) if bucket is not None else "over_300"
-        metrics.latency_buckets[label] = metrics.latency_buckets.get(label, 0) + 1
-        key = (
-            str(status)
-            if status is not None and 100 <= status <= 599
-            else "transport_error"
-        )
-        metrics.status_codes[key] = metrics.status_codes.get(key, 0) + 1
+        with self._remote_lock:
+            metrics = self.requests.setdefault(operation, RemoteMeasurements())
+            metrics.requests += 1
+            metrics.bytes += size
+            metrics.seconds += elapsed
+            metrics.retries += int(retry)
+            metrics.max_seconds = max(metrics.max_seconds, elapsed)
+            # Only numeric HTTP status codes are retained, never upstream exception messages.
+            # Fixed latency buckets retain distributions without storing individual request traces.
+            bucket = next(
+                (
+                    limit
+                    for limit in (0.01, 0.05, 0.1, 0.5, 1, 5, 30, 300)
+                    if elapsed <= limit
+                ),
+                None,
+            )
+            label = str(bucket) if bucket is not None else "over_300"
+            metrics.latency_buckets[label] = metrics.latency_buckets.get(label, 0) + 1
+            key = (
+                str(status)
+                if status is not None and 100 <= status <= 599
+                else "transport_error"
+            )
+            metrics.status_codes[key] = metrics.status_codes.get(key, 0) + 1
 
     def snapshot(self) -> dict[str, object]:
         # Elapsed worker time includes application overhead absent from driver-only SQL timings.

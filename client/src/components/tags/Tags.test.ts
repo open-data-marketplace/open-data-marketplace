@@ -123,6 +123,47 @@ describe('Tags card', () => {
     expect(wrapper.text()).toContain('Manage tags')
     expect(api.getTagPermissions).toHaveBeenCalledWith(entityType, 42, expect.any(AbortSignal))
   })
+  it('shows discovered and inherited values without adding them to the manual selection', async () => {
+    vi.mocked(api.getEntityTags).mockResolvedValue([
+      {
+        ...gdpr,
+        manually_assigned: false,
+        source_assignments: [{ source_system_id: 12, value: 'confidential' }],
+      },
+      {
+        ...gdpr,
+        id: 3,
+        name: 'portfolio',
+        slug: 'portfolio',
+        manually_assigned: false,
+        source_assignments: [
+          { source_system_id: 12, value: 'customer', inherited_from_asset_id: 19 },
+        ],
+      },
+      customer,
+    ])
+    const wrapper = track(
+      mount(TagsCard, {
+        props: { entityType: 'data_asset', entityId: 42, entityName: 'Customers' },
+      }),
+    )
+    await flushPromises()
+    expect(wrapper.text()).toContain('confidential')
+    expect(wrapper.text()).toContain('Discovered')
+    expect(wrapper.get('a[href="#tags/3"]').text()).toBe('Portfolio')
+    expect(wrapper.text()).toContain('(Inherited)')
+    await wrapper.get('button.tags-card__manage').trigger('click')
+    await flushPromises()
+    expect(
+      wrapper.findComponent(AssignTagsDialog).find('[aria-label="Remove GDPR"]').exists(),
+    ).toBe(false)
+    expect(
+      wrapper.findComponent(AssignTagsDialog).find('[aria-label="Remove Portfolio"]').exists(),
+    ).toBe(false)
+    expect(
+      wrapper.findComponent(AssignTagsDialog).find('[aria-label="Remove Customer data"]').exists(),
+    ).toBe(true)
+  })
   it('is read-only when backend permission is denied', async () => {
     vi.mocked(api.getTagPermissions).mockResolvedValue({ can_assign: false, contexts: [] })
     const wrapper = track(
@@ -296,6 +337,9 @@ describe('Global Tag management', () => {
     expect(wrapper.text()).toContain('One shared tag catalogue')
     expect(wrapper.text()).toContain('Personal data regulations')
     expect(wrapper.text()).not.toContain('Available in this domain')
+    // Row actions stay hidden until the menu for that Tag is opened.
+    expect(wrapper.find('[aria-label="Deactivate GDPR"]').exists()).toBe(false)
+    await wrapper.get('[aria-label="More actions for GDPR"]').trigger('click')
     await wrapper.get('[aria-label="Deactivate GDPR"]').trigger('click')
     await flushPromises()
     expect(api.updateTag).toHaveBeenCalledWith(1, { is_active: false })
@@ -304,6 +348,9 @@ describe('Global Tag management', () => {
   it('confirms global assignment impact before deletion', async () => {
     const wrapper = track(mount(ManageTagsDialog, { attachTo: document.body }))
     await flushPromises()
+    // Row actions stay hidden until the menu for that Tag is opened.
+    expect(wrapper.find('[aria-label="Delete GDPR"]').exists()).toBe(false)
+    await wrapper.get('[aria-label="More actions for GDPR"]').trigger('click')
     await wrapper.get('[aria-label="Delete GDPR"]').trigger('click')
     await nextTick()
     expect(wrapper.text()).toContain('every assigned entity')

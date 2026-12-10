@@ -296,6 +296,8 @@ class UnityStagedDiscovery:
                         child["diagnostic"] = (
                             "column_metadata_unavailable"
                             if column_status == "incomplete"
+                            else "visibility_unverified"
+                            if column_status == "limited"
                             else None
                         )
                         children.append(child)

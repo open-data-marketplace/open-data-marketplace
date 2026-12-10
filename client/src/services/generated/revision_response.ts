@@ -3,6 +3,8 @@ import type { Author } from './author'
 import type { ProductChanges } from './product_changes'
 import type { JsonValue } from './json_value'
 import type { AccessPolicyDocumentOutput } from './access_policy_document_output'
+import type { BundleBinding } from './bundle_binding'
+import type { BundleDecision } from './bundle_decision'
 import type { TableBinding } from './table_binding'
 
 export interface RevisionResponse {
@@ -27,5 +29,7 @@ export interface RevisionResponse {
   odcs_yaml?: string | null
   odcs_document?: Record<string, JsonValue> | null
   policies?: AccessPolicyDocumentOutput | null
+  bundles?: BundleBinding[]
+  requester_bundle_decisions?: BundleDecision[]
   bindings?: TableBinding[] | null
 }

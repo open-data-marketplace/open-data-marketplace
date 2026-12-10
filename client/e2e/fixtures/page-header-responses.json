@@ -1,4 +1,12 @@
 {
+  "GET /api/auth/providers": {
+    "status": 200,
+    "body": {
+      "local": true,
+      "microsoft": false,
+      "google": false
+    }
+  },
   "GET /api/data-products/1/publication-detail": {
     "status": 200,
     "body": {

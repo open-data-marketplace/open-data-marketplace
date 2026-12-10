@@ -1,6 +1,8 @@
 import { anonymousVisitor } from './accessState'
 import { request } from './auth'
 import type { TagResponse } from './generated/tag_response'
+import type { TagOverviewPage } from './generated/tag_overview_page'
+import type { TagOverviewQuery } from './generated/tag_overview_query'
 import type { TagPage } from './generated/tag_page'
 import type { TagCreate } from './generated/tag_create'
 import type { TagPatch } from './generated/tag_patch'
@@ -32,6 +34,20 @@ export function listTags(
   if (options.search) params.set('search', options.search)
   if (options.isActive !== undefined) params.set('is_active', String(options.isActive))
   return request(`/tags?${params}`, 'GET', undefined, undefined, signal)
+}
+
+export function listTagOverview(
+  options: Required<TagOverviewQuery>,
+  signal?: AbortSignal,
+): Promise<TagOverviewPage> {
+  // The catalogue sorts and searches across the full authorised tag population.
+  const params = new URLSearchParams({
+    search: options.search,
+    sort: options.sort,
+    offset: String(options.offset),
+    limit: String(options.limit),
+  })
+  return request(`/tags/overview?${params}`, 'GET', undefined, undefined, signal)
 }
 
 export function entityTagsPath(type: EntityType, id: number): string {

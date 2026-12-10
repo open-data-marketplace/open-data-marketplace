@@ -109,6 +109,15 @@ def create_successor(
                     "TARGET_IDENTITY",
                     f"/{field}",
                 )
+        if (
+            "data_format" in data.model_fields_set
+            and data.data_format != predecessor.data_format
+        ):
+            raise publishing.invalid(
+                "The successor inherits its predecessor’s data format",
+                "TARGET_IDENTITY",
+                "/data_format",
+            )
         if data.certification_status:
             raise publishing.invalid(
                 "A new major starts uncertified; certification and approvals are not copied.",

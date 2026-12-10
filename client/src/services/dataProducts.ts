@@ -16,6 +16,8 @@ export interface DataProductQuery {
   offset?: number
   limit?: number
   domainIds?: string[]
+  dataFormat?: DataProduct['data_format']
+  forConsumption?: boolean
   statuses?: string[]
   types?: string[]
   certifications?: string[]
@@ -40,6 +42,8 @@ export function queryDataProducts(
   })
   if (options.nameDefinitionOnly && options.search?.trim())
     params.set('name_definition_only', 'true')
+  if (options.forConsumption) params.set('for_consumption', 'true')
+  if (options.dataFormat) params.set('data_format', options.dataFormat)
   for (const id of options.domainIds ?? []) params.append('domain_ids', id)
   for (const value of options.statuses ?? []) params.append('statuses', value)
   for (const value of options.types ?? []) params.append('types', value)

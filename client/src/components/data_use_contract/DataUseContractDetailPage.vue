@@ -490,6 +490,7 @@ const pageNavigationItems = computed(() =>
         v-if="contract.current_revision_id"
         v-show="activeSection === 'data-contract' || activeSection === 'revisions'"
         :contract="contract"
+        :requester="contract.requested_by_user_id === currentUser.id"
         :section="activeSection === 'revisions' ? 'revisions' : 'data-contract'"
         @saved="load(false)"
       />
@@ -719,6 +720,9 @@ const pageNavigationItems = computed(() =>
                         <a class="text-link" :href="`#products/${approval.data_product_id}`">{{
                           approval.data_product.name
                         }}</a>
+                        <p v-if="approval.data_product.data_format === 'unstructured'">
+                          Unstructured
+                        </p>
                         <!-- Approval decisions need a short preview, with the full definition still available. -->
                         <DescriptionPreview
                           class="detail-product-definition"
@@ -853,9 +857,9 @@ const pageNavigationItems = computed(() =>
           <div class="detail-dialog-heading">
             <h2 id="detail-approval-title" tabindex="-1">Approve data product usage?</h2>
             <p>
-              Review the requested tables and columns. Your selections and reason form the addendum,
-              which is saved when you approve usage. The assigned Data Product Owner remains
-              unchanged; approval may change the overall Data Use Contract status.
+              Review the requested data scope. Your selections and reason form the addendum, which
+              is saved when you approve usage. The assigned Data Product Owner remains unchanged;
+              approval may change the overall Data Use Contract status.
             </p>
           </div>
           <button
@@ -876,6 +880,10 @@ const pageNavigationItems = computed(() =>
           <div>
             <dt>Use case</dt>
             <dd>{{ contract?.use_case.name }}</dd>
+          </div>
+          <div>
+            <dt>Use Case Activity</dt>
+            <dd>{{ contract?.use_case_activity.name }}</dd>
           </div>
           <div>
             <dt>Data product</dt>

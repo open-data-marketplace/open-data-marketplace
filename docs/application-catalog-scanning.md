@@ -238,10 +238,14 @@ ready; partial metadata, failure and cancellation cannot. A completely scanned
 empty catalog may contain no publishable tables.
 
 Readiness is historical evidence, not a reservation or a guarantee that every
-Product reference exists or remains valid. Publication checks exact current table
-identity, eligibility, domain, lifecycle, column evidence, ownership, family and
-version rules. Programmatic publication remains table-only. No vector/search
-indexing wait or new post-scan compatibility processing is introduced.
+Product reference exists or remains valid. Publication checks current catalog identity, eligibility, domain, lifecycle,
+ownership, family and version rules. Structured outputs use column evidence
+where applicable. Unstructured outputs reference active Unity Catalog OKF bundle
+roots with both marker files present in scanned metadata. Marker presence does
+not assess the producer validation evidence. OKF selection also requires fresh
+root and marker observations when a containing volume or schema is reobserved.
+Permission-filtered omissions can therefore remove publication eligibility while
+retaining historical Asset identities.
 
 Submission and polling have process-local IP/global protections and authenticated
 per-application budgets spanning credentials. These are not cluster-wide quotas.
@@ -338,3 +342,27 @@ allowance or database schema changes. Exact indexed binding lookups project only
 small identity fields. Normal response construction and atomic enqueue/receipt
 commit remain unchanged. Replay still checks current visibility and permissions;
 revocation while waiting or retargeting can veto the request.
+
+### Databricks direct tags
+
+A Databricks Unity Catalog metadata scan refreshes direct tags on the eligible
+catalogs, schemas, tables, views, columns and volumes it observed. Tag
+refresh runs independently of structural fingerprints, including on scoped and
+unchanged rescans. Canonical source-local asset identities determine which
+Marketplace assets receive the assignments. OSS Unity Catalog and individual
+volume directories and files are outside native tag coverage.
+
+The REST adapter uses the paginated Databricks entity tag assignment API and
+requires no SQL warehouse. The Databricks-native adapter also uses its configured
+warehouse to read authorized direct tags from information schema in bounded
+batches. It confirms apparent removals and ambiguous empty values using REST.
+Missing SQL relations, incomplete results, or permission failures fall back
+to the REST tag API. Successful REST enumeration can establish an empty
+assignment set. Denied, malformed or incomplete REST results retain existing
+links on the affected assets and prevent the scan from reporting tag completion.
+
+Both readers reuse the shared Marketplace tag registry. Ordinary and governed
+assignments are metadata labels and do not change source policies, Marketplace
+classifications or access. Parent tags stay on the asset where they were
+directly assigned. See [Databricks tag semantics](https://docs.databricks.com/aws/en/database-objects/tags)
+and the [tag assignment API](https://docs.databricks.com/api/uc-entity-tag-assignments/v1/entity-tag-assignment).

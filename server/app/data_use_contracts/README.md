@@ -95,3 +95,46 @@ Database changes must preserve historical declarations, decisions, hashes, times
 | Database and migration | Failed writes roll back atomically. Historical revisions remain immutable. Concurrent decisions update pointers safely. Migrations preserve historical evidence. |
 | Browser | Consumers and owners can submit, review, narrow, approve, compare, and export a contract. YAML downloads match the stored artifacts for current and historical revisions. |
 | End-to-end | The full workflow operates through real authentication, authorization, persistence, approval, and export. |
+## OKF bundle consumption
+
+Consumer requests can include structured products and published OKF products in
+one Data Use Contract. The request selector supports server-side format
+filtering. For each unstructured product, preview captures the exact published
+release and its bundle roots from publication evidence and persisted catalogue
+metadata. A new review includes the complete inventory by default. Saving a
+draft retains its fingerprint and decisions, and editing it rotates the
+confirmation key so a stale tab cannot submit a changed request.
+
+A bundle policy is a complete Include or Exclude decision over one published
+root. An included root covers all descendants. A request requires an included
+bundle for each unstructured product. Conflicting decisions over overlapping
+roots, file paths, and relational policies on bundles are rejected. Product
+owners can narrow the original requester scope and record a reason through the
+ordinary owner approval workflow. Each approved unstructured product must
+retain a bundle. Owners who intend to deny the entire product use rejection.
+
+ODCS stays at v3.2.0. Bundle-bearing contracts use Marketplace extension v2.
+Their `schema` contains real `volume` and `directory` objects without column
+properties. The existing `assetIdentity` property records the canonical
+source, namespace and volume. The `knowledgeFormat` property records the two
+marker references and recursive inclusion. The `contractScope` extension
+preserves the published release identity, full inventory, decisions and
+derived `effective_bundles` allowlist alongside structured `effective_access`.
+Structured generation remains on v1, and retained v1 bundle receipts remain
+readable without rewriting their YAML. Excluded bundles remain visible in
+the descriptive inventory and revision history. Contract readers use the
+captured revision rather than the current catalogue release.
+
+Approved bundle-bearing contracts, including mixed contracts, remain blocked
+from physical deployment. The existing SQL deployment path is available to
+structured-only contracts. Bundle deployment requires a separate provisioner
+that understands the `effective_bundles` boundary and can return evidence for
+that individual scope. Whole-volume privileges cannot enforce independently
+governed directory exclusions.
+
+Requesters can amend bundle decisions against the current approved revision.
+The previous effective scope remains unchanged until reapproval. The existing
+full amendment API can submit changed bundle bindings against the authoritative
+current publication for a participating product. The browser amendment editor
+changes decisions against the captured release. Changing participating Products
+still requires a new usage request.

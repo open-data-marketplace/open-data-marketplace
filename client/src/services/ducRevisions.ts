@@ -47,6 +47,17 @@ export const readRevision = (contract: number, revision: number) =>
     'GET',
   )
 
+// Requester amendments retain the exact approved revision until changed product owners approve.
+export const amendBundles = (
+  contract: number,
+  data: import('./generated/bundle_amendment_request').BundleAmendmentRequest,
+) =>
+  request<RevisionResponse>(
+    `/data-use-contracts/${contract}/revisions/bundle-amendments`,
+    'POST',
+    data,
+  )
+
 export function revisionError(cause: unknown, fallback: string): string {
   // Show server-provided field diagnostics, omitting rejected inputs and internal exception context.
   if (cause instanceof ApiError && Array.isArray(cause.detail)) {

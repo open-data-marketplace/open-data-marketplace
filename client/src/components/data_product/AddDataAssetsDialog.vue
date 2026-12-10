@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue';
 import { useAssetSelection } from '../../composables/useAssetSelection';
-import { CheckCircle2, Search, X } from '@lucide/vue';
+import { CheckCircle2, Folder, Search, X } from '@lucide/vue';
 import TagDialogShell from '../tags/TagDialogShell.vue';
 import RetryNotice from '../shared/RetryNotice.vue';
 import { listAssetTypes, type AssetType } from '../../services/assets';
@@ -10,10 +10,12 @@ import type { ProductAssetSource } from '../../services/generated/product_asset_
 import {
   listAvailableDataProductAssets,
   type AvailableDataProductAsset,
+  type DataFormat,
 } from '../../services/dataProductAssets';
 
 const props = defineProps<{
   productId?: number;
+  dataFormat?: DataFormat;
   domainId?: number | null;
   domainName?: string;
   excludedIds: number[];
@@ -32,6 +34,7 @@ const emit = defineEmits<{
   restart: [];
 }>();
 const id = useId();
+const unstructured = computed(() => props.dataFormat === 'unstructured');
 const step = ref(0);
 const headings = ['1. Find assets', '2. Review selection', '3. Provide motivation'];
 const heading = ref<HTMLElement>();
@@ -54,7 +57,7 @@ const optionsLoaded = ref(false);
 const visibleResults = computed(() =>
   results.value.filter(
     (asset) =>
-      types.value.some((type) => type.id === asset.asset_type_id) &&
+      (unstructured.value || types.value.some((type) => type.id === asset.asset_type_id)) &&
       !props.excludedIds.includes(asset.id),
   ),
 );
@@ -72,6 +75,11 @@ function toggle(asset: AvailableDataProductAsset) {
 }
 function physicalPath(asset: AvailableDataProductAsset) {
   // Canonical locators carry namespace segments independently of the visible asset name.
+  if (asset.bundle_location)
+    return (
+      asset.bundle_location.join(' › ') +
+      (asset.bundle_location.length === 3 ? ' (volume root)' : '')
+    );
   const locator = asset.external_qualified_name;
   if (!locator || locator === asset.name) return '';
   const parts = /^[\w+.-]+:\/\/[^/]+\/(.+)$/.exec(locator)?.[1]?.split('/');
@@ -91,7 +99,7 @@ async function search() {
   loading.value = true;
   searchError.value = '';
   try {
-    if (!optionsLoaded.value) {
+    if (!optionsLoaded.value && !unstructured.value) {
       const assetTypes = await listAssetTypes(false);
       if (current !== sequence) return;
       types.value = assetTypes.items.filter((type) => type.code === 'table');
@@ -99,6 +107,7 @@ async function search() {
     const page = await listAvailableDataProductAssets(
       props.productId,
       {
+        dataFormat: props.dataFormat,
         domainId: props.productId === undefined ? (props.domainId ?? undefined) : undefined,
         search: filters.search,
         assetTypeId: filters.assetTypeId ? Number(filters.assetTypeId) : undefined,
@@ -202,7 +211,11 @@ onBeforeUnmount(() => {
               v-model="filters.search"
               type="search"
               aria-label="Search data assets"
-              placeholder="Search table, schema, or catalog…"
+              :placeholder="
+                unstructured
+                  ? 'Search directory, volume, schema, or catalog…'
+                  : 'Search table, schema, or catalog…'
+              "
               autofocus
             />
           </label>
@@ -219,7 +232,11 @@ onBeforeUnmount(() => {
                 {{ system.name }} · {{ sourceLabels.get(system.id) }}
               </option>
             </select>
-            <select v-model="filters.assetTypeId" aria-label="Filter by asset type">
+            <select
+              v-if="!unstructured"
+              v-model="filters.assetTypeId"
+              aria-label="Filter by asset type"
+            >
               <option value="">All asset types</option>
               <option v-for="type in types" :key="type.id" :value="String(type.id)">
                 {{ type.name }}
@@ -231,6 +248,9 @@ onBeforeUnmount(() => {
             </label>
           </div>
           <p class="asset-filter-help">
+            <template v-if="unstructured"
+              >Only knowledge bundles containing index.md and okf-validation.json are shown.
+            </template>
             Assets assigned to another product family cannot be selected.
           </p>
           <RetryNotice v-if="searchError" :message="searchError" @retry="search" />
@@ -267,7 +287,11 @@ onBeforeUnmount(() => {
                       @change="toggle(asset)"
                     />
                     <span class="asset-choice-name">
-                      <strong>{{ asset.display_name || asset.name }}</strong>
+                      <strong
+                        ><Folder v-if="unstructured" :size="14" aria-hidden="true" />{{
+                          asset.display_name || asset.name
+                        }}</strong
+                      >
                       <small v-if="physicalPath(asset)">{{ physicalPath(asset) }}</small>
                     </span>
                     <span class="asset-result-source">
@@ -276,7 +300,9 @@ onBeforeUnmount(() => {
                         sourceLabels.get(asset.source_system_id)
                       }}</small>
                     </span>
-                    <span class="asset-result-type">{{ asset.asset_type_name }}</span>
+                    <span class="asset-result-type">{{
+                      unstructured ? 'OKF bundle' : asset.asset_type_name
+                    }}</span>
                     <span class="asset-result-status" :id="`${id}-unavailable-${asset.id}`">
                       {{ unavailable(asset) ? 'Assigned elsewhere' : 'Available' }}
                     </span>
@@ -312,11 +338,19 @@ onBeforeUnmount(() => {
           </nav>
         </template>
         <template v-else-if="step === 1">
+          <p v-if="unstructured">
+            All files and subdirectories within each selected knowledge bundle are included.
+            Validation evidence has not been assessed.
+          </p>
           <p>Review the assets you want to add.</p>
           <ul class="asset-choices asset-review-choices">
             <li v-for="asset in selected" :key="asset.id" class="asset-review-row">
               <span class="asset-choice-name">
-                <strong>{{ asset.display_name || asset.name }}</strong>
+                <strong
+                  ><Folder v-if="unstructured" :size="14" aria-hidden="true" />{{
+                    asset.display_name || asset.name
+                  }}</strong
+                >
                 <small v-if="physicalPath(asset)">{{ physicalPath(asset) }}</small>
               </span>
               <span class="asset-result-source">
@@ -325,7 +359,9 @@ onBeforeUnmount(() => {
                   {{ sourceLabels.get(asset.source_system_id) }}
                 </small>
               </span>
-              <span class="asset-result-type">{{ asset.asset_type_name }}</span>
+              <span class="asset-result-type">{{
+                unstructured ? 'OKF bundle' : asset.asset_type_name
+              }}</span>
               <button
                 type="button"
                 class="tag-icon-button"

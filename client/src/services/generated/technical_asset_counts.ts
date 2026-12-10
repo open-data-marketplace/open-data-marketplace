@@ -7,4 +7,7 @@ export interface TechnicalAssetCounts {
   table?: number
   view?: number
   column?: number
+  volume?: number
+  directory?: number
+  file?: number
 }

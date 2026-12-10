@@ -237,11 +237,8 @@ def test_consolidated_submission_preserves_forty_columns_and_two_owner_assignmen
     assert contract.use_case_id == w.case.id
     assert contract.use_case_activity_id == w.contract.use_case_activity_id
     assert row.odcs_yaml is not None
-    assert (
-        f"data_use_contract_id: {contract.id}\n    use_case_activity_id: {contract.use_case_activity_id}"
-        in row.odcs_yaml
-    )
-    document = json.loads(json.dumps(row.odcs_document))
+    document = yaml.safe_load(row.odcs_yaml)
+    assert document == row.odcs_document
     assert document["apiVersion"] == "v3.2.0" and "models" not in document
     assert PinnedODCSValidator().validate(document, "v3.2.0") == []
     # Export the actual validated fixture document for inspection and documentation, without changing application records.
@@ -261,6 +258,8 @@ def test_consolidated_submission_preserves_forty_columns_and_two_owner_assignmen
         "finance.customer.customer_profile",
     }
     scope = ContractScope.model_validate(custom_value(document, SCOPE_PROPERTY))
+    assert scope.data_use_contract_id == contract.id
+    assert scope.use_case_activity_id == contract.use_case_activity_id
     assert len(scope.policies.columns) == 40 and all(
         column.action == "include" for column in scope.policies.columns
     )

@@ -58,6 +58,21 @@ function explain(
       expected: columnSchema(element),
       observed: 'Column not found',
     }
+  if (change.code === 'OKF_BUNDLE_UNAVAILABLE' || change.code === 'OKF_BUNDLE_MARKERS_MISSING') {
+    const missingMarkers = change.code === 'OKF_BUNDLE_MARKERS_MISSING'
+    const title = missingMarkers ? 'OKF bundle markers missing' : 'OKF bundle unavailable'
+    return {
+      title,
+      summary: missingMarkers
+        ? `${name} is missing one or more required marker files`
+        : `${name} is unavailable at its published location`,
+      subject,
+      expected: missingMarkers
+        ? 'Both index.md and okf-validation.json at the bundle root'
+        : text(element.qualified_name),
+      observed: missingMarkers ? 'One or both required markers are absent' : 'Bundle not found',
+    }
+  }
   if (change.code === 'COLUMN_ADDED')
     return {
       title: 'Required column added',

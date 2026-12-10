@@ -63,6 +63,59 @@ class TableAccessDecision(PolicyModel):
     reason: Text
 
 
+class BundleDecision(PolicyModel):
+    # The bundle root is the only selectable unit for unstructured access.
+    data_product_id: Identity
+    bundle_asset_id: Identity
+    action: Literal["include", "exclude"]
+    reason: Text
+
+
+class BundleLocation(PolicyModel):
+    # Bind the recursive root to the same catalogue/schema namespace used by structured ODCS servers.
+    source_system_id: Identity
+    source_system_code: Text
+    source_type: Text
+    environment: str | None = None
+    catalog: Text
+    schema_name: Text
+    volume: Text
+    volume_asset_id: Identity
+    directory_parts: list[Text] = Field(default_factory=list)
+    server_reference: Text
+    canonical_uri: Text
+
+
+class BundleBinding(PolicyModel):
+    # Immutable publication evidence supplies the exact source URI and release.
+    data_product_id: Identity
+    bundle_asset_id: Identity
+    release_id: Identity
+    odcs_object_id: StableId | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    release_version: Text
+    data_format: Literal["unstructured"] = "unstructured"
+    kind: Literal["volume", "directory"]
+    logical_name: Text
+    qualified_name: Text
+    format: Literal["okf"] = "okf"
+    location: BundleLocation | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    entry_point: Literal["index.md"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    validation_evidence: Literal["okf-validation.json"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    inclusion_scope: Literal["recursive"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    description: str | None = None
+    classification_code: ClassificationCode = "UNCLASSIFIED"
+
+
 class RowFilterPolicy(PolicyModel):
     # A caller-retained UUID allows predicate modifications to be compared as one filter.
     filter_id: UUID
@@ -96,6 +149,9 @@ class AccessPolicyDocument(PolicyModel):
     tables: list[TableAccessDecision] = Field(
         default_factory=list, max_length=500, exclude_if=lambda value: not value
     )
+    bundles: list[BundleDecision] = Field(
+        default_factory=list, max_length=500, exclude_if=lambda value: not value
+    )
     columns: list[ColumnPolicy] = Field(default_factory=list, max_length=2000)
     row_filters: list[RowFilterPolicy] = Field(default_factory=list, max_length=500)
     product_conditions: list[ProductConditions] = Field(
@@ -108,6 +164,7 @@ class AccessPolicyDocument(PolicyModel):
         # A complete snapshot has one decision for a column and one identity per filter.
         for identities in (
             [(t.data_product_id, t.table_asset_id) for t in self.tables],
+            [(b.data_product_id, b.bundle_asset_id) for b in self.bundles],
             [
                 (c.data_product_id, c.table_asset_id, c.column_asset_id)
                 for c in self.columns
@@ -239,6 +296,9 @@ class ScopeSnapshot(PolicyModel):
     bindings_complete: bool
     policies: AccessPolicyDocument
     tables: list[TableSnapshot] = Field(default_factory=list)
+    bundles: list[BundleBinding] = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     document_properties: dict[str, JsonValue] = Field(default_factory=dict)
 
 
@@ -308,6 +368,12 @@ class RevisionResponse(PolicyModel):
     )
     policies: AccessPolicyDocument | None = Field(
         default=None, exclude_if=lambda value: value is None
+    )
+    bundles: list[BundleBinding] = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
+    requester_bundle_decisions: list[BundleDecision] = Field(
+        default_factory=list, exclude_if=lambda value: not value
     )
     bindings: list[TableBinding] | None = Field(
         default=None, exclude_if=lambda value: value is None

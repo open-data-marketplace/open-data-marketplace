@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tagDisplayName } from '../tags/tagPresentation';
 import MarketplaceFilterPanel from '../shared/MarketplaceFilterPanel.vue';
 import MarketplacePage from '../shared/MarketplacePage.vue';
 import searchArtwork from '../../assets/hero-search-calm.svg?no-inline';
@@ -882,7 +883,7 @@ const pageNavigationItems = computed(() =>
               class="tag-detail-classification"
               compact
               :target="{ target_type: 'TAG', target_id: props.tagId }"
-              :entity-name="tag.name"
+              :entity-name="tagDisplayName(tag.name)"
               :result="classifications.get(`TAG:${props.tagId}`)"
               :loading="classificationsLoading"
               :error="classificationsError"
@@ -1346,11 +1347,11 @@ const pageNavigationItems = computed(() =>
           >
             <div
               v-if="!query && !props.tagId && !props.classificationCode"
-              class="search-empty-state"
+              class="search-empty-state marketplace-empty-panel"
             >
               <MarketplaceIcon name="search" />
-              <h2>Search the Marketplace</h2>
-              <p>
+              <h2 class="marketplace-empty-heading">Search the Marketplace</h2>
+              <p class="marketplace-empty-description">
                 Find data assets, data products, business terms, logical models, entities,
                 attributes, business rules, domains, use cases and glossaries.
               </p>
@@ -1392,23 +1393,25 @@ const pageNavigationItems = computed(() =>
               Loading search results...
             </p>
             <template v-else-if="response && response.total === 0">
-              <div class="search-empty-state">
-                <h2 v-if="props.classificationCode">
+              <div class="search-empty-state marketplace-empty-panel">
+                <h2 class="marketplace-empty-heading" v-if="props.classificationCode">
                   {{
                     activeFilters || query || activeTab !== 'all'
                       ? 'No matching items. Try adjusting your filters.'
                       : 'No accessible entities have this classification.'
                   }}
                 </h2>
-                <h2 v-else-if="props.tagId">
+                <h2 class="marketplace-empty-heading" v-else-if="props.tagId">
                   {{
                     activeFilters || activeTab !== 'all'
                       ? 'No matching items. Try adjusting your filters.'
                       : 'No accessible items are associated with this tag.'
                   }}
                 </h2>
-                <h2 v-else>No results for “{{ query }}”</h2>
-                <p v-if="!props.tagId">Try a different search term or remove some filters.</p>
+                <h2 class="marketplace-empty-heading" v-else>No results for “{{ query }}”</h2>
+                <p class="marketplace-empty-description" v-if="!props.tagId">
+                  Try a different search term or remove some filters.
+                </p>
                 <button
                   v-if="activeFilters"
                   type="button"
@@ -2201,15 +2204,7 @@ const pageNavigationItems = computed(() =>
   height: 16px;
   color: var(--link-color);
 }
-.search-empty-state {
-  display: grid;
-  min-height: 260px;
-  align-content: center;
-  justify-items: center;
-  gap: var(--space-2);
-  padding: var(--space-5);
-  text-align: center;
-}
+
 .search-empty-state > :deep(.icon) {
   width: 38px;
   height: 38px;
@@ -2217,8 +2212,6 @@ const pageNavigationItems = computed(() =>
 }
 .search-empty-state h2 {
   margin: 0;
-  color: var(--fg-heading);
-  font-size: var(--font-size-section-title);
 }
 .search-empty-state p {
   max-width: 560px;

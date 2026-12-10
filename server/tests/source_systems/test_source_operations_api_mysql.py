@@ -580,6 +580,9 @@ def test_detail_aggregates_do_not_bloat_lists(context) -> None:
         "column": 1,
         "collection": 0,
         "field": 0,
+        "volume": 0,
+        "directory": 0,
+        "file": 0,
     }
     assert data["relationship_count"] == 1 and data["sync_status"] == "succeeded"
     assert data["last_successful_sync_at"] and data["latest_sync_run"]

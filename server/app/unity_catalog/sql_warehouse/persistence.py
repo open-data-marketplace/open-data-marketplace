@@ -191,43 +191,10 @@ def enrich(
         from app.unity_catalog.sql_warehouse.normalization import fill_missing
 
         fill_missing(db, asset, phase, row)
-        if phase.endswith("_tags"):
-            assign_tag(db, asset, row)
         outcome.matched += 1
     if changed:
         db.flush()
         finalize_history_unit(db, asset_ids=changed, seal_source_id=context.source_id)
-
-
-def assign_tag(db: Session, asset: Asset, row: Row) -> None:
-    # Provider labels reuse Marketplace Tags; their exact key/value remains in sourced enrichment metadata.
-    from app.tags.models import Tag, TagAssignment
-
-    key, value = row.get("tag_name"), row.get("tag_value")
-    if not key or value is None:
-        return
-    digest = fingerprint([key, value])
-    slug = "databricks-" + digest
-    tag = db.scalar(select(Tag).where(Tag.slug == slug))
-    if tag is None:
-        tag = Tag(
-            name=("Databricks: " + key + "=" + value)[:80] + " " + digest[:12],
-            slug=slug,
-            description="Imported Databricks governance tag; exact provider key/value is retained on the Asset.",
-        )
-        db.add(tag)
-        db.flush()
-    exists = db.scalar(
-        select(TagAssignment.id).where(
-            TagAssignment.tag_id == tag.id,
-            TagAssignment.entity_type == "data_asset",
-            TagAssignment.entity_id == asset.id,
-        )
-    )
-    if exists is None:
-        db.add(
-            TagAssignment(tag_id=tag.id, entity_type="data_asset", entity_id=asset.id)
-        )
 
 
 def event_times(

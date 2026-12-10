@@ -344,9 +344,16 @@ test('loading, empty, error and recovery text keeps the same hierarchy in both t
       state.emptyProducts = true
       state.holdProducts = false
       state.pending.splice(0).forEach((resolve) => resolve())
-      await expect(
-        page.getByRole('heading', { name: 'No data products have been added' }),
-      ).toBeVisible()
+      const emptyHeading = page.getByRole('heading', { name: 'No data products yet' })
+      await expect(emptyHeading).toHaveCSS('font-size', '19px')
+      await expect(emptyHeading).toHaveCSS('font-weight', '600')
+      const emptyDescription = page.locator('.data-products-state p')
+      await expect(emptyDescription).toHaveCSS('font-size', '14px')
+      await expect(emptyDescription).toHaveCSS('font-weight', '400')
+      const emptyPanel = page.locator('.data-products-state')
+      await expect(emptyPanel).toHaveCSS('padding-top', width <= 720 ? '16px' : '24px')
+      await expect(emptyPanel).toHaveCSS('row-gap', '8px')
+      await expect(emptyPanel).toHaveCSS('justify-items', 'start')
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
       await page.screenshot({
         path: testInfo.outputPath(`empty-${width}-${theme}.png`),

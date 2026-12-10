@@ -5,15 +5,22 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.assets.model import Asset
+from app.data_products.model import DataProductRelease
+from app.data_use_contracts.bundle_scope import (
+    product_formats,
+    validate_release_bindings,
+)
 from app.data_use_contracts.models import DataUseContract
 from app.data_use_contracts.native_types import column_metadata
 from app.data_use_contracts.odcs_extension import (
     ASSET_PROPERTY,
     AssetIdentity,
+    bundle_object,
     custom_value,
     validate_extension,
 )
 from app.data_use_contracts.physical_locations import (
+    UNITY_SOURCE_TYPES,
     resolve_location,
     validate_column_location,
 )
@@ -33,6 +40,35 @@ def validate_marketplace_extension(
         return
     scope = validate_extension(proposal.odcs_document, proposal.policies)
     products = {approval.data_product_id for approval in contract.data_products}
+    unstructured = product_formats(db, products)
+    validate_release_bindings(db, scope.bundles, unstructured)
+    if scope.use_case_id is not None and scope.use_case_id != contract.use_case_id:
+        raise invalid(
+            "ODCS_EXTENSION",
+            "customProperties.use_case_id",
+            "Use Case must match the contract activity",
+        )
+    for item in scope.product_releases:
+        release = db.get(DataProductRelease, item.release_id)
+        if (
+            item.data_product_id not in products
+            or release is None
+            or release.data_product_id != item.data_product_id
+            or release.version != item.version
+            or (item.data_format == "unstructured")
+            != (item.data_product_id in unstructured)
+        ):
+            raise invalid(
+                "ODCS_EXTENSION",
+                "customProperties.product_releases",
+                "Each captured release must match its participating Product",
+            )
+    if any(binding.data_product_id in unstructured for binding in proposal.bindings):
+        raise invalid(
+            "BUNDLE_SCOPE",
+            "bindings",
+            "Unstructured products cannot carry table bindings",
+        )
     if (
         scope.data_use_contract_id != contract.id
         or scope.use_case_activity_id != contract.use_case_activity_id
@@ -171,6 +207,47 @@ def validate_marketplace_extension(
                     "schema.properties",
                     "Physical name, type and known nullability must match discovered column metadata",
                 )
+    for binding in scope.bundles:
+        if binding.odcs_object_id is not None and not semantic_equal(
+            objects.get(binding.odcs_object_id), bundle_object(binding)
+        ):
+            raise invalid(
+                "BUNDLE_SCOPE",
+                "schema",
+                "ODCS bundle objects must match the captured recursive roots",
+            )
+        location = binding.location
+        if location is None:
+            continue
+        used_servers.add(location.server_reference)
+        matching = [
+            entry
+            for entry in servers
+            if entry.get("server") == location.server_reference
+        ]
+        if (
+            len(matching) != 1
+            or matching[0].get("catalog") != location.catalog
+            or matching[0].get("schema") != location.schema_name
+        ):
+            raise invalid(
+                "SOURCE_LOCATION",
+                "servers",
+                "Each bundle requires its captured source namespace",
+            )
+        source = custom_value(matching[0], "sourceIdentity")
+        if (
+            not isinstance(source, dict)
+            or source.get("source_system_id") != location.source_system_id
+            or source.get("source_system_code") != location.source_system_code
+            or source.get("source_type") not in tuple(UNITY_SOURCE_TYPES)
+            or location.source_type not in UNITY_SOURCE_TYPES
+        ):
+            raise invalid(
+                "SOURCE_LOCATION",
+                "servers",
+                "Bundle source identity must match its server",
+            )
     if {
         name for entry in servers if isinstance((name := entry.get("server")), str)
     } != used_servers or len(servers) != len(used_servers):

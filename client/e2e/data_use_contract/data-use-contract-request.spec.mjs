@@ -475,6 +475,18 @@ test('requester minimizes all four tables across two products before submission'
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       )
+      // Measure the rendered gap between tables within each Product, as in saved contract scope.
+      const tableGaps = await page
+        .locator('.schema-table + .schema-table')
+        .evaluateAll((tables) =>
+          tables.map(
+            (table) =>
+              table.getBoundingClientRect().top -
+              table.previousElementSibling.getBoundingClientRect().bottom,
+          ),
+        )
+      expect(tableGaps).toHaveLength(2)
+      for (const gap of tableGaps) expect(gap).toBeCloseTo(12, 0)
       if (artifactDir)
         await page.screenshot({
           path: `${artifactDir}/request-review-${theme}-${width}.png`,

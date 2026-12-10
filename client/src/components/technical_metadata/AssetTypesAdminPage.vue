@@ -247,14 +247,16 @@ async function toggleActive(assetType: AssetTypeListEntry, event: MouseEvent) {
           Retry
         </button>
       </div>
-      <div v-else-if="!assetTypes.length" class="metadata-state">
+      <div v-else-if="!assetTypes.length" class="metadata-state marketplace-empty-panel">
         <template v-if="hasFilters">
-          <h3>No asset types match your search or filters.</h3>
+          <h3 class="marketplace-empty-heading">No asset types match your search or filters.</h3>
           <button class="secondary-button" type="button" @click="clearFilters">Clear all</button>
         </template>
         <template v-else>
-          <h3>No asset types found.</h3>
-          <p>Create an asset type to classify technical metadata objects.</p>
+          <h3 class="marketplace-empty-heading">No asset types found.</h3>
+          <p class="marketplace-empty-description">
+            Create an asset type to classify technical metadata objects.
+          </p>
           <MarketplacePrimaryAction label="New asset type" @click="editing = 'new'" />
         </template>
       </div>

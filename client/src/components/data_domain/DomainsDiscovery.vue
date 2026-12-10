@@ -326,13 +326,17 @@ onBeforeUnmount(() => {
         </p>
         <button class="button button-secondary" type="button" @click="loadDomains">Retry</button>
       </div>
-      <div v-else-if="!domains.length" class="discovery-empty">
-        <h2>No domains are available</h2>
-        <p>Data domains will appear here when they become available in the marketplace.</p>
+      <div v-else-if="!domains.length" class="discovery-empty marketplace-empty-panel">
+        <h2 class="marketplace-empty-heading">No data domains yet</h2>
+        <p class="marketplace-empty-description">
+          Data domains appear here once they are available to you in the Marketplace.
+        </p>
       </div>
-      <div v-else-if="!filteredDomains.length" class="discovery-empty">
-        <h2>No matching domains found</h2>
-        <p>Try another search term or remove one of the filters.</p>
+      <div v-else-if="!filteredDomains.length" class="discovery-empty marketplace-empty-panel">
+        <h2 class="marketplace-empty-heading">No data domains match your filters</h2>
+        <p class="marketplace-empty-description">
+          Try another search term or remove one of the filters.
+        </p>
         <button class="button button-secondary" type="button" @click="resetFilters">
           Clear filters
         </button>
@@ -722,12 +726,10 @@ onBeforeUnmount(() => {
     font-size: var(--font-size-badge);
   }
 }
-.discovery-empty {
+.discovery-empty:where(:not(.marketplace-empty-panel)) {
   padding-block: var(--space-6);
 }
-.discovery-empty h2 {
-  font-size: var(--font-size-card-title);
-}
+
 .discovery-empty p {
   color: var(--fg-secondary);
 }

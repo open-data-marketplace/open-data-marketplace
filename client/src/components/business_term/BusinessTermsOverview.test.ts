@@ -311,7 +311,7 @@ describe('BusinessTermsOverview', () => {
     // Designation filtering composes with the existing lifecycle filters.
     wrapper.findAllComponents(FilterDropdown)[0].vm.$emit('update:modelValue', ['draft'])
     await flushAsyncViews()
-    expect(wrapper.text()).toContain('No matching business terms found')
+    expect(wrapper.text()).toContain('No business terms match your filters')
     await wrapper.get('.marketplace-filter-panel__heading button').trigger('click')
     await flushAsyncViews()
     expect(wrapper.get('#business-terms-cde-filter').text()).toContain('All designations')
@@ -375,7 +375,7 @@ describe('BusinessTermsOverview', () => {
     await flushAsyncViews()
 
     expect(wrapper.text()).toContain('No business terms available')
-    expect(wrapper.text()).not.toContain('No matching business terms found')
+    expect(wrapper.text()).not.toContain('No business terms match your filters')
     wrapper.unmount()
   })
 
@@ -394,7 +394,7 @@ describe('BusinessTermsOverview', () => {
     const search = wrapper.findComponent(MarketplaceSearchField)
     search.vm.$emit('update:modelValue', 'not present')
     await flushAsyncViews()
-    expect(wrapper.text()).toContain('No matching business terms found')
+    expect(wrapper.text()).toContain('No business terms match your filters')
     wrapper.unmount()
   })
 

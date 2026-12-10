@@ -425,6 +425,38 @@ describe('Data Product asset workflow', () => {
       mutations(fetcher).filter(([, init]) => init?.body === JSON.stringify({ asset_id: 6 })),
     ).toHaveLength(2)
   })
+  it('browses complete OKF bundle paths without presenting validation as passed', async () => {
+    const { wrapper, fetcher } = setup({ creating: true, creation: true, selection: [] })
+    await wrapper.setProps({ dataFormat: 'unstructured' })
+    const original = fetcher.getMockImplementation()!
+    fetcher.mockImplementation((input, init) => {
+      const url = new URL(String(input), 'http://localhost')
+      if (!url.pathname.endsWith('/available-assets')) return original(input, init)
+      expect(url.searchParams.get('data_format')).toBe('unstructured')
+      return Promise.resolve(
+        response({
+          items: [
+            {
+              ...asset,
+              name: 'claims',
+              asset_type_name: 'Directory',
+              bundle_location: ['insurance', 'gold', 'knowledge', 'claims'],
+              membership_allowed: true,
+            },
+          ],
+          total: 1,
+          sources: [],
+        }),
+      )
+    })
+    await open(wrapper)
+    expect(wrapper.text()).toContain('insurance › gold › knowledge › claims')
+    expect(wrapper.find('[aria-label="Filter by asset type"]').exists()).toBe(false)
+    await selectAndReview(wrapper)
+    expect(wrapper.text()).toContain('Validation evidence has not been assessed.')
+    expect(wrapper.text()).toContain('OKF bundle')
+  })
+
   it('surfaces discovery errors with retry rather than an empty success state', async () => {
     const { wrapper, fetcher } = setup()
     const original = fetcher.getMockImplementation()!

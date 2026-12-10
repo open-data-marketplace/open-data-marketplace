@@ -296,7 +296,7 @@ it('shows retry without a success-shaped summary, and reset for no matching resu
   vi.mocked(listBusinessRules).mockResolvedValue(result(0, []))
   await w.get('select[aria-label="Status"]').setValue('retired')
   await flushPromises()
-  expect(w.text()).toContain('No matching Business Rules')
+  expect(w.text()).toContain('No business rules match your filters')
   expect(w.text()).toContain('Clear all')
 })
 
@@ -304,7 +304,7 @@ it('shows an honest empty catalogue and an independent Domain retry', async () =
   vi.mocked(listBusinessRules).mockResolvedValue(result(0, []))
   vi.mocked(listDomains).mockRejectedValueOnce(new Error('Domains'))
   const w = await open()
-  expect(w.text()).toContain('No Business Rules yet')
+  expect(w.text()).toContain('No business rules yet')
   expect(w.get('.business-rules__domain-error').text()).toContain('could not be loaded')
   await w.get('.business-rules__domain-error button').trigger('click')
   await flushPromises()
@@ -365,7 +365,7 @@ it('confirms draft deletion, supports cancellation and refreshes totals after su
   await flushPromises()
   expect(deleteBusinessRule).toHaveBeenCalledExactlyOnceWith(7)
   expect(w.text()).toContain('Deleted Business Rule "Policy dates must be consistent".')
-  expect(w.text()).toContain('No Business Rules yet')
+  expect(w.text()).toContain('No business rules yet')
   expect(w.get('.business-rules__summary').text()).toContain('0 rules')
 })
 

@@ -8,6 +8,7 @@ from app.assets.model import Asset, AssetAttributeType, AssetAttributeValue
 from app.authorization.principal import Principal
 from app.classifications.definitions import ClassificationTargetType
 from app.classifications.schemas import TargetReference
+from app.data_use_contracts.bundle_scope import validate_bundle_decisions
 from app.data_use_contracts.filter_predicates import (
     FilterComparison,
     FilterExpression,
@@ -15,6 +16,11 @@ from app.data_use_contracts.filter_predicates import (
 )
 from app.data_use_contracts.filter_types import validate_filter_types
 from app.data_use_contracts.models import DataUseContract
+from app.data_use_contracts.odcs_extension import (
+    SCOPE_PROPERTY,
+    ContractScope,
+    custom_value,
+)
 from app.data_use_contracts.odcs_metadata import shared_document_properties
 from app.data_use_contracts.physical_locations import (
     UNITY_SOURCE_TYPES,
@@ -359,11 +365,8 @@ def build_snapshot(
 ) -> ScopeSnapshot:
     # Bind the entire document projection: unbound schema objects cannot bypass product authorization.
     objects = _objects(proposal.odcs_document, "schema")
-    if set(objects) != {binding.odcs_object_id for binding in proposal.bindings}:
-        raise invalid(
-            "ODCS_BINDING", "bindings", "Bind every ODCS schema object exactly once"
-        )
     result = proposal_snapshot(proposal)
+    validate_bundle_decisions(result.bundles, proposal.policies)
     references: list[tuple[TargetReference, str]] = []
     for binding in proposal.bindings:
         table = db.get(Asset, binding.table_asset_id)
@@ -555,7 +558,20 @@ def build_snapshot(
 def proposal_snapshot(proposal: ProposedRevision) -> ScopeSnapshot:
     # Inspect declared changes before any target lookups so unauthorized product mutations return 403.
     objects = _objects(proposal.odcs_document, "schema")
-    if set(objects) != {binding.odcs_object_id for binding in proposal.bindings}:
+    bundles = (
+        ContractScope.model_validate(
+            custom_value(proposal.odcs_document, SCOPE_PROPERTY)
+        ).bundles
+        if proposal.policies.bundles
+        else []
+    )
+    bound = {binding.odcs_object_id for binding in proposal.bindings}
+    bundle_objects = {
+        binding.odcs_object_id
+        for binding in bundles
+        if binding.odcs_object_id is not None
+    }
+    if bound & bundle_objects or set(objects) != bound | bundle_objects:
         raise invalid(
             "ODCS_BINDING", "bindings", "Bind every ODCS schema object exactly once"
         )
@@ -606,5 +622,6 @@ def proposal_snapshot(proposal: ProposedRevision) -> ScopeSnapshot:
         bindings_complete=True,
         policies=proposal.policies,
         tables=tables,
+        bundles=bundles,
         document_properties=shared_document_properties(proposal.odcs_document),
     )

@@ -188,14 +188,21 @@ function changePage(value: number) {
   margin: 0;
   font-size: var(--font-size-card-title);
 }
-.product-contracts header p {
-  margin: var(--space-2) 0 var(--space-5);
+.product-contracts header p,
+.product-contracts__state {
   color: var(--fg-secondary);
   font-size: var(--font-size-small);
 }
+.product-contracts header p {
+  margin: var(--space-2) 0 var(--space-5);
+}
 .product-contracts__state {
   padding-block: var(--space-4);
-  color: var(--fg-secondary);
+}
+.product-contracts__state h3 {
+  margin: 0 0 var(--space-1);
+  color: var(--fg-heading);
+  font-size: var(--font-size-body);
 }
 .product-contracts__person {
   display: flex;

@@ -9,7 +9,13 @@ import {
   shallowRef,
   watch,
 } from 'vue';
-import { FileText, Shield, Target, X } from '@lucide/vue';
+import { BookOpen, FileText, Shield, Target, X } from '@lucide/vue';
+import {
+  getAccessRequest,
+  saveAccessRequest,
+  submitAccessRequest,
+} from '../../services/accessRequests';
+import type { AccessRequestResult } from '../../services/generated/access_request_result';
 import { getEffectiveCapabilities } from '../../services/authorization';
 import type { User } from '../../services/auth';
 import { getDataProduct, queryDataProducts, type DataProduct } from '../../services/dataProducts';
@@ -92,6 +98,12 @@ const selectedProducts = ref<DataProduct[]>([]);
 const useCaseSearch = ref('');
 const search = ref('');
 const domainId = ref<number | null>(null);
+const format = ref<'structured' | 'unstructured' | null>(null);
+const isUnstructured = (product: DataProduct) => product.data_format === 'unstructured';
+const savedDraft = ref<AccessRequestResult>();
+const savingDraft = ref(false);
+const draftNotice = ref('');
+let savedActivityId: number | undefined;
 const casePage = ref(0);
 const caseTotal = ref(0);
 const casesLoading = ref(false);
@@ -108,6 +120,12 @@ let reviewController: AbortController | undefined;
 let reviewedRequest = '';
 let submissionPayload = '';
 let submissionKey: string | undefined;
+const includedBundles = computed(() =>
+  (scopePolicies.value?.bundles ?? []).filter((row) => row.action === 'include'),
+);
+const excludedBundles = computed(() =>
+  (scopePolicies.value?.bundles ?? []).filter((row) => row.action === 'exclude'),
+);
 const includedColumns = computed(() => {
   // A table exclusion overrides its individual column decisions in the request summary.
   const excluded = new Set(
@@ -172,13 +190,29 @@ const requestRisk = computed(() => {
           ? '1 confidential column remains unmasked.'
           : `${unmasked} confidential columns remain unmasked.`,
     };
+  for (const decision of includedBundles.value) {
+    const bundle = review.value?.bundles?.find(
+      (row) =>
+        row.data_product_id === decision.data_product_id &&
+        row.bundle_asset_id === decision.bundle_asset_id,
+    );
+    const code = [
+      bundle?.classification_code,
+      review.value?.product_classifications?.[decision.data_product_id],
+    ].find((code) => code && code !== 'UNCLASSIFIED');
+    if (code === 'CONFIDENTIAL' || code === 'HIGHLY_CONFIDENTIAL')
+      return { level: 'High', unmasked, reason: 'An included knowledge bundle is confidential.' };
+    if (!code || code === 'INTERNAL') uncertain++;
+  }
   if (uncertain || !includedColumns.value.length)
     return {
       level: 'Medium',
       unmasked,
       reason: uncertain
-        ? 'Some included data has an unknown classification or a partial mask.'
-        : 'Include data to assess its sensitivity.',
+        ? 'Some included data requires sensitivity review.'
+        : includedBundles.value.length
+          ? 'Knowledge content is unassessed.'
+          : 'Include data to assess its sensitivity.',
     };
   return { level: 'Low', unmasked, reason: 'No sensitive data remains unmasked.' };
 });
@@ -218,6 +252,8 @@ async function loadProducts() {
     const result = await queryDataProducts({
       search: search.value,
       nameDefinitionOnly: true,
+      ...(format.value ? { dataFormat: format.value } : {}),
+      forConsumption: true,
       domainIds: domainId.value === null ? [] : [String(domainId.value)],
       offset: productPage.value * 6,
       limit: 6,
@@ -233,7 +269,7 @@ async function loadProducts() {
     if (current === productGeneration) productsLoading.value = false;
   }
 }
-watch([search, domainId], () => {
+watch([search, domainId, format], () => {
   // Invalidate old product choices immediately while the next search is debounced.
   productGeneration++;
   clearTimeout(productTimer);
@@ -267,6 +303,10 @@ watch(
       const result = await listUseCaseActivities(useCaseId, controller.signal);
       if (controller.signal.aborted) return;
       activities.value = result;
+      if (savedActivityId && result.some((activity) => activity.id === savedActivityId)) {
+        activityId.value = savedActivityId;
+        savedActivityId = undefined;
+      }
       if (!result.length) {
         // Keep Activity creation subject to the same Use Case edit permission as the Activities tab.
         const capability = await getEffectiveCapabilities('use_case', {
@@ -386,6 +426,10 @@ async function load() {
   useCaseSearch.value = '';
   search.value = '';
   domainId.value = null;
+  format.value = null;
+  savedDraft.value = undefined;
+  draftNotice.value = '';
+  savedActivityId = undefined;
   productPage.value = 0;
   casePage.value = 0;
   selectedCase.value = null;
@@ -397,6 +441,40 @@ async function load() {
     const params = new URLSearchParams(props.routeQuery);
     submittedContractId.value = routeId(params, 'contractId');
     if (submittedContractId.value) return;
+    const draftId = routeId(params, 'draftId');
+    if (draftId) {
+      const draft = await getAccessRequest(draftId);
+      if (current !== generation) return;
+      if (draft.contract_id) {
+        submittedContractId.value = draft.contract_id;
+        return;
+      }
+      const [directory, useCase, selections] = await Promise.all([
+        listDomains(),
+        getUseCase(draft.summary.use_case_id),
+        Promise.all(draft.information.data_product_ids.map(getDataProduct)),
+      ]);
+      if (current !== generation) return;
+      domains.value = directory;
+      selectedProducts.value = selections;
+      savedDraft.value = draft;
+      savedActivityId = draft.information.use_case_activity_id;
+      selectedCase.value = useCase;
+      Object.assign(form, {
+        purpose: draft.information.purpose,
+        justification: draft.information.justification,
+        startDate: draft.information.start_date,
+        endDate: draft.information.end_date ?? '',
+      });
+      if (draft.scope_preview && draft.information.reviewed_scope) {
+        review.value = draft.scope_preview;
+        scopePolicies.value = draft.information.reviewed_scope.policies;
+        reviewedRequest = JSON.stringify(requestData(draft.information.use_case_activity_id));
+        reviewing.value = true;
+      }
+      await Promise.all([loadCases(), loadProducts()]);
+      return;
+    }
     const productId = routeId(params, 'dataProductId');
     const useCaseId = routeId(params, 'useCaseId');
     const [directory, initialProduct, initialCase] = await Promise.all([
@@ -476,8 +554,32 @@ async function continueRequest() {
     const result = await previewDataUseContractScope(data, controller.signal);
     if (controller.signal.aborted) return;
     // Keep draft decisions when returning from selection and the reviewed inputs still match.
-    if (review.value?.fingerprint !== result.fingerprint || reviewedRequest !== payload)
-      scopePolicies.value = result.policies;
+    if (review.value?.fingerprint !== result.fingerprint || reviewedRequest !== payload) {
+      // Retain a bundle choice only while its exact selected release and asset are still present.
+      const prior = scopePolicies.value?.bundles ?? [];
+      const previousBindings = review.value?.bundles ?? [];
+      const bundles = result.policies.bundles?.map((decision) => {
+        const previous = previousBindings.find(
+          (binding) =>
+            binding.data_product_id === decision.data_product_id &&
+            binding.bundle_asset_id === decision.bundle_asset_id,
+        );
+        const sameRelease = result.bundles?.some(
+          (binding) =>
+            binding.data_product_id === decision.data_product_id &&
+            binding.bundle_asset_id === decision.bundle_asset_id &&
+            binding.release_id === previous?.release_id,
+        );
+        return sameRelease
+          ? (prior.find(
+              (item) =>
+                item.data_product_id === decision.data_product_id &&
+                item.bundle_asset_id === decision.bundle_asset_id,
+            ) ?? decision)
+          : decision;
+      });
+      scopePolicies.value = bundles ? { ...result.policies, bundles } : result.policies;
+    }
     review.value = result;
     reviewedRequest = payload;
     reviewing.value = true;
@@ -520,6 +622,14 @@ function updateScope(productId: number, policies: AccessPolicyDocumentInput) {
       ...(previous.tables ?? []).filter((row) => row.data_product_id !== productId),
       ...(policies.tables ?? []).filter((row) => row.data_product_id === productId),
     ],
+    ...(previous.bundles?.length
+      ? {
+          bundles: [
+            ...previous.bundles.filter((row) => row.data_product_id !== productId),
+            ...(policies.bundles ?? []).filter((row) => row.data_product_id === productId),
+          ],
+        }
+      : {}),
     row_filters: [
       ...(previous.row_filters ?? []).filter((row) => row.data_product_id !== productId),
       ...(policies.row_filters ?? []).filter((row) => row.data_product_id === productId),
@@ -527,15 +637,52 @@ function updateScope(productId: number, policies: AccessPolicyDocumentInput) {
   };
 }
 
+async function saveDraft() {
+  // Saving does not submit or require an effective allowlist; a draft can be reopened and narrowed.
+  if (!review.value || !scopePolicies.value || !selectedActivity.value || savingDraft.value) return;
+  savingDraft.value = true;
+  submitError.value = '';
+  try {
+    const draft = await saveAccessRequest(
+      {
+        ...requestData(selectedActivity.value.id),
+        reviewed_scope: { fingerprint: review.value.fingerprint, policies: scopePolicies.value },
+      },
+      savedDraft.value,
+    );
+    savedDraft.value = draft;
+    window.history.replaceState(null, '', `#data-use-contracts/request?draftId=${draft.id}`);
+    draftNotice.value = 'Draft saved.';
+  } catch (error) {
+    submitError.value = revisionError(error, 'Could not save your draft.');
+  } finally {
+    savingDraft.value = false;
+  }
+}
+
 async function submit() {
   // Only the review step can submit, and retries of an unchanged draft use the same request key.
-  if (submitting.value || preparingReview.value || submittedContractId.value) return;
+  if (submitting.value || preparingReview.value || savingDraft.value || submittedContractId.value)
+    return;
   if (!reviewing.value) return continueRequest();
   const activity = selectedActivity.value;
   if (!activity || !review.value || !scopePolicies.value) return;
   if (
     selectedProducts.value.some(
-      (product) => !includedColumns.value.some((column) => column.data_product_id === product.id),
+      (product) =>
+        isUnstructured(product) &&
+        !includedBundles.value.some((bundle) => bundle.data_product_id === product.id),
+    )
+  ) {
+    submitError.value =
+      'Include at least one knowledge bundle or remove this data product from your request.';
+    return;
+  }
+  if (
+    selectedProducts.value.some(
+      (product) =>
+        !isUnstructured(product) &&
+        !includedColumns.value.some((column) => column.data_product_id === product.id),
     )
   ) {
     submitError.value =
@@ -555,11 +702,20 @@ async function submit() {
   submitError.value = '';
   const current = generation;
   try {
-    const contract = await createDataUseContract(data, submissionKey);
+    let contractId: number;
+    if (savedDraft.value) {
+      const draft = await saveAccessRequest(data, savedDraft.value);
+      savedDraft.value = draft;
+      const submitted = await submitAccessRequest(draft);
+      if (!submitted.contract_id) throw new Error('The saved request has no contract receipt.');
+      contractId = submitted.contract_id;
+    } else {
+      contractId = (await createDataUseContract(data, submissionKey)).id;
+    }
     if (current !== generation) return;
     justSubmitted.value = true;
-    submittedContractId.value = contract.id;
-    window.history.replaceState(null, '', `#data-use-contracts/request?contractId=${contract.id}`);
+    submittedContractId.value = contractId;
+    window.history.replaceState(null, '', `#data-use-contracts/request?contractId=${contractId}`);
   } catch (error) {
     if (current === generation)
       submitError.value = revisionError(error, 'Could not submit the request.');
@@ -614,7 +770,11 @@ async function submit() {
         <button class="button button-secondary" @click="load">Retry</button>
       </div>
       <div v-else class="duc-layout">
-        <DataMinimizationBanner v-if="reviewing" />
+        <DataMinimizationBanner
+          v-if="reviewing"
+          :bundles="selectedProducts.some(isUnstructured)"
+          :structured="selectedProducts.some((product) => !isUnstructured(product))"
+        />
         <form class="duc-form" novalidate @submit.prevent="submit">
           <fieldset
             v-show="!reviewing"
@@ -791,6 +951,17 @@ async function submit() {
                     })),
                   ]"
                 />
+                <AppSelect
+                  id="duc-format"
+                  v-model="format"
+                  label="Data format"
+                  label-hidden
+                  :options="[
+                    { value: null, label: 'All formats' },
+                    { value: 'structured', label: 'Structured' },
+                    { value: 'unstructured', label: 'Unstructured' },
+                  ]"
+                />
               </div>
               <div
                 class="duc-table-wrap"
@@ -809,6 +980,7 @@ async function submit() {
                       <th scope="col">Name</th>
                       <th scope="col">Domain</th>
                       <th scope="col">Type</th>
+                      <th scope="col">Format</th>
                       <th scope="col">Update frequency</th>
                       <th scope="col">Status</th>
                     </tr>
@@ -833,7 +1005,8 @@ async function submit() {
                       </td>
                       <td>
                         <div class="duc-product-name">
-                          <EntityIconBadge entity-type="data_product" size="small" />
+                          <BookOpen v-if="isUnstructured(product)" aria-hidden="true" />
+                          <EntityIconBadge v-else entity-type="data_product" size="small" />
                           <div>
                             <strong>{{ product.name }}</strong>
                             <p>{{ product.definition }}</p>
@@ -842,6 +1015,7 @@ async function submit() {
                       </td>
                       <td>{{ domainName(product.domain_id) }}</td>
                       <td>{{ product.type }}</td>
+                      <td>{{ isUnstructured(product) ? 'Unstructured' : 'Structured' }}</td>
                       <td>{{ product.update_frequency }}</td>
                       <td>
                         <MarketplaceStatusBadge
@@ -960,10 +1134,14 @@ async function submit() {
               class="glossary-edit-card"
             >
               <header class="duc-section-heading">
-                <EntityIcon entity-type="data_product" size="lg" />
+                <BookOpen v-if="isUnstructured(product)" aria-hidden="true" />
+                <EntityIcon v-else entity-type="data_product" size="lg" />
                 <div>
                   <h2>{{ product.name }}</h2>
-                  <p>Expand a table to review its columns and row filters.</p>
+                  <p v-if="isUnstructured(product)">
+                    Unstructured · Review the knowledge bundles required for your activity.
+                  </p>
+                  <p v-else>Expand a table to review its columns and row filters.</p>
                 </div>
               </header>
               <OwnerScopeReview
@@ -1005,7 +1183,22 @@ async function submit() {
           <p v-if="submitError" role="alert" class="duc-error">
             {{ submitError }}
           </p>
+          <p v-if="draftNotice" role="status">
+            {{ draftNotice }}
+            <a v-if="savedDraft" :href="savedDraft.review_url" class="text-link"
+              >Open saved review</a
+            >
+          </p>
           <div class="duc-actions">
+            <button
+              v-if="reviewing"
+              type="button"
+              class="button button-secondary"
+              :disabled="savingDraft || submitting || preparingReview"
+              @click="saveDraft"
+            >
+              {{ savingDraft ? 'Saving draft…' : 'Save draft' }}
+            </button>
             <button
               type="button"
               class="button button-secondary"
@@ -1016,7 +1209,7 @@ async function submit() {
             ><button
               type="submit"
               class="button button-primary"
-              :disabled="submitting || preparingReview"
+              :disabled="submitting || preparingReview || savingDraft"
             >
               {{
                 submitting
@@ -1055,7 +1248,7 @@ async function submit() {
                   >{{ level }}</span
                 >
               </div>
-              <p>Updates as you include, exclude, or mask data.</p>
+              <p>Updates as you change the requested scope.</p>
               <strong role="status">{{ requestRisk.reason }}</strong>
             </section>
             <h3>Use case</h3>
@@ -1091,7 +1284,10 @@ async function submit() {
                 <X />
               </button>
             </div>
-            <dl v-if="reviewing" class="duc-review-counts">
+            <dl
+              v-if="reviewing && selectedProducts.some((product) => !isUnstructured(product))"
+              class="duc-review-counts"
+            >
               <div>
                 <dt>Tables included</dt>
                 <dd>{{ includedTables }}</dd>
@@ -1103,6 +1299,20 @@ async function submit() {
               <div>
                 <dt>Unmasked confidential columns</dt>
                 <dd>{{ requestRisk.unmasked }}</dd>
+              </div>
+            </dl>
+            <dl v-if="reviewing && review?.bundles?.length" class="duc-review-counts">
+              <div>
+                <dt>Knowledge bundles requested</dt>
+                <dd>{{ review.bundles.length }}</dd>
+              </div>
+              <div>
+                <dt>Knowledge bundles included</dt>
+                <dd>{{ includedBundles.length }}</dd>
+              </div>
+              <div>
+                <dt>Knowledge bundles excluded</dt>
+                <dd>{{ excludedBundles.length }}</dd>
               </div>
             </dl>
           </section>
@@ -1232,7 +1442,7 @@ async function submit() {
 }
 .duc-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(140px, 25%);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 25%) minmax(0, 25%);
   gap: var(--space-3);
   margin-bottom: var(--space-3);
 }
@@ -1472,5 +1682,13 @@ async function submit() {
   min-width: var(--space-5);
   margin: 0;
   font-weight: var(--font-weight-semibold);
+}
+@media (width <= 560px) {
+  .duc-table th:nth-child(4),
+  .duc-table td:nth-child(4),
+  .duc-table th:nth-child(6),
+  .duc-table td:nth-child(6) {
+    display: none;
+  }
 }
 </style>

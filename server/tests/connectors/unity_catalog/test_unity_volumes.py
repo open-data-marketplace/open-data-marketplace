@@ -6,12 +6,16 @@ from typing import cast
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import select
 
 from app.assets.model import AssetRelationship, AssetRelationshipType
 from app.connectors.errors import ConnectorDiscoveryError, ConnectorPermissionError
 from app.core.credentials import encrypt_password
+from app.core.database.session import get_db
+from app.core.dependencies import get_current_user
+from app.main import app
 from app.source_systems.model import SourceSystemConnection
 from app.unity_catalog.connector.volumes import PAGE_SIZE, local_directory_page
 from tests.connectors.unity_catalog.test_unity_identity_mysql import (
@@ -139,6 +143,38 @@ def test_paginated_volume_scan_preserves_relations_and_nested_contains(
             (("table", "first"), ("column", "id")),
             (("view", "report"), ("column", "id")),
         }
+        # Browsing the authorized source uses the same physical asset identities.
+        db, _, admin, source, _ = world
+        monkeypatch.setitem(app.dependency_overrides, get_db, lambda: db)
+        monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: admin)
+        client = TestClient(app)
+        by_identity = {value: asset_id for asset_id, value in observed.items()}
+        for kind, expected in (("volume", 1), ("directory", 2), ("file", 2)):
+            reply = client.get(
+                f"/source-systems/{source.id}/assets",
+                params={"asset_type_codes": kind},
+            )
+            assert reply.status_code == 200
+            assert reply.json()["total"] == expected
+            assert {item["asset_type_code"] for item in reply.json()["items"]} == {kind}
+        file_reply = client.get(
+            f"/source-systems/{source.id}/assets",
+            params={
+                "asset_type_codes": "file",
+                "container_id": by_identity[("directory", "raw")],
+            },
+        )
+        assert file_reply.status_code == 200
+        assert [
+            (
+                item["name"],
+                item["metadata_json"]["_source_sync"]["properties"]["file_size"],
+            )
+            for item in file_reply.json()["items"]
+        ] == [
+            ("data.csv", 16),
+        ]
+
         again = scan(world)
         assert again.status == "succeeded"
         assert again.assets_created == again.assets_updated == 0

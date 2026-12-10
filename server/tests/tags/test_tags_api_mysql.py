@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import event, select
+from sqlalchemy import event, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -267,6 +267,11 @@ def test_tag_crud_search_pagination_validation_and_audit(world: World) -> None:
     assert tag["slug"] == f"{key}-slug" and tag["color"] == "#ab12cd"
     tag_id = tag["id"]
     assert world.client.get(f"/tags/{tag_id}").status_code == 200
+    variant = world.client.post(
+        "/tags", json={"name": tag["name"].upper(), "slug": key + "-case"}
+    )
+    assert variant.status_code == 409
+    assert tag["name"] == f"{key} name"
     assert (
         world.client.get("/api/tags", params={"search": key, "limit": 1}).json()[
             "total"
@@ -280,9 +285,7 @@ def test_tag_crud_search_pagination_validation_and_audit(world: World) -> None:
         == []
     )
     assert (
-        world.client.post(
-            "/tags", json={"name": tag["name"].upper(), "slug": key}
-        ).status_code
+        world.client.post("/tags", json={"name": tag["name"], "slug": key}).status_code
         == 409
     )
     assert (
@@ -1128,3 +1131,184 @@ def test_archived_term_tags_remain_read_only(world: World, role: str):
     assert world.client.get(url).json()["total"] == 1
     assert world.client.post(url, json={"tag_id": world.tags[1].id}).status_code == 403
     assert world.client.delete(url + f"/{world.tags[0].id}").status_code == 403
+
+
+def test_manual_edit_keeps_the_discovered_link_and_value(world: World) -> None:
+    # Each origin shares the definition and can be read independently.
+    from app.audit.scan_activity import scan_activity
+    from app.tags.source_assignments import reconcile_assets
+
+    entity = world.targets[0]["data_asset"]
+    source = world.db.get_one(Asset, entity).source_system_id
+    assert source is not None
+    discovered = world.tags[0]
+    with scan_activity(world.db):
+        reconcile_assets(world.db, source, {entity: {discovered.name: "confidential"}})
+    world.db.commit()
+    path = world.entity_path("data_asset")
+    result = world.client.get(path).json()
+    assert result["total"] == 1
+    assert result["items"][0]["manually_assigned"] is False
+    assert result["items"][0]["source_assignments"] == [
+        {
+            "source_system_id": source,
+            "value": "confidential",
+            "inherited_from_asset_id": None,
+        }
+    ]
+    assert world.client.delete(f"{path}/{discovered.id}").status_code == 404
+    assert (
+        world.client.patch(
+            path,
+            json={
+                "tag_ids": [discovered.id],
+                "expected_tag_ids": [],
+            },
+        ).json()["items"][0]["manually_assigned"]
+        is True
+    )
+    assert world.client.delete(f"{path}/{discovered.id}").status_code == 204
+    result = world.client.get(path).json()["items"][0]
+    assert result["id"] == discovered.id and result["manually_assigned"] is False
+    assert result["source_assignments"][0]["value"] == "confidential"
+
+
+def test_unity_tag_inheritance_prefers_direct_then_nearest_scope(world: World) -> None:
+    # Parent evidence remains direct on its origin. Columns do not inherit source tags.
+    from app.audit.scan_activity import scan_activity
+    from app.tags.source_assignments import reconcile_assets
+
+    source = world.sources["Shared"]
+    root = f"unity_catalog://{source.code}/demo"
+    assets = {}
+    for kind, suffix in (
+        ("catalog", ""),
+        ("schema", "/core"),
+        ("table", "/core/customers"),
+        ("column", "/core/customers/id"),
+    ):
+        asset_type = world.db.scalar(select(AssetType).where(AssetType.code == kind))
+        if asset_type is None:
+            asset_type = AssetType(code=kind, name=kind)
+            world.db.add(asset_type)
+            world.db.flush()
+        asset = Asset(
+            name=f"demo-{kind}",
+            asset_type_id=asset_type.id,
+            source_system_id=source.id,
+            external_qualified_name=root + suffix,
+            origin="discovered",
+        )
+        world.db.add(asset)
+        assets[kind] = asset
+    world.db.flush()
+
+    def tags_for(kind):
+        result = world.client.get(f"/api/tags/entities/data_asset/{assets[kind].id}")
+        assert result.status_code == 200
+        return {row["name"]: row for row in result.json()["items"]}
+
+    with scan_activity(world.db):
+        reconcile_assets(
+            world.db,
+            source.id,
+            {
+                assets["catalog"].id: {"Customer": "catalog", "Portfolio": "demo"},
+                assets["schema"].id: {"CUSTOMER": "schema"},
+                assets["table"].id: {"customer": "direct"},
+            },
+        )
+    world.db.commit()
+    assert tags_for("column") == {}
+    table = tags_for("table")
+    assert table["customer"]["source_assignments"][0]["value"] == "direct"
+    assert (
+        table["portfolio"]["source_assignments"][0]["inherited_from_asset_id"]
+        == assets["catalog"].id
+    )
+    assert tags_for("schema")["customer"]["id"] == table["customer"]["id"]
+
+    with scan_activity(world.db):
+        reconcile_assets(world.db, source.id, {assets["table"].id: {}})
+    world.db.commit()
+    inherited = tags_for("table")["customer"]["source_assignments"][0]
+    assert inherited["value"] == "schema"
+    assert inherited["inherited_from_asset_id"] == assets["schema"].id
+    assert (
+        world.db.scalar(
+            select(func.count())
+            .select_from(TagAssignment)
+            .where(
+                TagAssignment.entity_id == assets["table"].id,
+                TagAssignment.source_system_id == source.id,
+            )
+        )
+        == 0
+    )
+
+
+def test_tag_overview_searches_and_sorts_distinct_asset_counts(world):
+    # The same tag can have two links to one asset without inflating the count.
+    used, unused = world.tags
+    used.description = "Unique overview annotation"
+    used.color = "#dceee3"
+    unused.description = used.description
+    unused.is_active = False
+    asset = world.assets["Payments"]
+    world.db.add_all(
+        [
+            TagAssignment(tag_id=used.id, entity_type="data_asset", entity_id=asset.id),
+            TagAssignment(
+                tag_id=used.id,
+                entity_type="data_asset",
+                entity_id=asset.id,
+                source_system_id=asset.source_system_id,
+            ),
+            TagAssignment(
+                tag_id=used.id,
+                entity_type="glossary",
+                entity_id=world.targets[0]["glossary"],
+            ),
+        ]
+    )
+    world.db.commit()
+    params = {"search": "OVERVIEW annotation", "sort": "-asset_count", "limit": 1}
+    first = world.client.get("/api/tags/overview", params=params)
+    assert first.status_code == 200
+    assert first.json() == {
+        "items": [
+            {
+                "id": used.id,
+                "name": used.name,
+                "description": used.description,
+                "color": "#dceee3",
+                "is_active": True,
+                "asset_count": 1,
+            }
+        ],
+        "total": 2,
+    }
+    second = world.client.get("/api/tags/overview", params={**params, "offset": 1})
+    assert second.status_code == 200
+    assert second.json() == {
+        "items": [
+            {
+                "id": unused.id,
+                "name": unused.name,
+                "description": unused.description,
+                "color": None,
+                "is_active": False,
+                "asset_count": 0,
+            }
+        ],
+        "total": 2,
+    }
+
+    # Readers use the active vocabulary, even when searching for the same definitions.
+    world.actor = world.users["reader"]
+    reader = world.client.get("/api/tags/overview", params=params)
+    assert reader.status_code == 200
+    assert reader.json() == {"items": first.json()["items"], "total": 1}
+    hidden = world.client.get("/api/tags/overview", params={"search": unused.name})
+    assert hidden.status_code == 200
+    assert hidden.json() == {"items": [], "total": 0}

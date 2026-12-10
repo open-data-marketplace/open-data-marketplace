@@ -237,7 +237,7 @@ describe('Table-level quality datasets inventory', () => {
     const wrapper = open()
     expect(wrapper.text()).toContain('Loading datasets with quality checks')
     await flushPromises()
-    expect(wrapper.text()).toContain('No datasets with configured checks were found.')
+    expect(wrapper.text()).toContain('No datasets with quality checks yet.')
     expect(wrapper.findAll('.data-quality__metric strong').map((item) => item.text())).toEqual([
       '0',
       '0',
@@ -246,7 +246,7 @@ describe('Table-level quality datasets inventory', () => {
       '0',
     ])
     await chooseSelectOption(wrapper, 'datasets-quality', 'Critical')
-    expect(wrapper.text()).toContain('No datasets match the current filters')
+    expect(wrapper.text()).toContain('No datasets match your filters')
     expect(wrapper.findAll('button').some((button) => button.text() === 'Clear all')).toBe(true)
   })
 

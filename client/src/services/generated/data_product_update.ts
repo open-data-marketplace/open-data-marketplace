@@ -1,4 +1,6 @@
 export interface DataProductUpdate {
+  data_format?: "structured" | "unstructured"
+  clear_assets_for_format_change?: boolean
   name?: string | null
   definition?: string | null
   type?: "source-system aligned" | "subject-oriented" | "use case-specific" | null

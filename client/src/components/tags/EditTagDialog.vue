@@ -65,7 +65,7 @@ const draftGuard = useUnsavedChanges(
   >
     <form id="tag-definition-form" class="tag-definition-form" @submit.prevent="save">
       <label class="tag-field"
-        >Name <input v-model="name" autofocus required maxlength="100" :disabled="saving"
+        >Name <input v-model="name" autofocus required maxlength="256" :disabled="saving"
       /></label>
       <label class="tag-field"
         >Description

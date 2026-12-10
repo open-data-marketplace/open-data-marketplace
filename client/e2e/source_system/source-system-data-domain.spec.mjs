@@ -307,7 +307,7 @@ for (const width of [1536, 1200, 1024, 768, 390])
       await page.getByRole('radio', { name: 'Customer', exact: true }).click()
       await expect.poll(() => state.filters.at(-1)).toBe('8')
       await expect(
-        page.getByText('No source systems match your search or filters.', { exact: true }),
+        page.getByText('No source systems match your filters', { exact: true }),
       ).toBeVisible()
       expect(errors).toEqual([])
     })

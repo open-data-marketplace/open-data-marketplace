@@ -3,21 +3,26 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { Code2, Database, FileCode2, LockKeyhole, Table2, Users } from '@lucide/vue';
 import type { DataUseContractDetailResponse } from '../../services/dataUseContracts';
 import {
+  amendBundles,
   currentRevision,
+  revisionError,
   readRevision,
   revisionHistory,
   type RevisionResponse,
 } from '../../services/ducRevisions';
+import type { BundleDecision } from '../../services/generated/bundle_decision';
 import { record } from '../../services/odcsPresentation';
 import { userName } from '../use_case/useCasePresentation';
 import EntityIconBadge from '../shared/EntityIconBadge.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import UserLink from '../shared/UserLink.vue';
 import DescriptionPreview from '../shared/DescriptionPreview.vue';
+import KnowledgeBundleReview from './KnowledgeBundleReview.vue';
 import OdcsSchemaExplorer from './OdcsSchemaExplorer.vue';
 import OdcsYamlDialog from './OdcsYamlDialog.vue';
 const props = defineProps<{
   contract: DataUseContractDetailResponse;
+  requester?: boolean;
   section: 'data-contract' | 'revisions';
 }>();
 const emit = defineEmits<{ saved: [] }>();
@@ -45,8 +50,109 @@ const yamlOpen = ref(false);
 const yamlRevisionId = ref(0);
 const collapsed = ref(new Set<number>());
 let generation = 0;
+const amendment = ref<BundleDecision[]>();
+const amendmentReason = ref('');
+const amending = ref(false);
+const amendmentError = ref('');
+let amendmentKey: string | undefined;
+let amendmentPayload = '';
+const canAmend = computed(
+  () =>
+    props.requester &&
+    ['approved', 'implemented'].includes(props.contract.status) &&
+    selected.value?.id === props.contract.effective_revision_id &&
+    selected.value?.id === props.contract.current_revision_id &&
+    !!selected.value?.bundles?.length,
+);
+function startAmendment() {
+  // Stage a copy so pending decisions cannot alter the approved view or the immutable snapshot.
+  amendment.value = selected.value?.policies?.bundles?.map((row) => ({ ...row }));
+  amendmentReason.value = '';
+  amendmentError.value = '';
+}
+function setBundleDecision(product: number, root: number, action: BundleDecision['action']) {
+  const decision = amendment.value?.find(
+    (row) => row.data_product_id === product && row.bundle_asset_id === root,
+  );
+  if (decision) decision.action = action;
+}
+async function submitAmendment() {
+  if (
+    !canAmend.value ||
+    !selected.value ||
+    !amendment.value ||
+    !amendmentReason.value.trim() ||
+    amending.value
+  )
+    return;
+  const revision = selected.value;
+  const reason = amendmentReason.value.trim();
+  const bundles = amendment.value.map((row) => ({
+    ...row,
+    reason:
+      revision.policies?.bundles?.find(
+        (before) =>
+          before.data_product_id === row.data_product_id &&
+          before.bundle_asset_id === row.bundle_asset_id,
+      )?.action === row.action
+        ? row.reason
+        : reason,
+  }));
+  const payload = JSON.stringify({ revision: revision.id, reason, bundles });
+  if (amendmentPayload !== payload) {
+    amendmentPayload = payload;
+    amendmentKey = crypto.randomUUID();
+  }
+  amending.value = true;
+  amendmentError.value = '';
+  try {
+    await amendBundles(props.contract.id, {
+      expected_revision_id: revision.id,
+      idempotency_key: amendmentKey!,
+      reason,
+      bundles,
+    });
+    amendment.value = undefined;
+    emit('saved');
+  } catch (cause) {
+    amendmentError.value = revisionError(cause, 'The amendment could not be submitted.');
+  } finally {
+    amending.value = false;
+  }
+}
+watch(
+  () => selected.value?.id,
+  () => {
+    amendment.value = undefined;
+  },
+);
 const bindings = computed(() => selected.value?.bindings ?? []);
 const columns = computed(() => selected.value?.policies?.columns ?? []);
+const bundlesFor = (id: number) =>
+  (selected.value?.bundles ?? []).filter((row) => row.data_product_id === id);
+const bundleDecisions = (id: number) =>
+  (amendment.value ?? selected.value?.policies?.bundles ?? []).filter(
+    (row) => row.data_product_id === id,
+  );
+function bundleReviewCounts(productId: number) {
+  // The revision carries the latest submitted intent independently from its owner decisions.
+  const requestedRoots = (selected.value?.requester_bundle_decisions ?? []).filter(
+    (row) => row.data_product_id === productId && row.action === 'include',
+  );
+  const excludedByOwner = new Set(
+    (selected.value?.policies?.bundles ?? [])
+      .filter((row) => row.data_product_id === productId && row.action === 'exclude')
+      .map((row) => row.bundle_asset_id),
+  );
+  return {
+    requested: requestedRoots.length,
+    excludedByOwner: requestedRoots.filter((row) => excludedByOwner.has(row.bundle_asset_id))
+      .length,
+  };
+}
+const approvedBundles = computed(
+  () => (effective.value?.policies?.bundles ?? []).filter((row) => row.action === 'include').length,
+);
 const selectedIsCurrent = computed(
   () =>
     // Retain the selected snapshot context while its latest evidence is refreshed.
@@ -300,12 +406,59 @@ onBeforeUnmount(() => {
                 <Code2 aria-hidden="true" />View as ODCS
               </button>
             </section>
+            <section v-if="canAmend" class="workspace-card">
+              <button
+                v-if="!amendment"
+                type="button"
+                class="button button-secondary"
+                @click="startAmendment"
+              >
+                Amend bundle scope
+              </button>
+              <form v-else @submit.prevent="submitAmendment">
+                <h2>Amend bundle scope</h2>
+                <p>
+                  The existing approved scope stays in effect until the changed product owners
+                  approve the amendment.
+                </p>
+                <label for="bundle-amendment-reason">Reason for amendment</label>
+                <textarea
+                  id="bundle-amendment-reason"
+                  v-model="amendmentReason"
+                  required
+                  class="glossary-form-control"
+                  :disabled="amending"
+                />
+                <p v-if="amendmentError" role="alert">{{ amendmentError }}</p>
+                <button
+                  type="button"
+                  class="button button-secondary"
+                  :disabled="amending"
+                  @click="amendment = undefined"
+                >
+                  Cancel amendment
+                </button>
+                <button type="submit" class="button button-primary" :disabled="amending">
+                  Submit amendment
+                </button>
+              </form>
+            </section>
             <div class="projection-summary">
-              <span>{{ approvedColumns }} approved output columns</span
-              ><span
-                >{{ columns.filter((column) => column.action === 'exclude').length }} excluded</span
-              ><span>{{ columns.filter((column) => column.action === 'mask').length }} masked</span
-              ><span>{{ filteredTables }} tables with row filters</span
+              <template v-if="bindings.length || !selected.bundles?.length">
+                <span>{{ approvedColumns }} approved output columns</span>
+                <span
+                  >{{
+                    columns.filter((column) => column.action === 'exclude').length
+                  }}
+                  excluded</span
+                >
+                <span
+                  >{{ columns.filter((column) => column.action === 'mask').length }} masked</span
+                >
+                <span>{{ filteredTables }} tables with row filters</span>
+              </template>
+              <span v-if="selected.bundles?.length"
+                >{{ approvedBundles }} approved knowledge bundles</span
               ><span v-if="!selectedIsCurrent">Historical snapshot · read only</span>
             </div>
             <article
@@ -343,7 +496,15 @@ onBeforeUnmount(() => {
                   <div class="product-description">
                     <DescriptionPreview :text="approval.data_product.definition" />
                   </div>
-                  <small
+                  <small v-if="bundlesFor(approval.data_product_id).length">
+                    Unstructured · {{ bundlesFor(approval.data_product_id).length }} available ·
+                    {{ bundleReviewCounts(approval.data_product_id).requested }} requested
+                    <template v-if="bundleReviewCounts(approval.data_product_id).excludedByOwner">
+                      · {{ bundleReviewCounts(approval.data_product_id).excludedByOwner }} excluded
+                      by owner
+                    </template>
+                  </small>
+                  <small v-else
                     >{{
                       bindings.filter((table) => table.data_product_id === approval.data_product_id)
                         .length
@@ -399,8 +560,26 @@ onBeforeUnmount(() => {
               </header>
               <div v-show="!collapsed.has(approval.data_product_id)">
                 <!-- The scope view presents saved evidence; decisions belong in Overview dialogs. -->
+                <KnowledgeBundleReview
+                  v-if="bundlesFor(approval.data_product_id).length"
+                  class="product-schema-explorer"
+                  :bundles="bundlesFor(approval.data_product_id)"
+                  :decisions="bundleDecisions(approval.data_product_id)"
+                  :requester-decisions="
+                    amendment
+                      ? undefined
+                      : selected.requester_bundle_decisions?.filter(
+                          (row) => row.data_product_id === approval.data_product_id,
+                        )
+                  "
+                  :editable="!!amendment && canAmend"
+                  :busy="amending"
+                  @decision="
+                    (id, action) => setBundleDecision(approval.data_product_id, id, action)
+                  "
+                />
                 <OdcsSchemaExplorer
-                  v-if="selected.policies"
+                  v-else-if="selected.policies"
                   class="product-schema-explorer"
                   :revision="selected"
                   :policies="selected.policies"
@@ -672,13 +851,10 @@ onBeforeUnmount(() => {
   padding-inline: var(--space-5);
   padding-block-end: var(--space-3);
 }
-/* Compact the read-only summaries while keeping neighboring tables visually distinct. */
+/* Compact the read-only summaries within each table card. */
 .product-schema-explorer :deep(.schema-tools),
 .product-schema-explorer :deep(.schema-table-heading) {
   padding-block: var(--space-2);
-}
-.product-schema-explorer :deep(.schema-table + .schema-table) {
-  margin-block-start: var(--space-3);
 }
 .product-schema-heading {
   display: flex;

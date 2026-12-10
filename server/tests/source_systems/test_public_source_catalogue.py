@@ -18,7 +18,7 @@ from app.source_systems.model import (
     SourceSystemSyncRun,
     SourceSystemSyncSchedule,
 )
-from app.unity_catalog.connector.mapping import qualified_name
+from app.unity_catalog.connector.mapping import VOLUME_MARKER, qualified_name
 from app.users.model import User
 
 
@@ -78,6 +78,31 @@ def public_sources(mysql_catalogue, monkeypatch):
                     relationship_type_id=contains,
                 )
             )
+        # Storage inventory counts each physical kind and stays within the requested source.
+        volume = (
+            qualified_name(source.code, "main", "schema") + f"/{VOLUME_MARKER}storage"
+        )
+        for kind, locators in (
+            ("volume", [volume]),
+            ("directory", [f"{volume}/folder-{index}" for index in range(2)]),
+            ("file", [f"{volume}/folder-0/file-{index}" for index in range(3)]),
+        ):
+            db.add_all(
+                Asset(
+                    name=locator.rsplit("/", 1)[-1],
+                    asset_type_id=types[kind],
+                    source_system_id=source.id,
+                    external_qualified_name=locator,
+                )
+                for locator in locators
+            )
+        db.add(
+            Asset(
+                name="Foreign file",
+                asset_type_id=types["file"],
+                source_system_id=other.id,
+            )
+        )
         foreign = Asset(
             name="Foreign schema",
             asset_type_id=types["schema"],
@@ -190,6 +215,13 @@ def test_guest_source_list_detail_assets_and_history(public_sources, prefix):
         assert "PRIVATE_" not in response.text
     detail = client.get(f"{base}/catalogue-detail").json()
     assert detail["asset_counts"]["catalog"] == 1
+    assert {
+        kind: detail["asset_counts"][kind] for kind in ("volume", "directory", "file")
+    } == {
+        "volume": 1,
+        "directory": 2,
+        "file": 3,
+    }
     assert detail["latest_sync_run"]["status"] == "failed"
     history = client.get(f"{base}/sync-runs?status=failed&limit=1").json()
     assert history["total"] == 1

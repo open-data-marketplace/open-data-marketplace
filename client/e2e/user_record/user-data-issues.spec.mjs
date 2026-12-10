@@ -268,7 +268,7 @@ test('shows user-scoped loading, empty and error states without stale rows', asy
   await expect(page.locator('.issues-table tbody tr')).toHaveCount(25)
   await page.goto('/#users/42/data-issues')
   await expect(
-    page.getByRole('heading', { name: 'No data issues found for this user', exact: true }),
+    page.getByRole('heading', { name: 'No data issues reported by this user yet', exact: true }),
   ).toBeVisible()
   await expect(page.locator('.issues-table')).toHaveCount(0)
   const search = page.getByRole('searchbox', { name: 'Search issues' })
@@ -285,7 +285,7 @@ test('shows user-scoped loading, empty and error states without stale rows', asy
   state.fail = false
   await page.getByRole('button', { name: 'Retry', exact: true }).click()
   await expect(
-    page.getByRole('heading', { name: 'No data issues found for this user', exact: true }),
+    page.getByRole('heading', { name: 'No data issues match your filters', exact: true }),
   ).toBeVisible()
   expect(
     state.calls

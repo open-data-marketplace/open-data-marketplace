@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tagDisplayName } from './tagPresentation';
 import { useContributionAccess } from '../../composables/useContributionAccess';
 import ContributionNotice from '../shared/ContributionNotice.vue';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
@@ -24,9 +25,10 @@ const props = defineProps<{
   assigned: Tag[];
   permissions: TagPermissions;
 }>();
-const emit = defineEmits<{ close: []; saved: [tags: Tag[]] }>();
-const selected = ref(new Map(props.assigned.map((tag) => [tag.id, tag])));
-const baseline = ref(props.assigned.map((tag) => tag.id));
+const emit = defineEmits<{ close: []; saved: [tags: Tag[], total?: number] }>();
+const manual = props.assigned.filter((tag) => tag.manually_assigned !== false);
+const selected = ref(new Map(manual.map((tag) => [tag.id, tag])));
+const baseline = ref(manual.map((tag) => tag.id));
 const selectedTags = computed(() => [...selected.value.values()]);
 const search = ref('');
 const catalogue = ref<Tag[]>([]);
@@ -84,7 +86,9 @@ async function reloadSavedTags() {
   // Recover from a concurrent change without guessing which edits reached the server.
   saving.value = true;
   try {
-    const tags = await getEntityTags(props.entityType, props.entityId);
+    const tags = (await getEntityTags(props.entityType, props.entityId)).filter(
+      (tag) => tag.manually_assigned !== false,
+    );
     selected.value = new Map(tags.map((tag) => [tag.id, tag]));
     baseline.value = tags.map((tag) => tag.id);
     draftGuard.markSaved();
@@ -109,7 +113,8 @@ async function save() {
       baseline.value,
     );
     draftGuard.markSaved();
-    emit('saved', page.items);
+    if (page.items.length < page.total) emit('saved', page.items, page.total);
+    else emit('saved', page.items);
   } catch (caught) {
     denied.value = caught instanceof ApiError && caught.status === 403;
     error.value = denied.value
@@ -197,7 +202,9 @@ const contributions = useContributionAccess(
           :checked="selected.has(tag.id)"
           :disabled="saving || denied || !permissions.can_assign"
           @change="toggle(tag)"
-        /><TagPill :tag="tag" /><span>{{ tag.description || tag.name }}</span></label
+        /><TagPill :tag="tag" /><span>{{
+          tag.description || tagDisplayName(tag.name)
+        }}</span></label
       >
     </div>
     <nav v-if="total > pageSize" class="tag-pagination" aria-label="Available tags pages">

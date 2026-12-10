@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import (
     HTTPException,
@@ -35,6 +36,7 @@ from app.core.database.row_version import check_row_version
 from app.core.database.transactions import commit_deletion
 from app.data_products import (
     application_service,
+    okf_assets,
     ownership_transfer,
     publication_service,
     successor_service,
@@ -48,6 +50,7 @@ from app.data_products.membership import (
     require_asset_domain,
     require_asset_removal_allowed,
     require_selectable_asset,
+    stage_memberships,
 )
 from app.data_products.model import (
     DataProduct,
@@ -482,7 +485,10 @@ def _update_data_product(
     state = DataProductWrite.model_validate(
         {
             **previous.model_dump(),
-            **data.model_dump(exclude_unset=True, exclude={"publication_version"}),
+            **data.model_dump(
+                exclude_unset=True,
+                exclude={"publication_version", "clear_assets_for_format_change"},
+            ),
         }
     )
     requested_status = state.status
@@ -513,6 +519,36 @@ def _update_data_product(
         db, current_user, ContributionAction.EDIT, [product.domain_id, state.domain_id]
     )
     published = has_publication_history(product, db)
+    if state.data_format != product.data_format:
+        if (
+            published
+            or product.predecessor_id is not None
+            or db.scalar(
+                select(DataProduct.id)
+                .where(
+                    DataProduct.family_id == product.family_id,
+                    DataProduct.id != product.id,
+                )
+                .limit(1)
+            )
+            is not None
+        ):
+            raise HTTPException(409, "Data format is fixed for this product family")
+        if (
+            db.scalar(
+                select(DataProductAsset.id)
+                .where(DataProductAsset.data_product_id == product.id)
+                .limit(1)
+            )
+            is not None
+        ):
+            if not data.clear_assets_for_format_change:
+                raise HTTPException(
+                    409,
+                    "Confirm clearing selected assets before changing the data format",
+                )
+            stage_memberships(db, product, [], replace=True)
+        product.data_format = state.data_format
     if published and state.data_product_owner_id != product.data_product_owner_id:
         # Keep the current release/owner authoritative until the new person explicitly accepts.
         if not ownership_transfer.accepted_owner(product, state.data_product_owner_id):
@@ -883,10 +919,15 @@ def link_asset(
         raise HTTPException(
             409, "Versioned product membership must be changed through publication"
         ) from None
+    if product.data_format == "unstructured":
+        okf_assets.lock_claims(db)
     asset = _lock_asset_for_membership(db, asset_id)
     if asset is None:
         raise HTTPException(status_code=404, detail="Asset not found")
-    require_selectable_asset(asset)
+    if product.data_format == "unstructured":
+        okf_assets.require_bundle(db, asset, product.family_id)
+    else:
+        require_selectable_asset(asset)
     require_asset_domain(db, product.domain_id, [asset])
     if asset.product_family_id not in (None, product.family_id):
         raise HTTPException(
@@ -1052,12 +1093,16 @@ def list_available_assets(
     domain_id: int | None = None,
     include_sources: bool = False,
     available_only: bool = False,
+    data_format: okf_assets.DataFormat | None = None,
 ) -> AvailableDataProductAssetPageResponse:
     product = (
         get_data_product_or_404(product_id, db) if product_id is not None else None
     )
     # Saved Products use their authoritative domain; new Products require an explicit choice.
     target_domain_id = product.domain_id if product is not None else domain_id
+    unstructured = (
+        product.data_format if product is not None else data_format
+    ) == "unstructured"
     memberships = select(DataProductAsset.id).where(
         DataProductAsset.asset_id == Asset.id
     )
@@ -1066,7 +1111,9 @@ def list_available_assets(
         if target_domain_id is not None
         else false(),
         Asset.status != "archived",
-        Asset.asset_type.has(AssetType.code == SELECTABLE_ASSET_TYPE),
+        okf_assets.eligible()
+        if unstructured
+        else Asset.asset_type.has(AssetType.code == SELECTABLE_ASSET_TYPE),
     ]
     if product is None:
         membership_allowed = Asset.product_family_id.is_(None) & ~memberships.exists()
@@ -1082,6 +1129,10 @@ def list_available_assets(
             & ~memberships.join(DataProduct)
             .where(DataProduct.family_id != product.family_id)
             .exists()
+        )
+    if unstructured:
+        membership_allowed = membership_allowed & ~okf_assets.conflicting_claim(
+            family_id=product.family_id if product else None
         )
     # Facet the whole candidate domain, not the current page or search.
     sources = (
@@ -1107,9 +1158,26 @@ def list_available_assets(
             source_system_ids=(
                 [source_system_id] if source_system_id is not None else None
             ),
-            search=search,
+            search="" if unstructured else search,
         )
     )
+    if unstructured and search.strip():
+        term = search.strip().removeprefix("/Volumes/")
+        encoded = quote(term, safe="/.")
+        portable = func.replace(
+            okf_assets.relative_locator(Asset.external_qualified_name), ":volume:", ""
+        )
+        dotted = func.regexp_replace(portable, r"^([^/]+)/([^/]+)/", r"\1.\2.")
+        conditions.append(
+            or_(
+                Asset.name.collate("C").icontains(term, autoescape=True),
+                portable.icontains(encoded, autoescape=True),
+                dotted.icontains(encoded, autoescape=True),
+                Asset.external_qualified_name.collate("C").icontains(
+                    term, autoescape=True
+                ),
+            )
+        )
     # Show other families' allocations by default, using the same rule for the optional filter.
     if available_only:
         conditions.append(membership_allowed)
@@ -1130,6 +1198,18 @@ def list_available_assets(
             AvailableDataProductAssetResponse(
                 **AssetRead.model_validate(asset).model_dump(),
                 membership_allowed=allowed,
+                marker_files=list(okf_assets.MARKERS) if unstructured else None,
+                assigned_product_family_id=asset.product_family_id
+                if unstructured
+                else None,
+                source_system_type=asset.source_system.source_type
+                if unstructured and asset.source_system
+                else None,
+                bundle_location=okf_assets.bundle_location(
+                    asset.external_qualified_name
+                )
+                if unstructured
+                else None,
                 asset_type_name=asset.asset_type.name,
                 source_system_name=(
                     asset.source_system.name

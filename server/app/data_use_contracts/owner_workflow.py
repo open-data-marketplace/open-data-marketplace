@@ -5,7 +5,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import HTTPException
-from pydantic import JsonValue
+from pydantic import Field, JsonValue
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
@@ -13,7 +13,9 @@ from app.audit.service import set_audit_actor
 from app.authorization import policy
 from app.authorization.contribution_catalogue import ContributionAction as CA
 from app.authorization.contributions import require_resource_contribution
+from app.data_use_contracts.bundle_scope import requested_bundles
 from app.data_use_contracts.deployment_state import queue_deployment
+from app.data_use_contracts.generation import product_classifications
 from app.data_use_contracts.models import (
     DataUseContract,
     DataUseContractDataProduct,
@@ -25,6 +27,8 @@ from app.data_use_contracts.odcs_extension import (
     ContractScope,
     custom_value,
     effective_access,
+    effective_bundles,
+    included_bundle_keys,
 )
 from app.data_use_contracts.odcs_metadata import require_unchanged_revision_metadata
 from app.data_use_contracts.policies import (
@@ -34,6 +38,7 @@ from app.data_use_contracts.policies import (
     PolicyModel,
 )
 from app.data_use_contracts.policy_validation import build_snapshot, stored_policies
+from app.data_use_contracts.request_risk import calculate_request_risk
 from app.data_use_contracts.revision_diff import (
     compare_scopes,
     product_value,
@@ -42,6 +47,7 @@ from app.data_use_contracts.revision_diff import (
 )
 from app.data_use_contracts.revision_schemas import (
     AccessPolicyDocument,
+    BundleDecision,
     Identity,
     ProposedRevision,
     RevisionResponse,
@@ -64,6 +70,14 @@ class OwnerAddendumRequest(PolicyModel):
 class ConsumerAmendmentRequest(ProposedRevision):
     # Consumers may explicitly request revised terms or assets within the participating Products.
     idempotency_key: UUID
+
+
+class BundleAmendmentRequest(PolicyModel):
+    # The requester edits only bundle decisions; the server retains the existing portable declaration.
+    expected_revision_id: Identity
+    idempotency_key: UUID
+    bundles: list[BundleDecision] = Field(min_length=1, max_length=500)
+    reason: Text
 
 
 class ApprovalScope(PolicyModel):
@@ -227,6 +241,7 @@ class OwnerWorkflow(RevisionService):
             )
             portable.policies = proposal.policies
             portable.effective_access = effective_access(proposal.policies)
+            portable.effective_bundles = effective_bundles(portable)
             result = self._policy_validation(contract, proposal.policies)
             portable.filter_previews = result.previews
             entries = proposal.odcs_document.get("customProperties")
@@ -408,6 +423,7 @@ class OwnerWorkflow(RevisionService):
         current: DataUseContractRevision,
         product_id: int,
         policies: AccessPolicyDocument,
+        reason: str,
     ) -> tuple[ProposedRevision, ScopeSnapshot, set[int]]:
         # Both standalone API addendums and approval-time addendums obey the same owner boundary.
         proposal = self._proposal(current, policies.model_copy(deep=True))
@@ -422,6 +438,15 @@ class OwnerWorkflow(RevisionService):
                 )
             baseline = self._committed_baseline(contract, current)
         before = snapshot(baseline)
+        original_actions = {
+            (row.data_product_id, row.bundle_asset_id): row.action
+            for row in before.policies.bundles
+        }
+        for row in proposal.policies.bundles:
+            if row.data_product_id == product_id and row.action != original_actions.get(
+                (row.data_product_id, row.bundle_asset_id)
+            ):
+                row.reason = reason
         after = snapshot(current).model_copy(deep=True)
         after.policies = proposal.policies
         changed = self.authorization.require_scope(
@@ -471,7 +496,7 @@ class OwnerWorkflow(RevisionService):
                 return self.response(contract, replay, include_document=True)
             current = self._latest(contract, data.expected_revision_id)
             proposal, scope, changed = self._scope_change(
-                contract, current, product_id, data.policies
+                contract, current, product_id, data.policies, data.reason
             )
             self._reconsider(contract, scope)
             row = self._append(
@@ -600,9 +625,23 @@ class OwnerWorkflow(RevisionService):
             changed: set[int] = set()
             if policies is not None:
                 proposal, scope, changed = self._scope_change(
-                    contract, current, product_id, policies
+                    contract, current, product_id, policies, addendum_reason or ""
                 )
-            if decision == "approved" and not effective_access(scope.policies):
+            bundle_products = {binding.data_product_id for binding in scope.bundles}
+            included_products = {
+                product for product, _asset in included_bundle_keys(scope.policies)
+            }
+            if (
+                decision == "approved"
+                and product_id in bundle_products - included_products
+            ):
+                raise HTTPException(
+                    422,
+                    "Approve at least one requested knowledge bundle or reject this product",
+                )
+            if decision == "approved" and not (
+                effective_access(scope.policies) or included_products
+            ):
                 # A formal contract must grant some requested data; addenda may still record a complete exclusion.
                 raise HTTPException(
                     422,
@@ -642,7 +681,7 @@ class OwnerWorkflow(RevisionService):
             if final:
                 contract.status = "approved"
                 contract.effective_revision_id = row.id
-                queue_deployment(contract)
+                queue_deployment(contract, contains_bundles=bool(scope.bundles))
             elif any(item.approval_status == "rejected" for item in approvals.values()):
                 contract.status = "rejected"
             else:
@@ -656,8 +695,33 @@ class OwnerWorkflow(RevisionService):
             self.db.rollback()
             raise
 
+    def amend_bundles(
+        self, contract_id: int, data: BundleAmendmentRequest
+    ) -> RevisionResponse:
+        # Project the compact editor into the ordinary requester amendment and approval workflow.
+        contract = self.authorization.contract(contract_id)
+        if not policy.is_data_use_contract_requester(contract, self.actor):
+            raise HTTPException(
+                403, "Only the original consumer requester may submit an amendment"
+            )
+        current = self.revision(contract_id, data.expected_revision_id)
+        proposal = self._proposal(current)
+        proposal.policies.bundles = data.bundles
+        proposal.change_summary = data.reason
+        return self.amendment(
+            contract_id,
+            ConsumerAmendmentRequest(
+                **proposal.model_dump(), idempotency_key=data.idempotency_key
+            ),
+            replace_policies=True,
+        )
+
     def amendment(
-        self, contract_id: int, data: ConsumerAmendmentRequest
+        self,
+        contract_id: int,
+        data: ConsumerAmendmentRequest,
+        *,
+        replace_policies: bool = False,
     ) -> RevisionResponse:
         # Consumer amendments start a new requested baseline while approved and implemented pointers remain intact.
         set_audit_actor(self.db, self.actor)
@@ -691,17 +755,51 @@ class OwnerWorkflow(RevisionService):
             require_unchanged_revision_metadata(
                 current.odcs_document, data.odcs_document
             )
-            scope = self._validated(contract, data)
+            scope = self._validated(contract, data, replace_policies=replace_policies)
+            before = snapshot(effective)
+            if before.bundles != scope.bundles:
+                # A release replacement is explicit and must use the authoritative current publication.
+                changed_products = {
+                    product
+                    for product in {
+                        b.data_product_id for b in [*before.bundles, *scope.bundles]
+                    }
+                    if [b for b in before.bundles if b.data_product_id == product]
+                    != [b for b in scope.bundles if b.data_product_id == product]
+                }
+                approved_catalogue = requested_bundles(self.db, changed_products)
+                if [
+                    b for b in scope.bundles if b.data_product_id in changed_products
+                ] != approved_catalogue:
+                    raise HTTPException(
+                        422,
+                        "Bundle release changes must match the current published inventory",
+                    )
+            if {b.data_product_id for b in scope.bundles} - {
+                product for product, _asset in included_bundle_keys(scope.policies)
+            }:
+                raise HTTPException(
+                    422,
+                    "Include at least one knowledge bundle for each requested unstructured product",
+                )
             changed = {
                 pid
                 for pid in self.authorization.assignments(contract, lock=True)
-                if fingerprint(snapshot(effective), pid) != fingerprint(scope, pid)
+                if fingerprint(before, pid) != fingerprint(scope, pid)
             }
             if not changed:
                 raise HTTPException(
                     422, "The amendment contains no changed product obligations"
                 )
             self._reconsider(contract, scope)
+            if scope.bundles:
+                # The new request can introduce previously excluded sensitive knowledge.
+                contract.request_risk = calculate_request_risk(
+                    data.bindings,
+                    scope.policies,
+                    product_classifications(self.db, contract),
+                    scope.bundles,
+                )
             contract.status = "proposed"
             row = self._append(
                 contract,

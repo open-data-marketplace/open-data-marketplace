@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import event, text
 
 from app.core.database import migrations
@@ -36,7 +37,8 @@ def test_reused_intermediate_ledger_rejects_an_older_catalogue(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     # Recreate the ledger and affected tables from before the later catalogue capabilities.
-    with isolated_catalogue("_legacy_release_test", migrate=False) as (engine, _):
+    with isolated_catalogue("_legacy_release_test", migrate=False) as (engine, config):
+        release_head = ScriptDirectory.from_config(config).get_current_head()
         with engine.begin() as connection:
             connection.execute(
                 text(
@@ -44,7 +46,8 @@ def test_reused_intermediate_ledger_rejects_an_older_catalogue(
                 )
             )
             connection.execute(
-                text("INSERT INTO alembic_version VALUES ('pg_0005_reference_data')")
+                text("INSERT INTO alembic_version VALUES (:release_head)"),
+                {"release_head": release_head},
             )
             connection.execute(text("CREATE TABLE asset (id integer PRIMARY KEY)"))
             connection.execute(
@@ -76,7 +79,7 @@ def test_reused_intermediate_ledger_rejects_an_older_catalogue(
             assert connection.scalar(text("SELECT id FROM users")) == 1
             assert (
                 connection.scalar(text("SELECT version_num FROM alembic_version"))
-                == "pg_0005_reference_data"
+                == release_head
             )
 
 

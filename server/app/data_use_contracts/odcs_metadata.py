@@ -24,6 +24,8 @@ def shared_document_properties(document: dict[str, JsonValue]) -> dict[str, Json
                     value.pop("policies", None)
                     value.pop("filter_previews", None)
                     value.pop("effective_access", None)
+                    value.pop("effective_bundles", None)
+                    value.pop("bundles", None)
     return result
 
 

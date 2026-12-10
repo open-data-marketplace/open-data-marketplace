@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { tagDisplayName } from './tagPresentation';
 import { computed } from 'vue';
 import { X } from '@lucide/vue';
 import type { Tag } from '../../services/tags';
+import type { SourceTagValue } from '../../services/generated/source_tag_value';
 const props = defineProps<{
-  tag: Tag;
+  tag: Pick<Tag, 'id' | 'name' | 'color' | 'is_active'>;
   removable?: boolean;
   disabled?: boolean;
   linked?: boolean;
+  showColorSwatch?: boolean;
+  sourceAssignment?: SourceTagValue;
 }>();
 defineEmits<{ remove: [] }>();
 const colors = computed(() => {
@@ -25,17 +29,32 @@ const colors = computed(() => {
 });
 </script>
 <template>
-  <span class="tag-pill" :style="colors">
+  <span class="tag-pill" :style="showColorSwatch ? undefined : colors">
+    <!-- Catalogue rows show the tag color without changing label contrast. -->
+    <span
+      v-if="showColorSwatch"
+      class="tag-pill__swatch"
+      role="img"
+      :aria-label="tag.color || 'Default color'"
+      :title="tag.color || 'Default color'"
+      :style="colors"
+    ></span>
     <a v-if="linked && !removable" :href="`#tags/${tag.id}`" class="tag-pill__link" @click.stop>{{
-      tag.name
+      tagDisplayName(tag.name)
     }}</a
-    ><span v-else>{{ tag.name }}</span
-    ><span v-if="!tag.is_active" class="tag-pill__inactive">(inactive)</span>
+    ><span v-else>{{ tagDisplayName(tag.name) }}</span
+    ><span v-if="sourceAssignment?.value !== null && sourceAssignment?.value !== undefined">{{
+      sourceAssignment.value === '' ? ': (empty)' : ': ' + sourceAssignment.value
+    }}</span
+    ><span v-if="sourceAssignment" class="tag-pill__inactive">{{
+      sourceAssignment.inherited_from_asset_id ? '(Inherited)' : '(Discovered)'
+    }}</span
+    ><span v-if="!tag.is_active && !showColorSwatch" class="tag-pill__inactive">(inactive)</span>
     <button
       v-if="removable"
       type="button"
       class="tag-pill__remove"
-      :aria-label="`Remove ${tag.name}`"
+      :aria-label="`Remove ${tagDisplayName(tag.name)}`"
       :disabled="disabled"
       @click="$emit('remove')"
     >
@@ -57,6 +76,14 @@ const colors = computed(() => {
   font-size: var(--font-size-caption);
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+.tag-pill__swatch {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--tag-background, var(--fg-muted));
 }
 .tag-pill__link {
   color: inherit;

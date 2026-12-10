@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import sprite from '../../assets/marketplace-icons.svg?no-inline';
+
+withDefaults(defineProps<{ bundles?: boolean; structured?: boolean }>(), { structured: true });
 </script>
 
 <template>
@@ -12,10 +14,11 @@ import sprite from '../../assets/marketplace-icons.svg?no-inline';
       ></span>
       <div>
         <h2>Request only the data you need</h2>
-        <p>
+        <p v-if="structured">
           Include only the tables, columns, and rows your activity needs. Mask sensitive values
           where possible.
         </p>
+        <p v-if="bundles">Include only the complete knowledge bundles your activity needs.</p>
         <p class="data-minimization-banner__benefit">
           A smaller request reduces the risk of data leakage and can help you get approval sooner.
         </p>
@@ -27,7 +30,11 @@ import sprite from '../../assets/marketplace-icons.svg?no-inline';
       </svg>
       <div>
         <h2>How your request is reviewed</h2>
-        <p>
+        <p v-if="bundles">
+          Data Product Owners review each request. Including sensitive data or knowledge can raise
+          the risk score.
+        </p>
+        <p v-else>
           Data Product Owners review each request. Including unmasked sensitive data can raise the
           risk score.
         </p>

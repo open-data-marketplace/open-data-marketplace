@@ -423,7 +423,7 @@ describe('Data Quality overview', () => {
 
     await wrapper.get('[role="alert"] button').trigger('click')
     await flushPromises()
-    expect(wrapper.text()).toContain('No Data Assets match these filters.')
+    expect(wrapper.text()).toContain('No data assets to assess yet.')
     expect(wrapper.find('.marketplace-status-badge').exists()).toBe(false)
     wrapper.unmount()
   })

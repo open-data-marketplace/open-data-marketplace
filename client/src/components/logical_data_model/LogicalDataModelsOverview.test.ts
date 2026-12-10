@@ -184,7 +184,7 @@ describe('LogicalDataModelsOverview', () => {
     await flushPromises()
     expect(deleteLogicalDataModel).toHaveBeenCalledExactlyOnceWith(7)
     expect(wrapper.text()).toContain('Deleted Logical Data Model "Customer & Party".')
-    expect(wrapper.text()).toContain('No Logical Data Models found')
+    expect(wrapper.text()).toContain('No logical data models yet')
     expect(wrapper.get('.logical-models__summary').text()).toContain('0 models')
     wrapper.unmount()
   })
@@ -421,7 +421,9 @@ describe('LogicalDataModelsOverview', () => {
     expect(failed.get('[role="alert"]').text()).toContain('could not be loaded')
     await failed.get('[role="alert"] button').trigger('click')
     await flushPromises()
-    expect(failed.get('[role="status"]').text()).toContain('No Logical Data Models found')
+    expect(failed.get('[role="status"]').text()).toContain(
+      'No logical data models match your filters',
+    )
     failed.unmount()
   })
 })

@@ -17,6 +17,7 @@ from sqlalchemy import (
     select,
     text,
 )
+from sqlalchemy import String as SQLString
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from app.core.database.base import Base
@@ -63,6 +64,10 @@ class DataProduct(Base):
             ["data_product_release.data_product_id", "data_product_release.version"],
             name="fk_product_current_release",
             use_alter=True,
+        ),
+        CheckConstraint(
+            "data_format IN ('structured', 'unstructured')",
+            name="ck_product_data_format",
         ),
         CheckConstraint("major_version > 0", name="ck_product_positive_major"),
         CheckConstraint(
@@ -157,6 +162,9 @@ class DataProduct(Base):
         foreign_keys=[id, current_published_version],
         viewonly=True,
         uselist=False,
+    )
+    data_format: Mapped[Literal["structured", "unstructured"]] = mapped_column(
+        SQLString(16), nullable=False, default="structured", server_default="structured"
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     definition: Mapped[str] = mapped_column(Text, nullable=False)

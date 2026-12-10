@@ -228,7 +228,7 @@ test('Domain Asset failures retry without exposing an unscoped inventory', async
   state.fail = false
   state.empty = true
   await panel.getByRole('button', { name: 'Retry', exact: true }).click()
-  await expect(panel).toContainText('No data assets match these filters.')
+  await expect(panel).toContainText('No data assets match your filters.')
   state.empty = false
   await page.reload()
   await expect(panel.locator('tbody tr')).toHaveCount(25)

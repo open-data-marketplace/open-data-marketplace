@@ -397,6 +397,10 @@ td {
 .catalog-quality .is-red {
   color: var(--status-danger);
 }
+td.catalog-cell-contract {
+  padding-inline: var(--space-3);
+  text-align: right;
+}
 .catalog-contract {
   display: inline-flex;
   align-items: center;

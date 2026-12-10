@@ -181,7 +181,9 @@ const directions = computed(() => [
       <p role="alert">The metamodel could not be loaded.</p>
       <button class="secondary-button" type="button" @click="load">Retry</button>
     </div>
-    <div v-else-if="!assetTypes.length" class="metadata-state">No asset types defined.</div>
+    <div v-else-if="!assetTypes.length" class="metadata-state marketplace-empty-row">
+      <span class="marketplace-empty-message">No asset types defined.</span>
+    </div>
     <div v-else class="metamodel__body">
       <div class="metamodel__controls">
         <AppSelect
@@ -272,7 +274,9 @@ const directions = computed(() => [
               </tr>
             </tbody>
           </table>
-          <p v-else>No configured combinations match these filters.</p>
+          <p v-else class="marketplace-empty-message marketplace-empty-row">
+            No configured combinations match these filters.
+          </p>
         </div>
         <aside
           v-if="selected"

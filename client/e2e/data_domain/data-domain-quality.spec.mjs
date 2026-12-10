@@ -337,7 +337,9 @@ test('Data Domain tiles filter and sort backend quality values', async ({ page }
   await page.getByRole('searchbox', { name: 'Search domains' }).fill('Banking')
   await expect(page.locator('.domain-discovery-card h2')).toHaveText(['Banking'])
   await page.getByRole('searchbox', { name: 'Search domains' }).fill('no matching domain')
-  await expect(page.getByRole('heading', { name: 'No matching domains found' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'No data domains match your filters' }),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters', exact: true }).click()
   await expect(page.locator('.domain-discovery-card')).toHaveCount(10)
 

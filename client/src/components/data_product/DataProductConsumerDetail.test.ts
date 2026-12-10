@@ -600,7 +600,7 @@ describe('DataProductConsumerDetail', () => {
       expect(summary.get('a[aria-current="page"]').attributes('href')).toBe('#products/30')
       expect(wrapper.find('.product-release-strip').exists()).toBe(false)
       expect(wrapper.get('.view-product-contract').attributes('disabled')).toBeUndefined()
-      expect(wrapper.get('.publication-card').text()).toContain('portfolio-publisher')
+      expect(wrapper.find('.publication-card').exists()).toBe(false)
       expect(wrapper.text()).not.toContain('No managed release has been published.')
     } finally {
       wrapper.unmount()
@@ -797,9 +797,10 @@ describe('DataProductConsumerDetail', () => {
     wrapper.unmount()
   })
 
-  it('shows physical Asset icons while retaining column, table and database labels', async () => {
+  it('shows physical Asset icons, including folders for Directories', async () => {
     // Product consumers recognize each Asset by its physical type, as they do in the catalogue.
-    const assets = ['Column', 'Table', 'Database'].map((assetType, index) => ({
+    const assetTypes = ['Column', 'Table', 'Database', 'Directory']
+    const assets = assetTypes.map((assetType, index) => ({
       ...assetLink,
       id: assetLink.id + index,
       asset_type_name: assetType,
@@ -812,9 +813,11 @@ describe('DataProductConsumerDetail', () => {
       wrapper
         .findAll('.data-assets-table__icon [data-entity-icon]')
         .map((icon) => icon.attributes('data-entity-icon')),
-    ).toEqual(['column', 'table', 'database'])
-    for (const label of ['Column', 'Table', 'Database'])
+    ).toEqual(['column', 'table', 'database', 'directory'])
+    expect(wrapper.find('.data-assets-table__icon svg.lucide-folder').exists()).toBe(true)
+    for (const label of assetTypes)
       expect(wrapper.get('.data-assets-table tbody').text()).toContain(label)
+    wrapper.unmount()
   })
 
   it('toggles favorites and navigates to the contract request from the header', async () => {

@@ -3,13 +3,16 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, Response
+from sqlalchemy import select
 
+from app.assets.model import Asset
+from app.authorization import policy
 from app.core.dependencies import CurrentUser, DatabaseSession
 from app.core.http_errors import HttpErrorResponse
 from app.search.schemas import SearchResponse
 from app.search.service import search_marketplace
-from app.tags import assignment_service, service
-from app.tags.authorization import assignment_permissions
+from app.tags import assignment_service, repository, service
+from app.tags.authorization import assignment_permissions, require_enabled_user
 from app.tags.entity_types import TagEntityType
 from app.tags.models import Tag, TagAssignment
 from app.tags.schemas import (
@@ -18,6 +21,8 @@ from app.tags.schemas import (
     TagAssignmentResponse,
     TagAssignmentsUpdate,
     TagCreate,
+    TagOverviewPage,
+    TagOverviewSort,
     TagPage,
     TagPatch,
     TagPermissions,
@@ -45,6 +50,29 @@ def list_tags(
 ) -> TagPage:
     # Search the shared vocabulary, including optional inactive definitions.
     return service.list_tags(db, current_user, search, is_active, offset, limit)
+
+
+@router.get("/overview", response_model=TagOverviewPage)
+def overview(
+    db: DatabaseSession,
+    current_user: CurrentUser,
+    search: Annotated[str, Query(max_length=255)] = "",
+    sort: TagOverviewSort = "name",
+    offset: Offset = 0,
+    limit: Limit = 20,
+) -> TagOverviewPage:
+    # Only administrators browse inactive definitions, with counts for readable non-archived Data Assets.
+    require_enabled_user(current_user)
+    return repository.tag_overview(
+        db,
+        select(Tag),
+        select(Asset.id).where(Asset.status != "archived"),
+        search,
+        sort,
+        offset,
+        limit,
+        include_inactive=policy.can_manage_tags(current_user),
+    )
 
 
 @router.post("", response_model=TagResponse, status_code=201)

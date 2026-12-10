@@ -1671,6 +1671,28 @@ def _execute_sync(
                 if committed_counts is not None and context.job_kind != "discovery":
                     progress_log.batch(committed_counts, batch_started)
                 complete = batch.is_complete
+        if complete and connector.connector_type == "unity_catalog":
+            from app.unity_catalog.connector.connector import (
+                UnityCatalogMetadataConnector,
+            )
+            from app.unity_catalog.connector.tag_scan import (
+                supports_tags,
+                synchronize_tags,
+            )
+
+            if isinstance(connector, UnityCatalogMetadataConnector) and supports_tags(
+                context
+            ):
+                _milestone(
+                    context,
+                    "reading",
+                    "Synchronizing direct Unity Catalog tags.",
+                    session_factory,
+                )
+                with phase("tags"):
+                    synchronize_tags(
+                        context, connector, session_factory, require_owner, should_stop
+                    )
         if staged is not None:
             from app.unity_catalog.sync.finalization import prepare_metadata
 

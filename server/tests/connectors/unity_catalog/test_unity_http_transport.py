@@ -502,3 +502,112 @@ def test_service_backoff_is_not_misreported_as_rate_limiting():
             list(rest.list_catalogs())
     finally:
         rest.close()
+
+
+def test_paginated_listing_does_not_time_out_while_the_caller_scans_children(
+    monkeypatch,
+):
+    # The catalog iterator stays suspended during potentially lengthy schema and file traversal.
+    clock = [0.0]
+
+    def respond(request):
+        if request.url.params.get("page_token"):
+            return httpx.Response(200, json={"catalogs": [{"name": "later"}]})
+        return httpx.Response(
+            200,
+            json={"catalogs": [{"name": "first"}], "next_page_token": "second"},
+        )
+
+    rest = make_client(respond)
+    monkeypatch.setattr(
+        "app.unity_catalog.connector.client.monotonic", lambda: clock[0]
+    )
+    listing = rest.list_catalogs()
+    assert next(listing)["name"] == "first"
+    clock[0] += 360.0
+    assert list(listing) == [{"name": "later"}]
+    rest.close()
+
+
+def test_tag_pages_preserve_exact_keys_and_empty_or_absent_values():
+    # A provider may emit an empty page before returning assignments.
+    fixtures = {
+        None: {"next_page_token": "next"},
+        "next": {
+            "tag_assignments": [
+                {
+                    "entity_type": "catalogs",
+                    "entity_name": "demo",
+                    "tag_key": "Business Owner",
+                    "tag_value": "inherited",
+                    "inherited": True,
+                },
+                {
+                    "entity_type": "columns",
+                    "entity_name": "demo.sales.orders.email",
+                    "tag_key": "Business Owner",
+                    "tag_value": "",
+                },
+                {
+                    "entity_type": "columns",
+                    "entity_name": "demo.sales.orders.email",
+                    "tag_key": "business owner",
+                },
+            ]
+        },
+    }
+
+    def handler(request):
+        assert request.url.path.endswith("/columns/demo.sales.orders.email/tags")
+        return httpx.Response(200, json=fixtures[request.url.params.get("page_token")])
+
+    rest = make_client(handler)
+    try:
+        assert rest.read_entity_tags("columns", "demo.sales.orders.email") == {
+            "Business Owner": "",
+            "business owner": None,
+        }
+    finally:
+        rest.close()
+
+
+@pytest.mark.parametrize(
+    "failed_response, error",
+    [
+        (httpx.Response(403), ConnectorPermissionError),
+        (httpx.Response(200, json={"incomplete": True}), ConnectorDiscoveryError),
+        (httpx.Response(200, json={"tag_assignments": None}), ConnectorDiscoveryError),
+        (
+            httpx.Response(200, json={"next_page_token": "next"}),
+            ConnectorDiscoveryError,
+        ),
+    ],
+)
+def test_tag_failed_continuation_does_not_return_a_partial_snapshot(
+    failed_response, error
+):
+    # A permission error, malformed row collection or repeated cursor is never emptiness.
+    def handler(request):
+        if request.url.params.get("page_token"):
+            return failed_response
+        return httpx.Response(
+            200,
+            json={
+                "next_page_token": "next",
+                "tag_assignments": [
+                    {
+                        "entity_type": "volumes",
+                        "entity_name": "demo.docs.okf",
+                        "tag_key": "knowledge_format",
+                        "tag_value": "okf",
+                    }
+                ],
+            },
+        )
+
+    rest = make_client(handler)
+    try:
+        with pytest.raises(error):
+            rest.read_entity_tags("volumes", "demo.docs.okf")
+    finally:
+        rest.close()

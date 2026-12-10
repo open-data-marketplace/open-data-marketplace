@@ -4,7 +4,7 @@ import MarketplacePage from '../shared/MarketplacePage.vue';
 import { usePersistentViewState } from '../../composables/usePersistentViewState';
 import { anonymousVisitor } from '../../services/accessState';
 import MarketplacePageHeader from '../shared/MarketplacePageHeader.vue';
-import MarketplaceFilterBar from '../shared/MarketplaceFilterBar.vue';
+import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
 import MarketplaceDetailLayout from '../shared/MarketplaceDetailLayout.vue';
 import ClassificationBadge from '../classification/ClassificationBadge.vue';
 import { useClassifications } from '../../composables/useClassifications';
@@ -57,6 +57,19 @@ const status = ref('');
 const owner = ref<number | null>(null);
 const steward = ref<number | null>(null);
 const due = ref(false);
+// A narrowed designation list should offer a way back to the full catalogue.
+const hasFilters = computed(() =>
+  [
+    search.value.trim(),
+    scope.value !== 'all',
+    domain.value.length,
+    criticality.value,
+    status.value,
+    owner.value,
+    steward.value,
+    due.value,
+  ].some(Boolean),
+);
 const sort = ref('updated');
 const offset = ref(0);
 const rows = ref<CDE[]>([]);
@@ -166,11 +179,6 @@ async function initialize() {
     loading.value = false;
   }
 }
-function clear() {
-  // The hero search action can still clear its own query explicitly.
-  search.value = '';
-  clearFilters();
-}
 function clearFilters() {
   // Reset optional filters without changing the catalogue destination.
   const changed = !!(
@@ -277,15 +285,7 @@ onBeforeUnmount(() => {
           />
         </template>
       </MarketplacePageHeader>
-      <MarketplaceFilterBar
-        id="cde"
-        v-model="search"
-        label="Search and filter Critical data elements"
-        search-label="Search by Business Term"
-        placeholder="Search business terms..."
-        :filters="[]"
-        @clear="clear"
-    /></template>
+    </template>
     <div class="cde-page">
       <p v-if="notice" class="tag-notice" role="status">{{ notice }}</p>
       <MarketplaceDetailLayout
@@ -304,6 +304,16 @@ onBeforeUnmount(() => {
           "
           @clear="clearFilters"
         >
+          <template #search>
+            <MarketplaceSearchField
+              id="cde-search"
+              v-model="search"
+              class="cde-filter-search"
+              label="Search by Business Term"
+              placeholder="Search business terms..."
+              compact
+            />
+          </template>
           <fieldset aria-describedby="cde-scope-help">
             <legend>Scope</legend>
             <label v-for="choice in ['all', 'enterprise', 'domain']" :key="choice"
@@ -411,9 +421,24 @@ onBeforeUnmount(() => {
               </div>
             </dl>
             <p v-if="loading" class="cde-state" role="status">Loading Critical data elements…</p>
-            <p v-else-if="!error && !rows.length" class="cde-state">
-              No Critical data elements match your filters.
-            </p>
+            <div v-else-if="!error && !rows.length" class="cde-state marketplace-empty-row">
+              <span class="marketplace-empty-message">{{
+                hasFilters
+                  ? 'No critical data elements match your filters.'
+                  : 'No critical data elements yet. Business terms appear here once they receive a critical data element designation.'
+              }}</span>
+              <button
+                v-if="hasFilters"
+                class="text-link"
+                type="button"
+                @click="
+                  search = '';
+                  clearFilters();
+                "
+              >
+                Clear filters
+              </button>
+            </div>
             <MarketplaceTableSurface v-else-if="!error" label="Critical data elements" compact
               ><thead>
                 <tr>
@@ -520,7 +545,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.cde-overview__hero :deep(.domain-search:focus-within) {
+.cde-filters .cde-filter-search:focus-within {
   border-color: var(--focus-ring);
   outline: none;
   box-shadow: none;

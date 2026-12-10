@@ -868,6 +868,27 @@ describe('Source system detail', () => {
     ).toHaveLength(1)
     expect(wrapper.get('.source-header-buttons .save-button').text()).toBe('Scan metadata')
   })
+  it('disables scanning and shows the banner for synthetic sources without a connection', async () => {
+    vi.mocked(api.getSourceSystem).mockResolvedValue({
+      ...system,
+      source_type: 'manual',
+      description: 'Synthetic demo inventory',
+      connector_configuration: null,
+      connection_configured: false,
+      credentials_configured: false,
+      connection_health: 'not_configured',
+    })
+    const wrapper = detail()
+    await flushPromises()
+    expect(wrapper.get('[aria-label="Synthetic data source"]').text()).toContain(
+      "Demo metadata can't be scanned.",
+    )
+    const scan = wrapper.get('.source-header-buttons .save-button')
+    expect(scan.text()).toBe('Scan metadata')
+    expect(scan.attributes('disabled')).toBeDefined()
+    await scan.trigger('click')
+    expect(queueSourceScan).not.toHaveBeenCalled()
+  })
   it('tests saved credentials once and refreshes actual health/version', async () => {
     let resolve!: (value: Awaited<ReturnType<typeof api.testSourceConnection>>) => void
     vi.mocked(api.testSourceConnection).mockReturnValue(

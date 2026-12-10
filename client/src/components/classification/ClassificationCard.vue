@@ -121,7 +121,15 @@ const contributions = useContributionAccess(
               :result="result"
               :code="result.effective_classification.code"
               :prominent="!sidebar"
-            />
+            >
+              <template v-if="target.target_type === 'DATA_PRODUCT'" #explanation>
+                <p>Highest applicable classification takes precedence.</p>
+                <p>
+                  Applicable confidentiality propagates to linked Data Assets, including labels
+                  inherited from Tags. Asset labels do not propagate back to this Product.
+                </p>
+              </template>
+            </ClassificationBadge>
           </dd>
         </div>
         <div>
@@ -148,16 +156,12 @@ const contributions = useContributionAccess(
       </p>
       <div v-if="!sidebar || detailsOpen" :id="sidebar ? detailsId : undefined">
         <ClassificationInheritanceSources v-if="!compact" :result="result" />
-        <p v-if="!compact" class="classification-caption">
+        <p v-if="!compact && target.target_type !== 'DATA_PRODUCT'" class="classification-caption">
           Highest applicable classification takes precedence.
         </p>
         <p v-if="target.target_type === 'CRITICAL_DATA_ELEMENT'" class="classification-caption">
           Confidentiality propagates through this CDE’s Business Term mappings to linked Data
           Assets. Criticality is separate.
-        </p>
-        <p v-else-if="target.target_type === 'DATA_PRODUCT'" class="classification-caption">
-          Applicable confidentiality propagates to linked Data Assets, including labels inherited
-          from Tags. Asset labels do not propagate back to this Product.
         </p>
         <p v-else-if="target.target_type === 'TAG' && !compact" class="classification-caption">
           Tag confidentiality may propagate to directly tagged Data Assets, CDEs and Data Products,

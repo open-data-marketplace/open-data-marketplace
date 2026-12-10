@@ -30,6 +30,7 @@ from app.connectors.models import ConnectionWarehouse
 from app.core.config import UnityCatalogHttpSettings, unity_catalog_http_settings
 from app.core.outbound_http import outbound_tls_context
 from app.source_systems.telemetry import current_scan
+from app.tags.validation import TAG_NAME_MAX_LENGTH
 
 # Keep one REST inventory bounded even when the provider keeps returning new cursors.
 _MAX_LIST_PAGES = 1000
@@ -204,6 +205,41 @@ class UnityCatalogRestClient:
             raise ConnectorDiscoveryError()
         return rows, following or None
 
+    def read_entity_tags(
+        self, entity_type: str, entity_name: str
+    ) -> dict[str, str | None]:
+        # Publish absence only after all pages validate for this exact locator.
+        path = (
+            f"/api/2.1/unity-catalog/entity-tag-assignments/{entity_type}/"
+            f"{quote(entity_name, safe='')}/tags"
+        )
+        result: dict[str, str | None] = {}
+        for row in self._list(path, "tag_assignments", query={}, max_results=100):
+            # Some workspaces return inherited rows with the direct listing.
+            # Only published direct assignments participate in synchronization.
+            inherited = row.get("inherited", False)
+            if not isinstance(inherited, bool):
+                raise ConnectorDiscoveryError()
+            if inherited:
+                continue
+            key, value = row.get("tag_key"), row.get("tag_value")
+            if (
+                not isinstance(key, str)
+                or not key.strip()
+                or len(key) > TAG_NAME_MAX_LENGTH
+                or "\x00" in key
+                or (
+                    value is not None
+                    and (not isinstance(value, str) or "\x00" in value)
+                )
+                or row.get("entity_type") != entity_type
+                or row.get("entity_name") != entity_name
+                or key in result
+            ):
+                raise ConnectorDiscoveryError()
+            result[key] = value
+        return result
+
     def read_table_lineage(self, table_name: str) -> dict[str, object]:
         # Runtime lineage requests use fixed provider endpoints and never accept SQL expressions.
         if not isinstance(table_name, str) or not table_name.strip():
@@ -375,6 +411,8 @@ class UnityCatalogRestClient:
         operation = (
             endpoint
             if endpoint in {"catalogs", "schemas", "tables", "volumes"}
+            else "entity_tags"
+            if endpoint.startswith("entity-tag-assignments/")
             else "volume_details"
             if endpoint.startswith("volumes/")
             else "directories"
@@ -564,6 +602,12 @@ class UnityCatalogRestClient:
             if page_token is not None:
                 params["page_token"] = page_token
             page = self._get(path, params, deadline=deadline)
+            if collection_name == "tag_assignments" and page.keys() - {
+                "tag_assignments",
+                "next_page_token",
+            }:
+                # A non-tag response cannot authorize removal of source associations.
+                raise ConnectorDiscoveryError()
             # An omitted empty collection can still include a continuation to another page.
             rows = page.get(collection_name, [])
             if (
@@ -582,9 +626,13 @@ class UnityCatalogRestClient:
                 or next_token in seen_tokens
             ):
                 raise ConnectorDiscoveryError()
+            # A caller may traverse every child namespace between consecutive pages.
+            # Charge page retrieval and processing to this listing, never downstream work.
+            remaining = deadline - monotonic()
             yield from rows
             if not isinstance(next_token, str) or not next_token:
                 return
+            deadline = monotonic() + remaining
             seen_tokens.add(next_token)
             page_token = next_token
         # A capped listing must never certify a partial inventory as complete.

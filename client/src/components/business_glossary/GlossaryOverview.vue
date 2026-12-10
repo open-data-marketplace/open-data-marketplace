@@ -481,10 +481,15 @@ defineExpose({
               Retry
             </button>
           </div>
-          <div v-else-if="!glossaries.length" class="overview-state empty-state">
-            <h2>No {{ plural.toLowerCase() }} have been created</h2>
-            <p>
-              Create a {{ singular.toLowerCase() }} to organise shared business concepts by domain.
+          <div
+            v-else-if="!glossaries.length"
+            class="overview-state empty-state marketplace-empty-panel"
+          >
+            <h2 class="marketplace-empty-heading">
+              No {{ plural.toLowerCase() }} have been created
+            </h2>
+            <p class="marketplace-empty-description">
+              {{ plural }} appear here once they are added and visible to you.
             </p>
             <MarketplacePrimaryAction
               v-if="canCreateGlossary"
@@ -492,10 +497,26 @@ defineExpose({
               @click="startCreating"
             />
           </div>
-          <div v-else-if="!filteredGlossaries.length" class="overview-state empty-state">
-            <h2>No matching glossaries found</h2>
-            <p>Try another search term, choose a different letter or remove one of the filters.</p>
-            <button class="secondary-button" type="button" @click="clearFilters">Clear all</button>
+          <div
+            v-else-if="!filteredGlossaries.length"
+            class="overview-state empty-state marketplace-empty-panel"
+          >
+            <h2 class="marketplace-empty-heading">
+              No {{ plural.toLowerCase() }} match your filters
+            </h2>
+            <p class="marketplace-empty-description">
+              Try another search term, choose a different letter or remove one of the filters.
+            </p>
+            <button
+              class="secondary-button"
+              type="button"
+              @click="
+                searchQuery = '';
+                clearFilters();
+              "
+            >
+              Clear filters
+            </button>
           </div>
           <template v-else>
             <p v-if="authorizationError" role="alert">{{ authorizationError }}</p>
@@ -902,6 +923,11 @@ defineExpose({
   padding-inline: var(--space-1);
 }
 .overview-state {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.overview-state:where(:not(.marketplace-empty-panel)) {
   display: flex;
   min-height: 15rem;
   flex-direction: column;
@@ -909,19 +935,11 @@ defineExpose({
   justify-content: center;
   gap: var(--space-3);
   padding: var(--space-6);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
 }
-.overview-state h2 {
-  color: var(--fg-primary);
-  font-size: var(--font-size-card-title);
-  line-height: 1.3;
-}
+
 .overview-state > p {
   max-width: 42rem;
   color: var(--fg-secondary);
-  font-size: var(--font-size-small);
 }
 .loading-state {
   min-height: 10rem;
@@ -951,6 +969,7 @@ defineExpose({
   align-items: center;
 }
 .message-state > p {
+  font-size: var(--font-size-small);
   color: var(--status-danger);
 }
 .sr-only {
@@ -996,7 +1015,7 @@ defineExpose({
     max-width: 100%;
     overflow-x: auto;
   }
-  .overview-state {
+  .overview-state:where(:not(.marketplace-empty-panel)) {
     min-height: 13rem;
     padding: var(--space-5);
   }

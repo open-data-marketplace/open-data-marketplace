@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.assets.model import Asset
 from app.data_products.declaration_errors import declaration_error
 from app.data_products.model import DataProduct, DataProductAsset
+from app.data_products.okf_assets import lock_claims, require_bundles
 from app.data_products.status import has_publication_history
 from app.source_systems.model import SourceSystem
 
@@ -125,6 +126,9 @@ def stage_memberships(
     db.refresh(product, with_for_update=True)
     if replace:
         require_membership_retention(db, product, asset_ids)
+    unstructured = product.data_format == "unstructured"
+    if unstructured:
+        lock_claims(db)
     desired = set(asset_ids)
     assets = lock_membership_assets(
         db, family_ids=[product.family_id], asset_ids=sorted(desired)
@@ -140,6 +144,12 @@ def stage_memberships(
     require_asset_domain(
         db, product.domain_id, [available[asset_id] for asset_id in sorted(desired)]
     )
+    if unstructured:
+        require_bundles(db, desired, product.family_id)
+    else:
+        for asset in available.values():
+            if asset.asset_type.code in ("volume", "directory", "file"):
+                require_selectable_asset(asset)
     existing = set(
         db.scalars(
             select(DataProductAsset.asset_id)
@@ -149,8 +159,9 @@ def stage_memberships(
     )
     # Check all new outputs before modifying any memberships.
     additions = sorted(desired - existing)
-    for asset_id in additions:
-        require_selectable_asset(available[asset_id])
+    if not unstructured:
+        for asset_id in additions:
+            require_selectable_asset(available[asset_id])
     if replace:
         db.execute(
             delete(DataProductAsset).where(

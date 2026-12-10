@@ -6,7 +6,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 
 
-def test_single_head_has_five_grouped_baseline_revisions() -> None:
+def test_single_head_extends_the_grouped_baseline() -> None:
     # Retired development branches cannot accidentally become active deployment paths.
     root = Path(__file__).resolve().parents[2]
     scripts = ScriptDirectory.from_config(Config(str(root / "alembic.ini")))
@@ -16,6 +16,8 @@ def test_single_head_has_five_grouped_baseline_revisions() -> None:
         "pg_0003_relationship_constraints": "pg_0002_catalogue_schema",
         "pg_0004_database_protections": "pg_0003_relationship_constraints",
         "pg_0005_reference_data": "pg_0004_database_protections",
+        "pg_0006_product_data_format": "pg_0005_reference_data",
+        "pg_0007_source_tag_assignments": "pg_0006_product_data_format",
     }
     revisions = list(scripts.walk_revisions())
     assert {
@@ -26,5 +28,5 @@ def test_single_head_has_five_grouped_baseline_revisions() -> None:
         for revision in revisions
     )
     assert scripts.get_bases() == ["pg_0001_core_schema"]
-    assert scripts.get_heads() == ["pg_0005_reference_data"]
+    assert scripts.get_heads() == ["pg_0007_source_tag_assignments"]
     assert len(list((root / "migrations" / "versions").glob("*.py"))) == len(expected)

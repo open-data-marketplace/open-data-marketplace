@@ -439,7 +439,7 @@ test('error, loading, empty, search, deletion retry and role states', async ({ p
   state.loading = false
   await page.getByRole('searchbox', { name: 'Search application domains' }).fill('nothing matches')
   await expect(
-    page.getByRole('heading', { name: 'No matching application domains found' }),
+    page.getByRole('heading', { name: 'No application domains match your filters' }),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await page.getByRole('button', { name: 'Edit Banking' }).click()

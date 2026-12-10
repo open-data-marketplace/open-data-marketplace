@@ -315,7 +315,8 @@ def test_rest_creation_default_and_explicit_publication_share_the_invariant(
     )
     world.db.flush()
     payload = changes(product, data_product_owner_id=world.requester.id).model_dump(
-        exclude={"status", "publication_version"}
+        exclude={"status", "publication_version", "clear_assets_for_format_change"},
+        exclude_none=True,
     )
     payload["exposed_asset_ids"] = [table.id]
     if explicit:
@@ -347,7 +348,10 @@ def test_explicit_unpublished_creation_requires_no_declaration(world, status):
     product = world.products[1]
     saved = service.create_data_product(
         DataProductCreate.model_validate(
-            changes(product, status=status).model_dump(exclude={"publication_version"})
+            changes(product, status=status).model_dump(
+                exclude={"publication_version", "clear_assets_for_format_change"},
+                exclude_none=True,
+            )
         ),
         world.db,
         world.requester,
@@ -513,7 +517,14 @@ def test_initial_creation_failure_removes_product_and_claims(world, monkeypatch)
                 {
                     **changes(
                         product, data_product_owner_id=world.requester.id
-                    ).model_dump(exclude={"status", "publication_version"}),
+                    ).model_dump(
+                        exclude={
+                            "status",
+                            "publication_version",
+                            "clear_assets_for_format_change",
+                        },
+                        exclude_none=True,
+                    ),
                     "exposed_asset_ids": [table.id],
                 }
             ),

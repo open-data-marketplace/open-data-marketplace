@@ -275,7 +275,7 @@ test('navbar replaces My products, preserves My requests and opens My tasks', as
   await privateAccessMode(page)
   await page.goto('/#requests')
   await expect(
-    page.getByRole('heading', { name: 'You have not requested any data use contracts yet.' }),
+    page.getByRole('heading', { name: 'You have not requested any data use contracts yet' }),
   ).toBeVisible()
   const nav = page.getByRole('navigation', { name: 'Personal navigation' })
   await expect(nav.locator(':scope > a[title="My products"]')).toHaveCount(0)
@@ -293,7 +293,7 @@ test('navbar replaces My products, preserves My requests and opens My tasks', as
   await page.locator('.profile-panel a[href="#requests"]').click()
   await expect(page).toHaveURL(/#requests$/)
   await expect(
-    page.getByRole('heading', { name: 'You have not requested any data use contracts yet.' }),
+    page.getByRole('heading', { name: 'You have not requested any data use contracts yet' }),
   ).toBeVisible()
   await page.locator('.profile-menu summary').click()
   await page.locator('.profile-panel a[href="#my-tasks"]').click()

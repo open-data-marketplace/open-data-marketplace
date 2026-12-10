@@ -385,16 +385,28 @@ onBeforeUnmount(() => {
           label="Loading datasets with quality checks"
           :columns="5"
         />
-        <div v-else-if="!inventory?.items.length" class="data-quality__message" role="status">
-          <p>
+        <div
+          v-else-if="!inventory?.items.length"
+          class="data-quality__message marketplace-empty-row"
+          role="status"
+        >
+          <span class="marketplace-empty-message">
             {{
               filtered
-                ? 'No datasets match the current filters'
-                : 'No datasets with configured checks were found.'
+                ? 'No datasets match your filters'
+                : 'No datasets with quality checks yet. Datasets appear here once checks are configured.'
             }}
-          </p>
-          <button v-if="filtered" type="button" class="text-link" @click="clearFilters">
-            Clear all
+          </span>
+          <button
+            v-if="filtered"
+            type="button"
+            class="text-link"
+            @click="
+              searchText = '';
+              clearFilters();
+            "
+          >
+            Clear filters
           </button>
         </div>
         <div

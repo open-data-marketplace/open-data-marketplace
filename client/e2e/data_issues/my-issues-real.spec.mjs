@@ -81,7 +81,9 @@ test('profile My issues shows only concerns submitted by the signed-in person', 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   const search = page.getByRole('searchbox', { name: 'Search issues' })
   await search.fill('no-match-for-personal-issues')
-  await expect(page.getByRole('heading', { name: 'No issues match these filters' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'No data issues match your filters' }),
+  ).toBeVisible()
   await page.route('**/api/data-issues?*', (route) =>
     route.fulfill({ status: 503, json: { detail: 'Issue list temporarily unavailable' } }),
   )

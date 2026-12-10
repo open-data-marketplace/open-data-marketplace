@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { test, expect, privateAccessMode } from '../fixtures/browser.mjs'
+import { uxCatalogue } from '../fixtures/ux-regression.mjs'
 import { replaySourceSettings, confirmSourceConnection } from '../fixtures/source-settings.mjs'
 import mysqlConnectorConfiguration from '../fixtures/mysql-connector-configuration.json' with { type: 'json' }
 
@@ -36,6 +37,7 @@ test('optional application owner is selectable, persisted by edits and clearable
     created_at: '2026-10-19T12:00:00',
     updated_at: '2026-10-19T12:00:00',
   }
+  const { unexpected } = await uxCatalogue(page)
   let failUsers = false
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -110,6 +112,8 @@ test('optional application owner is selectable, persisted by edits and clearable
       return route.fulfill({ json: system })
     }
     if (path === '/api/source-systems/42') return route.fulfill({ json: system })
+    if (path === '/api/source-systems/42/relationship-count')
+      return route.fulfill({ json: { count: 0, status: 'available' } })
     if (path === '/api/source-systems/42/asset-containers') return route.fulfill({ json: [] })
     if (path === '/api/source-systems/42/setup' && route.request().method() === 'PUT') {
       system = { ...system, ...route.request().postDataJSON().source }
@@ -117,7 +121,7 @@ test('optional application owner is selectable, persisted by edits and clearable
     }
     if (path === '/api/source-systems')
       return route.fulfill({ json: { items: [system], total: 1 } })
-    return route.continue()
+    return route.fallback()
   })
   const artifactDir = process.env.E2E_ARTIFACT_DIR
   if (artifactDir) await mkdir(artifactDir, { recursive: true })
@@ -196,4 +200,5 @@ test('optional application owner is selectable, persisted by edits and clearable
   await page.getByRole('button', { name: 'Retry loading application owners' }).click()
   await expect(select).toContainText('Alex Owner')
   expect(errors).toEqual([])
+  expect(unexpected).toEqual([])
 })

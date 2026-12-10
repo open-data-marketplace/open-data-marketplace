@@ -49,6 +49,19 @@ const checkType = ref('');
 const severity = ref<NonNullable<CheckInventoryOptions['severity']> | ''>('');
 const outcome = ref<CheckOutcome | ''>('');
 const lifecycle = ref<NonNullable<CheckInventoryOptions['status']>>('active');
+// Keep the default inventory scope when identifying a user-filtered result.
+const hasFilters = computed(() =>
+  [
+    search.value,
+    domainFilterId.value.length,
+    sourceId.value,
+    typeId.value,
+    checkType.value,
+    severity.value,
+    outcome.value,
+    lifecycle.value !== 'active',
+  ].some(Boolean),
+);
 const sortBy = ref<CheckSort>('last_execution_at');
 const direction = ref<'asc' | 'desc'>('desc');
 const offset = ref(0);
@@ -404,9 +417,23 @@ onBeforeUnmount(() => {
         <p v-else-if="error" class="data-quality__message" role="alert">
           {{ error }} <button class="text-link" type="button" @click="load">Retry checks</button>
         </p>
-        <p v-else-if="!inventory?.items.length" class="data-quality__message">
-          No checks match the current filters.
-          <button class="text-link" type="button" @click="clearFilters">Clear all filters</button>
+        <p v-else-if="!inventory?.items.length" class="data-quality__message marketplace-empty-row">
+          <span class="marketplace-empty-message">{{
+            hasFilters
+              ? 'No quality checks match your filters.'
+              : 'No active quality checks yet. Checks appear here when they are configured and active.'
+          }}</span>
+          <button
+            v-if="hasFilters"
+            class="text-link"
+            type="button"
+            @click="
+              searchText = '';
+              clearFilters();
+            "
+          >
+            Clear filters
+          </button>
         </p>
         <template v-else>
           <p v-if="trendError" class="data-quality__message" role="alert">

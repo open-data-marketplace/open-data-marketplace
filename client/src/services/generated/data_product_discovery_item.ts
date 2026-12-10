@@ -2,6 +2,7 @@ import type { DataProductQualitySummary } from './data_product_quality_summary'
 import type { ProductMajorSummary } from './product_major_summary'
 
 export interface DataProductDiscoveryItem {
+  data_format?: "structured" | "unstructured"
   name: string
   definition: string
   type: "source-system aligned" | "subject-oriented" | "use case-specific"

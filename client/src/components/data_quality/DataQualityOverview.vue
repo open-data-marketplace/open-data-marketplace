@@ -56,6 +56,17 @@ const domainFilterId = ref<string[]>([]);
 const sourceSystemId = ref('');
 const ragStatus = ref<DataQualityRagStatus | ''>('');
 const monitoredOnly = ref(false);
+// Keep the default inventory scope when identifying a user-filtered result.
+const hasFilters = computed(() =>
+  [
+    search.value,
+    assetTypeId.value,
+    domainFilterId.value.length,
+    sourceSystemId.value,
+    ragStatus.value,
+    monitoredOnly.value,
+  ].some(Boolean),
+);
 const sortBy = ref<DataQualityOverviewSort>('name');
 const sortDirection = ref<'asc' | 'desc'>('asc');
 const offset = ref(0);
@@ -506,8 +517,23 @@ onBeforeUnmount(() => {
             :rows="5"
             compact
           />
-          <p v-else-if="!items.length" class="data-quality__message">
-            No Data Assets match these filters.
+          <p v-else-if="!items.length" class="data-quality__message marketplace-empty-row">
+            <span class="marketplace-empty-message">{{
+              hasFilters
+                ? 'No data assets match your filters.'
+                : 'No data assets to assess yet. Catalogued assets appear here when they are available in this scope.'
+            }}</span>
+            <button
+              v-if="hasFilters"
+              class="text-link"
+              type="button"
+              @click="
+                searchText = '';
+                clearFilters();
+              "
+            >
+              Clear filters
+            </button>
           </p>
           <div
             v-else
@@ -977,8 +1003,11 @@ onBeforeUnmount(() => {
 }
 .data-quality__message,
 .data-quality__notice {
-  padding: var(--space-4);
   color: var(--fg-secondary);
+}
+.data-quality__message:where(:not(.marketplace-empty-row)),
+.data-quality__notice {
+  padding: var(--space-4);
 }
 .data-quality__message {
   margin: 0;

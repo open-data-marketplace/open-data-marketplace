@@ -172,9 +172,7 @@ test('curated visual: overview, safe confirmation, error/success, empty/loading 
   state.emptyProducts = true
   state.holdProducts = false
   state.pending.splice(0).forEach((resolve) => resolve())
-  await expect(
-    page.getByRole('heading', { name: 'No data products have been added' }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No data products yet' })).toBeVisible()
   await snapshot(page, 'empty')
 })
 test('curated visual: editing, draft continuation and discard', async ({ page }) => {

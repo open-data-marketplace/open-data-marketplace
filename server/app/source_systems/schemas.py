@@ -818,6 +818,10 @@ class TechnicalAssetCounts(BaseModel):
     table: int = 0
     view: int = 0
     column: int = 0
+    # Volume inventory includes the storage container and its separately discovered contents.
+    volume: int = 0
+    directory: int = 0
+    file: int = 0
 
 
 class SourceRelationshipCountRead(BaseModel):

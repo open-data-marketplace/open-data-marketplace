@@ -189,6 +189,22 @@ def product_value(scope: ScopeSnapshot, product_id: int) -> dict[str, JsonValue]
             )
             else {}
         ),
+        **(
+            {
+                "bundle_inventory": [
+                    binding.model_dump(mode="json")
+                    for binding in scope.bundles
+                    if binding.data_product_id == product_id
+                ],
+                "bundle_decisions": [
+                    decision.model_dump(mode="json", exclude={"reason"})
+                    for decision in scope.policies.bundles
+                    if decision.data_product_id == product_id
+                ],
+            }
+            if any(b.data_product_id == product_id for b in scope.bundles)
+            else {}
+        ),
         "tables": [
             table.model_dump(mode="json")
             for table in scope.tables
@@ -216,6 +232,8 @@ def product_ids(scope: ScopeSnapshot) -> set[int]:
     # Policy-only scopes and ODCS bindings both participate in ownership checks.
     return (
         {t.data_product_id for t in scope.tables}
+        | {b.data_product_id for b in scope.bundles}
+        | {b.data_product_id for b in scope.policies.bundles}
         | {t.data_product_id for t in scope.policies.tables}
         | {c.data_product_id for c in scope.policies.columns}
         | {r.data_product_id for r in scope.policies.row_filters}
@@ -254,6 +272,55 @@ def compare_scopes(
             product_id, (actor, reason)
         )
         product = ProductChanges(data_product_id=product_id)
+        prior_bindings = {
+            b.bundle_asset_id: b
+            for b in before.bundles
+            if b.data_product_id == product_id
+        }
+        next_bindings = {
+            b.bundle_asset_id: b
+            for b in after.bundles
+            if b.data_product_id == product_id
+        }
+        for bundle_id in sorted(prior_bindings.keys() | next_bindings.keys()):
+            old_binding, new_binding = (
+                prior_bindings.get(bundle_id),
+                next_bindings.get(bundle_id),
+            )
+            if old_binding != new_binding:
+                product.changes.append(
+                    change(
+                        "bundle_added"
+                        if old_binding is None
+                        else "bundle_removed"
+                        if new_binding is None
+                        else "bundle_binding_changed",
+                        f"bundles/{bundle_id}/binding",
+                        old_binding.model_dump(mode="json") if old_binding else None,
+                        new_binding.model_dump(mode="json") if new_binding else None,
+                    )
+                )
+        old_bundles = {
+            b.bundle_asset_id: b
+            for b in before.policies.bundles
+            if b.data_product_id == product_id
+        }
+        new_bundles = {
+            b.bundle_asset_id: b
+            for b in after.policies.bundles
+            if b.data_product_id == product_id
+        }
+        for bundle_id in sorted(old_bundles.keys() | new_bundles.keys()):
+            old, new = old_bundles.get(bundle_id), new_bundles.get(bundle_id)
+            if (old.action if old else None) != (new.action if new else None):
+                product.changes.append(
+                    change(
+                        "bundle_decision_changed",
+                        f"bundles/{bundle_id}",
+                        old.model_dump(mode="json") if old else None,
+                        new.model_dump(mode="json") if new else None,
+                    )
+                )
         old_conditions = next(
             (
                 p.conditions

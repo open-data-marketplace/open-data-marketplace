@@ -71,7 +71,7 @@ test('browses bounded product pages with server totals and responsive controls',
   for (const theme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: theme })
     await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme)
-    for (const width of [1536, 1024, 390]) {
+    for (const width of [1920, 1536, 1280, 1140, 1024, 768, 390]) {
       await page.setViewportSize({ width, height: 1024 })
       await expect(page.getByRole('navigation', { name: 'Data product pages' })).toBeVisible()
       // Short definitions must occupy their own line, just like expandable long definitions.
@@ -90,6 +90,23 @@ test('browses bounded product pages with server totals and responsive controls',
       expect(trigger.x - cell.x).toBeGreaterThanOrEqual(padding)
       expect(cell.x + cell.width - trigger.x - trigger.width).toBeGreaterThanOrEqual(padding)
       expect(Math.abs(trigger.x + trigger.width / 2 - cell.x - cell.width / 2)).toBeLessThan(1)
+      // Contract controls use a compact, right-aligned column even inside the narrow scroller.
+      const contract = page.locator('.catalog-cell-contract').first()
+      const contractGeometry = await contract.evaluate((element) => {
+        const bounds = element.getBoundingClientRect()
+        const button = element.querySelector('button').getBoundingClientRect()
+        return {
+          width: bounds.width,
+          buttonWidth: button.width,
+          inset: bounds.right - button.right,
+          padding: parseFloat(getComputedStyle(element).paddingRight),
+        }
+      })
+      expect(contractGeometry.width).toBeLessThanOrEqual(160)
+      expect(contractGeometry.buttonWidth + 2 * contractGeometry.padding).toBeLessThanOrEqual(
+        contractGeometry.width,
+      )
+      expect(contractGeometry.inset).toBeCloseTo(contractGeometry.padding)
       await actions.locator('button').click()
       await expect(page.getByRole('menuitem', { name: 'Edit data product' })).toBeVisible()
       await page.keyboard.press('Escape')

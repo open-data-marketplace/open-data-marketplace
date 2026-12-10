@@ -144,6 +144,8 @@ for (const collectionContext of [false, true]) {
       else if (path === '/config/public') {
         body = { access_mode: 'private', authentication_enabled: true, registration_enabled: true }
       } else if (path === '/auth/session') body = user
+      else if (path === '/auth/providers' && request.method() === 'GET')
+        body = { local: true, microsoft: false, google: false }
       else if (path === '/agent/readiness') body = { ready: true }
       else if (path === '/data-products/ownership-tasks/me/summary')
         body = { open: 0, completed: 0 }

@@ -123,7 +123,9 @@ test('personal product shortcut selects ownership across pages, themes and viewp
   empty = true
   await page.goto('/#products?mine=true')
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'No data products found' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'No data products match your filters' }),
+  ).toBeVisible()
   await page.screenshot({ path: `${output}/empty.png` })
   fail = true
   await page.reload()

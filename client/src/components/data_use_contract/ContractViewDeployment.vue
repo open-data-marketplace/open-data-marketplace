@@ -29,6 +29,9 @@ const reasons: Record<string, string> = {
   missing_destination:
     'This scope needs an enabled Unity Catalog source and a valid catalog assignment.',
 };
+const bundleDeployment = computed(
+  () => props.contract.deployment_error === 'okf_deployment_unsupported',
+);
 const state = computed(() => props.contract.deployment_state);
 const retrying = ref(false);
 const error = ref('');
@@ -196,7 +199,17 @@ async function retry() {
       <Info aria-hidden="true" />
       <div aria-live="polite">
         <h2>{{ labels[state] }}</h2>
-        <p v-if="contract.deployment_error">
+        <template v-if="bundleDeployment">
+          <p>Unstructured access deployment is unavailable.</p>
+          <p
+            v-if="
+              contract.data_products.some((row) => row.data_product.data_format !== 'unstructured')
+            "
+          >
+            Structured deployment has not started for this mixed-format contract.
+          </p>
+        </template>
+        <p v-else-if="contract.deployment_error">
           {{
             reasons[contract.deployment_error] ??
             'Marketplace could not verify the view deployment.'
@@ -245,7 +258,7 @@ async function retry() {
       </section>
     </div>
     <button
-      v-if="isAdmin && (state === 'blocked' || state === 'retry_scheduled')"
+      v-if="isAdmin && !bundleDeployment && (state === 'blocked' || state === 'retry_scheduled')"
       type="button"
       class="button button-secondary"
       :disabled="retrying"
