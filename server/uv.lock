@@ -2770,7 +2770,7 @@ requires-dist = [
     { name = "openpyxl", specifier = ">=3.1.5,<4" },
     { name = "oracledb", specifier = ">=26.2,<27" },
     { name = "pillow", specifier = ">=13,<14" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9,<4" },
     { name = "pwdlib", extras = ["argon2"], specifier = ">=0.4.2" },
     { name = "pydantic", specifier = ">=2.10" },
     { name = "pymongo", specifier = ">=4.11,<5" },
