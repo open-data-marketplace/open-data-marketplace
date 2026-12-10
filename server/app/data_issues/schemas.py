@@ -76,7 +76,7 @@ class SubjectWrite(BaseModel):
     role: SubjectRole = "AFFECTED"
 
 
-class IssueCreate(BaseModel):
+class IssueIntakeFields(BaseModel):
     """A person reports a concern in a Data Domain, optionally linking subjects."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -89,10 +89,15 @@ class IssueCreate(BaseModel):
     priority: Severity = "medium"
     suggested_assignee_id: int | None = Field(default=None, gt=0)
     evidence_url: HttpUrl | None = Field(default=None, max_length=2048)
-    data_domain_id: int = Field(gt=0)
     acceptance_criteria: str | None = Field(default=None, max_length=10000)
     target_at: AwareDatetime | None = None
     subjects: list[SubjectWrite] = Field(default_factory=list, max_length=25)
+
+
+class IssueCreate(IssueIntakeFields):
+    """Human and agent intake explicitly choose an accountable Data Domain."""
+
+    data_domain_id: int = Field(gt=0)
 
 
 class IssueContextRequest(BaseModel):

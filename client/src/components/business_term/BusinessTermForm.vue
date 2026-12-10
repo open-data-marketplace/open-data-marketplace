@@ -77,10 +77,8 @@ const parentSearch = async (query: string, signal?: AbortSignal) => {
 
 const statusOptions = computed<AppSelectOption[]>(() => [
   { value: 'draft', label: 'Draft' },
-  // Keep the current publication status visible even for draft-only editors.
-  ...(props.mode === 'edit'
-    ? [{ value: 'published', label: 'Published', disabled: props.canPublish !== true }]
-    : []),
+  // Authorised publishers can release the first revision directly from creation.
+  { value: 'published', label: 'Published', disabled: props.canPublish !== true },
 ]);
 const glossaryOptions = computed<AppSelectOption<number>[]>(() =>
   props.glossaries.map((glossary) => ({
@@ -183,7 +181,8 @@ defineExpose({ submit, saveAsDraft });
       </p>
 
       <div class="glossary-form-grid">
-        <div class="glossary-form-field">
+        <!-- Glossary authoring always uses Business Term; kind selection belongs to the Business layer. -->
+        <div v-if="collectionContext" class="glossary-form-field">
           <AppSelect
             id="business-term-kind"
             v-model="kind"

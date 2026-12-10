@@ -5,6 +5,10 @@ from fastapi import APIRouter, Response
 from app.core.dependencies import CurrentUser, DatabaseSession
 from app.external_agents import service as credentials
 from app.external_applications import service
+from app.external_applications.permission_catalogue import (
+    PERMISSION_GROUPS,
+    ApplicationApiPermissionGroup,
+)
 from app.external_applications.schemas import (
     ExternalApplicationConfiguration,
     ExternalApplicationRead,
@@ -38,6 +42,14 @@ def create_application(
     # Registration does not create a token implicitly.
     no_store(response)
     return service.create_application(db, actor, data)
+
+
+@router.get("/permissions", response_model=list[ApplicationApiPermissionGroup])
+def permission_catalogue(actor: CurrentUser, response: Response):
+    # Administrators configure only the reviewed capabilities shown in the shared catalogue.
+    credentials.require_admin(actor)
+    no_store(response)
+    return PERMISSION_GROUPS
 
 
 @router.get("/{application_id}", response_model=ExternalApplicationRead)

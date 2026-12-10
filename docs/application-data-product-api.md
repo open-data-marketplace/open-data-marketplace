@@ -7,6 +7,15 @@ The existing publication endpoints remain available with their explicit identity
 and publication contracts. They cannot bypass a new major's UI ownership task:
 application callers must stage a new major through the path-based API first.
 
+Select the required operations in Settings → External apps. Product reads use
+`data_product_get`; draft creation uses `data_product_create_publication_draft`
+and its supporting grants; validation uses `data_product_validate_publication`;
+publication uses `data_product_publish` and its supporting grants. New
+registrations have no API permissions. A draft-only application's ownership task
+records acknowledgement without publishing; publishing must be separately
+authorized. The full publishing flow below assumes publication permission was
+selected when the request was staged.
+
 ## Endpoints
 
 To find table Qualified Names or check which Assets are already allocated before
@@ -27,6 +36,15 @@ Product discovery and scan execution.
 generates the UUID on POST and resolves it from the path on PUT. **Omit ODPS
 `id` from both declarations**; an explicitly supplied ID is rejected, even when
 it matches. Never infer identity from a name.
+
+The list also accepts `search` (up to 255 characters) for literal, case- and
+accent-insensitive substrings in the Product name or description. Whitespace is
+trimmed. Search filters the published population before totals and pagination;
+it does not include pending drafts or change publication permissions.
+
+See [catalogue reads and responsibility lookup](application-catalogue-read-api.md)
+for public Glossaries, published Terms and domain roleholders. The responsibility
+roster does not establish whether a person can accept Product ownership.
 
 ## Declare and stage the first major
 
@@ -88,7 +106,7 @@ Marketplace, open **My tasks**, and acknowledge responsibility with their
 motivation. This is required even if they already acknowledged the predecessor
 and remain its owner. An application or another human cannot accept for them.
 
-For drafts staged through these application endpoints, UI acceptance
+For drafts staged through these application endpoints with publication authority, UI acceptance
 **automatically publishes the staged declaration**: acknowledgement, completed
 ownership task, Published status, immutable release and stored YAML commit
 together. Engineering does **not** send a second PUT to finish publication.
@@ -97,6 +115,11 @@ reported in the UI and leaves the task and draft pending, with no release.
 Application disablement, deletion, domain reassignment or revoked publication
 capability prevents deferred publication. Token rotation does not discard an
 already staged application request.
+
+A draft-only application records ownership acknowledgement while the Product
+remains in Build with no release. Grant publication separately and call
+`PUT /application/data-products/{id}` to publish its acknowledged declaration.
+Adding a grant alone does not publish an already acknowledged draft.
 
 Poll `GET /application/data-products/123`. Completion is visible as:
 

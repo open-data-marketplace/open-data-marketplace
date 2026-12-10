@@ -23,6 +23,9 @@ from tests.external_applications.test_external_applications_mysql import (
 def inventory(world):
     # Real registered application tokens browse the same retained records used by programmatic publication.
     product, table, _document, application, _record, token = setup(world)
+    # Asset discovery is explicitly selected independently of the publishing fixture's grants.
+    application.permissions = sorted({*application.permissions, "asset_read"})
+    world.db.commit()
     column = world.db.scalar(
         select(Asset)
         .join(AssetRelationship, AssetRelationship.target_asset_id == Asset.id)

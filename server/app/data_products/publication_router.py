@@ -57,11 +57,22 @@ def read_product_compatibility(
 def list_application_products(
     db: DatabaseSession,
     actor: CurrentApplicationPublicationPrincipal,
+    response: Response,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    search: Annotated[
+        str,
+        Query(
+            max_length=255,
+            description="Literal case- and accent-insensitive search in published Product names and descriptions.",
+        ),
+    ] = "",
 ) -> ApplicationProductPage:
     # Discovery stays within the token's Data Domain and excludes Asset payloads.
-    return application_service.list_products(db, actor, offset=offset, limit=limit)
+    response.headers["Cache-Control"] = "no-store"
+    return application_service.list_products(
+        db, actor, offset=offset, limit=limit, search=search
+    )
 
 
 @router.get(

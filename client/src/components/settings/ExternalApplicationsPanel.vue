@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { AppWindow, KeyRound } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import AppSelect from '../shared/AppSelect.vue';
+import ApplicationConfigurationForm from './ApplicationConfigurationForm.vue';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { listDomains } from '../../services/domains';
 import type { Domain } from '../../services/generated/domain';
 import type { ExternalApplicationRead } from '../../services/generated/external_application_read';
-import type { ExternalApplicationConfiguration } from '../../services/generated/external_application_configuration';
+import type { ApplicationApiPermissionGroup } from '../../services/generated/application_api_permission_group';
 import type { ExternalApplicationTokenRead } from '../../services/generated/external_application_token_read';
 import {
   listExternalApplications,
+  listApplicationApiPermissions,
   createExternalApplication,
   updateExternalApplication,
   deleteExternalApplication,
@@ -34,22 +35,9 @@ const name = ref('');
 const description = ref('');
 const domainId = ref<number | null>(null);
 const enabled = ref(true);
-// Additional API operations are administrator opt-ins; Product publication capability is unchanged.
-const scanPermissions = ref<NonNullable<ExternalApplicationConfiguration['scan_permissions']>>([]);
-const scanningOptions = [
-  { value: 'catalog_scan_scope_read', label: 'Read authorized catalog scope' },
-  { value: 'catalog_scan_submit', label: 'Submit catalog scans' },
-  { value: 'catalog_scan_job_read', label: 'Read own scan job status' },
-] as const;
-const qualityOptions = [
-  { value: 'data_quality_mapping_read', label: 'Read own catalog quality mappings' },
-  { value: 'data_quality_scan_submit', label: 'Submit catalog quality scans' },
-  { value: 'data_quality_scan_job_read', label: 'Read own quality scan job status' },
-  { value: 'data_quality_check_read', label: 'Read Data Domain checks' },
-  { value: 'data_quality_check_create', label: 'Create own checks' },
-  { value: 'data_quality_result_read', label: 'Read Data Domain results' },
-  { value: 'data_quality_result_publish', label: 'Publish results for own checks' },
-] as const;
+// One server-owned catalogue supplies labels, dependencies and supported operations.
+const permissionGroups = ref<ApplicationApiPermissionGroup[]>([]);
+const apiPermissions = ref<string[]>([]);
 const tokenTarget = ref<{ application: number; token?: number } | null>(null);
 const lifetime = ref('temporary');
 const expiry = ref('');
@@ -67,7 +55,7 @@ const draft = useUnsavedChanges(
     description: description.value,
     domainId: domainId.value,
     enabled: enabled.value,
-    scanPermissions: scanPermissions.value,
+    apiPermissions: [...apiPermissions.value].sort(),
     tokenTarget: tokenTarget.value,
     lifetime: lifetime.value,
     expiry: expiry.value,
@@ -104,10 +92,15 @@ async function load() {
   loading.value = true;
   error.value = '';
   try {
-    const [records, options] = await Promise.all([listExternalApplications(), listDomains()]);
+    const [records, options, catalogue] = await Promise.all([
+      listExternalApplications(),
+      listDomains(),
+      listApplicationApiPermissions(),
+    ]);
     if (!active) return;
     applications.value = records;
     domains.value = options;
+    permissionGroups.value = catalogue;
   } catch (caught) {
     if (active)
       error.value =
@@ -149,7 +142,7 @@ function clearForm() {
   description.value = '';
   domainId.value = null;
   enabled.value = true;
-  scanPermissions.value = [];
+  apiPermissions.value = [];
   tokenTarget.value = null;
   expiry.value = '';
   lifetime.value = 'temporary';
@@ -164,7 +157,7 @@ function edit(application: ExternalApplicationRead) {
     description.value = application.description;
     domainId.value = application.domain_id;
     enabled.value = application.enabled;
-    scanPermissions.value = [...(application.scan_permissions ?? [])];
+    apiPermissions.value = [...(application.api_permissions ?? [])];
     error.value = '';
     draft.markSaved();
   });
@@ -193,7 +186,7 @@ async function save() {
       description: description.value,
       domain_id: domainId.value,
       enabled: enabled.value,
-      scan_permissions: [...scanPermissions.value],
+      api_permissions: [...apiPermissions.value],
     };
     const record =
       editing.value === null
@@ -205,7 +198,7 @@ async function save() {
     clearForm();
     draft.markSaved();
     message.value =
-      'Application saved. Publication and selected catalog scanning access are limited to its Data Domain.';
+      'Application saved. Selected API permissions apply to all its credentials within the accountable Data Domain.';
   } catch (caught) {
     if (active)
       error.value = caught instanceof Error ? caught.message : 'Application could not be saved.';
@@ -383,12 +376,16 @@ function requestAction(application: number, action: Action, token?: number) {
 </script>
 
 <template>
-  <section aria-labelledby="external-applications-title" :aria-busy="busy || loading">
+  <section
+    class="external-applications"
+    aria-labelledby="external-applications-title"
+    :aria-busy="busy || loading"
+  >
     <div class="settings-intro">
       <span class="settings-icon"><AppWindow aria-hidden="true" /></span>
       <div>
         <h3 id="external-applications-title">External apps</h3>
-        <p>Register applications and manage their application API credentials.</p>
+        <p>Register applications, configure API access, and manage credentials.</p>
       </div>
     </div>
     <div class="settings-tab"><KeyRound aria-hidden="true" />Access and credentials</div>
@@ -410,100 +407,20 @@ function requestAction(application: number, action: Action, token?: number) {
         ><button class="text-link" type="button" @click="secret = ''">Dismiss token</button>
       </div>
     </section>
-    <form class="settings-card" @submit.prevent="save">
-      <header>
-        <h4>
-          {{ editing === null ? 'Register an external application' : 'Edit external application' }}
-        </h4>
-        <p>Data Product publication API access is limited to the accountable Data Domain.</p>
-      </header>
-      <div class="settings-fields">
-        <label for="external-application-name"
-          >Application name<input
-            id="external-application-name"
-            v-model="name"
-            required
-            maxlength="255"
-            :disabled="busy || loading"
-            placeholder="e.g. Portfolio publication pipeline"
-        /></label>
-        <label for="external-application-description"
-          >Description<textarea
-            id="external-application-description"
-            v-model="description"
-            required
-            maxlength="4000"
-            rows="2"
-            :disabled="busy || loading"
-            placeholder="What will this application publish?"
-          />
-        </label>
-        <AppSelect
-          id="external-application-domain"
-          v-model="domainId"
-          label="Accountable Data Domain"
-          :options="domainOptions"
-          required
-          :disabled="busy || loading"
-          placeholder="Select a domain"
-        />
-        <label class="application-enabled" for="external-application-enabled"
-          ><input
-            id="external-application-enabled"
-            v-model="enabled"
-            type="checkbox"
-            :disabled="busy || loading"
-          />Application enabled</label
-        >
-        <div class="settings-permissions">
-          <KeyRound aria-hidden="true" />
-          <p>
-            <strong>Data Product publication API</strong><br />No MCP tools or interactive sign-in.
-            Ownership acknowledgement and publication validation remain required.
-          </p>
-        </div>
-        <fieldset class="application-scan-permissions" :disabled="busy || loading">
-          <legend>Catalog scanning permissions</legend>
-          <p class="settings-hint">
-            Opt in separately. Scans stay within this Data Domain and never grant configuration
-            access.
-          </p>
-          <label v-for="option in scanningOptions" :key="option.value" class="application-enabled">
-            <input v-model="scanPermissions" type="checkbox" :value="option.value" />{{
-              option.label
-            }}
-          </label>
-        </fieldset>
-        <fieldset class="application-scan-permissions" :disabled="busy || loading">
-          <legend>Data quality permissions</legend>
-          <p class="settings-hint">
-            Read quality evidence in this Data Domain, publish results for this application's own
-            checks, or collect Soda results for one mapped catalog. No physical assets are created.
-          </p>
-          <label v-for="option in qualityOptions" :key="option.value" class="application-enabled">
-            <input v-model="scanPermissions" type="checkbox" :value="option.value" />{{
-              option.label
-            }}
-          </label>
-        </fieldset>
-      </div>
-      <footer>
-        <span class="settings-hint">Tokens are generated separately and displayed only once.</span>
-        <div class="settings-actions">
-          <button
-            v-if="editing !== null"
-            type="button"
-            class="button button-secondary"
-            :disabled="busy"
-            @click="cancel"
-          >
-            Cancel editing</button
-          ><button class="button button-primary" type="submit" :disabled="busy || loading">
-            {{ busy ? 'Saving…' : editing === null ? 'Create application' : 'Save application' }}
-          </button>
-        </div>
-      </footer>
-    </form>
+    <ApplicationConfigurationForm
+      v-model:name="name"
+      v-model:description="description"
+      v-model:domain-id="domainId"
+      v-model:enabled="enabled"
+      v-model:permissions="apiPermissions"
+      :editing="editing"
+      :groups="permissionGroups"
+      :domains="domainOptions"
+      :busy="busy"
+      :loading="loading"
+      @save="save"
+      @cancel="cancel"
+    />
     <section class="settings-inventory" aria-labelledby="application-inventory-title">
       <div class="settings-inventory-heading">
         <h4 id="application-inventory-title">Application inventory</h4>
@@ -551,21 +468,20 @@ function requestAction(application: number, action: Action, token?: number) {
         </header>
         <p>{{ application.description }}</p>
         <p class="settings-hint">
-          {{ domainLabel(application.domain_id) }} · Data Product publication API
+          {{ domainLabel(application.domain_id) }} · API catalogue permissions
         </p>
         <p class="settings-hint">
-          Optional API permissions:
           {{
-            application.scan_permissions?.length
-              ? application.scan_permissions
+            application.api_permissions?.length
+              ? application.api_permissions
                   .map(
-                    (permission) =>
-                      [...scanningOptions, ...qualityOptions].find(
-                        (option) => option.value === permission,
-                      )?.label,
+                    (code) =>
+                      permissionGroups
+                        .flatMap((group) => group.permissions)
+                        .find((permission) => permission.code === code)?.label ?? code,
                   )
                   .join(', ')
-              : 'Not granted'
+              : 'No catalogue API permissions granted'
           }}
         </p>
         <div class="settings-actions">
@@ -706,7 +622,7 @@ function requestAction(application: number, action: Action, token?: number) {
                   ? 'Rotate this token? The previous credential will stop working immediately.'
                   : pending.action === 'delete-token'
                     ? 'Delete this token entry? Its credential will no longer work.'
-                    : 'Stop this token from accessing the publication API?'
+                    : 'Stop this token from accessing the application APIs?'
             }}
           </p>
           <div class="settings-actions">
@@ -734,23 +650,9 @@ function requestAction(application: number, action: Action, token?: number) {
 
 <style scoped src="./settings-credentials.css"></style>
 <style scoped>
-.application-enabled {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.application-scan-permissions {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--border-default);
-  border-radius: var(--radius-md);
-}
-.application-enabled input {
-  width: var(--icon-size-control);
-  accent-color: var(--action-bg);
+.external-applications {
+  /* Keep keyboard-focused capabilities clear of the sticky registration actions. */
+  scroll-padding-block-end: var(--space-10);
 }
 .application-heading {
   display: flex;

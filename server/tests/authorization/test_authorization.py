@@ -196,6 +196,13 @@ def test_business_term_publication_uses_domain_responsibility(
     assert capabilities.publish is can_publish
     assert capabilities.archive is can_publish
 
+    # The same domain responsibility permits immediate publication before a Term exists.
+    creation = effective_capabilities(
+        session, actor, "business_term", glossary_id=glossary.id
+    )
+    assert creation.create is True
+    assert creation.publish is can_publish
+
 
 def test_functional_owner_can_create_use_case_in_owned_domain() -> None:
     from app.authorization.capabilities import effective_capabilities

@@ -46,6 +46,7 @@ def configuration(product):
         name="Publication pipeline",
         description="Publish governed declarations",
         domain_id=product.domain_id,
+        api_permissions=sorted(service.PUBLICATION_PERMISSIONS),
     )
 
 
@@ -211,7 +212,7 @@ def test_registration_validation_authority_and_immutable_kind(world, transport):
     # Accountable domains are mandatory and application access cannot become an agent grant.
     product, _table, _doc, application, _record, _secret = setup(world)
     login(transport, world.requester)
-    data = configuration(product).model_dump()
+    data = configuration(product).model_dump(exclude_unset=True)
     for changes in [
         {"domain_id": None},
         {"domain_id": 999999},
@@ -276,7 +277,7 @@ def test_inactive_application_cannot_authenticate(world, transport, state):
         headers={"Authorization": f"Bearer {secret}"},
         json={"declaration": doc, "data_product_id": product.id},
     )
-    assert response.status_code == 401
+    assert response.status_code == (403 if state == "missing_capability" else 401)
     assert (
         world.db.scalar(
             select(func.count())

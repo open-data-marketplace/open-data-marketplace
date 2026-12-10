@@ -43,6 +43,13 @@ const emit = defineEmits<{
   retry: [];
 }>();
 
+// Collection authoring uses Business layer language while Glossary authoring keeps its established wording.
+const containerName = computed(() => (props.collectionContext ? 'Collection' : 'glossary'));
+const containerPlural = computed(() => (props.collectionContext ? 'Collections' : 'glossaries'));
+const conceptNames = computed(() =>
+  props.collectionContext ? 'business objects and attributes' : 'business terms',
+);
+
 function updateField<Key extends keyof GlossaryFormValue>(key: Key, value: GlossaryFormValue[Key]) {
   emit('update:modelValue', { ...props.modelValue, [key]: value });
 }
@@ -95,15 +102,15 @@ const parentSelectOptions = computed<AppSelectOption<number | null>[]>(() => [
     description: parent.description,
   })),
 ]);
-const statusOptions: AppSelectOption<GlossaryFormValue['status']>[] = [
+const statusOptions = computed<AppSelectOption<GlossaryFormValue['status']>[]>(() => [
   // Public includes draft terms; Private limits reads to the owner, domain governance and admins.
   { value: 'public', label: 'Public', description: 'Readable by all signed-in users.' },
   {
     value: 'private',
     label: 'Private',
-    description: 'Restricted glossary access.',
+    description: `Restricted ${containerName.value} access.`,
   },
-];
+]);
 </script>
 
 <template>
@@ -181,7 +188,7 @@ const statusOptions: AppSelectOption<GlossaryFormValue['status']>[] = [
         <AppSelect
           id="glossary-parent"
           v-model="parentId"
-          label="Parent glossary (optional)"
+          :label="`Parent ${containerName} (optional)`"
           placeholder="None"
           :options="parentSelectOptions"
           :disabled="saving || loading"
@@ -201,7 +208,7 @@ const statusOptions: AppSelectOption<GlossaryFormValue['status']>[] = [
       <fieldset
         class="glossary-form-field glossary-form-field--full glossary-relationship-settings"
       >
-        <legend>Relationships with other glossaries</legend>
+        <legend>Relationships with other {{ containerPlural }}</legend>
         <label class="glossary-relationship-settings__option" for="glossary-allow-incoming">
           <input
             id="glossary-allow-incoming"
@@ -217,10 +224,10 @@ const statusOptions: AppSelectOption<GlossaryFormValue['status']>[] = [
             "
           />
           <span>
-            <strong>Allow incoming relationships from other glossaries</strong>
+            <strong>Allow incoming relationships from other {{ containerPlural }}</strong>
             <small id="glossary-allow-incoming-help">
-              Makes the business terms in this glossary available as targets for relationships
-              created from other glossaries.
+              Makes the {{ conceptNames }} in this {{ containerName }} available as targets for
+              relationships created from other {{ containerPlural }}.
             </small>
           </span>
         </label>
@@ -239,10 +246,11 @@ const statusOptions: AppSelectOption<GlossaryFormValue['status']>[] = [
             "
           />
           <span>
-            <strong>Allow outgoing relationships to other glossaries</strong>
+            <strong>Allow outgoing relationships to other {{ containerPlural }}</strong>
             <small id="glossary-allow-outgoing-help">
-              Allows business terms in this glossary to create relationships to terms in other
-              glossaries that accept incoming relationships.
+              Allows {{ conceptNames }} in this {{ containerName }} to create relationships to
+              {{ collectionContext ? 'objects and attributes' : 'terms' }} in other
+              {{ containerPlural }} that accept incoming relationships.
             </small>
           </span>
         </label>
@@ -250,7 +258,7 @@ const statusOptions: AppSelectOption<GlossaryFormValue['status']>[] = [
     </div>
 
     <div v-if="loading" class="glossary-form-message" role="status">
-      Loading domains, users and glossaries...
+      Loading domains, users and {{ containerPlural }}...
     </div>
     <div v-else-if="choicesError" class="glossary-form-message glossary-form-message--error">
       <p role="alert">{{ choicesError }}</p>

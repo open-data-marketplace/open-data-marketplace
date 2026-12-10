@@ -58,9 +58,14 @@ the source of visual values. Preserve the approved MCP selector for agents.
 
 Application registration is separate from token generation: name, description,
 required accountable Data Domain and enabled state establish a stable identity.
-Display only **Data Product publication API** access, with the exact-domain and
-human ownership requirements explained. Applications have no domain-role or MCP
-permission picker. The inventory shows registration status, domain and each token's
+Present independently selected catalogue capabilities in a compact business-area
+matrix, driven by the server's permission catalogue. Keep read, write and publication
+actions separate according to that catalogue. New applications start with no API
+permissions; explicit presets never pick up future grants automatically. Keep
+per-source Manual Asset grants separate, and preserve them when the catalogue
+selection is saved or cleared. Explain exact-domain scope and human ownership
+requirements through the affected API details dialog. Applications have no
+domain-role or MCP permission picker. The inventory shows registration status, domain and each token's
 prefix, expiry and active/disabled/expired/revoked state. Generation and expiry use
 the existing temporary/permanent lifetime controls; generation and rotation reveal
 the secret once in component memory. Never persist it in browser storage. Preserve

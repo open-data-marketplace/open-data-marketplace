@@ -2,7 +2,7 @@
 import { ArrowRight, CodeXml, Layers3, Search } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
 import DeveloperApiReference from './DeveloperApiReference.vue';
-import { defaultReferenceOperation, referenceGroups } from '../../services/developerApiReference';
+import { defaultReferenceOperation } from '../../services/developerApiReference';
 import DeveloperQuickstart from './DeveloperQuickstart.vue';
 import EntityIconBadge from '../shared/EntityIconBadge.vue';
 import MarketplacePage from '../shared/MarketplacePage.vue';
@@ -18,6 +18,21 @@ const capabilities = [
     endpoint: '/application/data-products',
   },
   {
+    id: 'glossaries',
+    title: 'Glossaries and Terms',
+    entity: 'glossary',
+    description:
+      'Search public Glossaries and Terms, maintain drafts and publish Term content with separate grants.',
+    endpoint: '/application/glossaries',
+  },
+  {
+    id: 'responsibilities',
+    title: 'Domain responsibilities',
+    entity: 'data_domain',
+    description: 'Find domain owners and stewards by User ID and name.',
+    endpoint: '/application/domain/responsibilities',
+  },
+  {
     id: 'quality',
     title: 'Data Quality',
     entity: 'data_quality',
@@ -27,8 +42,28 @@ const capabilities = [
   {
     id: 'assets',
     title: 'Asset discovery',
-    description: 'Discover Assets and see which Data Products use them.',
+    description: 'Search Assets, inspect relationships, and update descriptions and Data Owners.',
     endpoint: '/application/assets',
+  },
+  {
+    id: 'lineage',
+    title: 'Lineage',
+    description:
+      'Read persisted lineage and maintain application-owned data flows with separate grants.',
+    endpoint: '/application/assets/{asset_id}/lineage',
+  },
+  {
+    id: 'manual-sources',
+    title: 'Manual Asset maintenance',
+    description:
+      'Maintain Manual Source Assets with a separately granted per-source authorization.',
+    endpoint: '/manual-sources/{source_code}/assets',
+  },
+  {
+    id: 'issues',
+    title: 'Issues',
+    description: 'Read and report Issues, add evidence, and update progress for human review.',
+    endpoint: '/application/issues',
   },
   {
     id: 'scanning',
@@ -64,7 +99,7 @@ function selectSection(id: string, operation = defaultReferenceOperation) {
 
 async function openSection(id: 'guides' | 'reference', capability?: (typeof capabilities)[number]) {
   // Move focus from the removed overview card to the content it opened.
-  const operation = referenceGroups.find((group) => group.id === capability?.id)?.operations[0].id;
+  const operation = capability ? `group:${capability.id}` : defaultReferenceOperation;
   selectSection(id, operation);
   await nextTick();
   if (id === 'guides') quickstartHeading.value?.focusHeading();
@@ -189,7 +224,6 @@ function example(endpoint: string) {
 
     <DeveloperQuickstart
       v-else-if="section === 'guides'"
-      :key="currentGuide"
       ref="quickstartHeading"
       :guide-id="currentGuide"
       @select="openGuide"

@@ -39,9 +39,10 @@ const kind = computed(() =>
 const title = computed(() =>
   props.term ? 'Create virtual reference' : 'Import as virtual references',
 );
+// Both individual references and bulk imports belong to the Business layer's Collections.
 const description = computed(() =>
   props.term
-    ? `Make this ${kind.value.toLowerCase()} available in another glossary as a virtual reference. The definition and governance remain in this glossary.`
+    ? `Make this ${kind.value.toLowerCase()} available in another Collection as a virtual reference. The definition and governance remain in this Collection.`
     : 'Import all readable, current, non-archived Business Objects and Business Attributes from this Collection. Definitions and governance remain in their authoritative Collections.',
 );
 const colors = entityVisualTokens('business_attribute');
@@ -72,7 +73,7 @@ async function load() {
       selected.value = null;
   } catch (caught) {
     if (current === sequence && !active.signal.aborted)
-      loadError.value = caught instanceof Error ? caught.message : 'Unable to load glossaries.';
+      loadError.value = caught instanceof Error ? caught.message : 'Unable to load Collections.';
   } finally {
     if (current === sequence) loading.value = false;
   }
@@ -162,29 +163,25 @@ onBeforeUnmount(() => {
     </div>
     <p v-if="error" class="tag-error" role="alert">{{ error }}</p>
     <section class="reference-selection" :aria-labelledby="`${searchId}-heading`">
-      <h3 :id="`${searchId}-heading`">
-        {{ term ? 'Select target glossary' : 'Select target Collection' }}
-      </h3>
+      <h3 :id="`${searchId}-heading`">Select target Collection</h3>
       <p class="tag-message">
         {{
           term
-            ? 'Choose a glossary you can manage. The definition and governance remain in the source glossary.'
+            ? 'Choose a Collection you can manage. The definition and governance remain in the source Collection.'
             : 'Choose a Collection you can manage. Existing references and their local definitions are preserved. Relationships and mappings are not copied.'
         }}
       </p>
       <MarketplaceSearchField
         :id="searchId"
         v-model="search"
-        :label="term ? 'Search glossaries by name' : 'Search Collections by name'"
-        :placeholder="term ? 'Search glossaries by name...' : 'Search Collections by name...'"
+        label="Search Collections by name"
+        placeholder="Search Collections by name..."
         :max-length="255"
         :disabled="saving"
         compact
       />
       <div class="reference-results" :aria-busy="loading">
-        <p v-if="loading" class="reference-state" role="status">
-          Loading eligible {{ term ? 'glossaries' : 'Collections' }}...
-        </p>
+        <p v-if="loading" class="reference-state" role="status">Loading eligible Collections...</p>
         <div v-else-if="loadError" class="reference-state">
           <p class="tag-error" role="alert">{{ loadError }}</p>
           <button type="button" class="tag-button" @click="load">Retry</button>
@@ -192,21 +189,15 @@ onBeforeUnmount(() => {
         <p v-else-if="!targets.length" class="reference-state" role="status">
           {{
             search.trim()
-              ? term
-                ? 'No glossaries match your search.'
-                : 'No Collections match your search.'
+              ? 'No Collections match your search.'
               : term
-                ? 'No eligible glossaries are available for this virtual reference.'
+                ? 'No eligible Collections are available for this virtual reference.'
                 : 'No eligible Collections are available for this import.'
           }}
         </p>
         <table v-else class="reference-table">
           <caption class="sr-only">
-            {{
-              term
-                ? 'Eligible target glossaries. Select one glossary.'
-                : 'Eligible target Collections. Select one Collection.'
-            }}
+            Eligible target Collections. Select one Collection.
           </caption>
           <thead>
             <tr>
@@ -249,11 +240,7 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </div>
-      <nav
-        v-if="total > 7"
-        class="tag-pagination"
-        :aria-label="term ? 'Target glossary pages' : 'Target Collection pages'"
-      >
+      <nav v-if="total > 7" class="tag-pagination" aria-label="Target Collection pages">
         <button
           type="button"
           class="tag-button"
@@ -277,7 +264,7 @@ onBeforeUnmount(() => {
       <p class="reference-note">
         <Info aria-hidden="true" />{{
           term
-            ? 'The source and already imported glossaries are hidden.'
+            ? 'The source and already imported Collections are hidden.'
             : 'The source and fully adopted Collections are hidden. Existing concepts are skipped.'
         }}
       </p>

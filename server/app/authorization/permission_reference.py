@@ -660,12 +660,12 @@ PERMISSION_REFERENCE = PermissionReference(
             ),
             action(
                 "can_confirm_data_use_contract_request_review",
-                "Read or confirm a saved request review",
+                "Read, edit or confirm a saved request review",
                 (),
                 conditions=dict.fromkeys(
                     (*SIGNED_IN, *GOVERNANCE_ROLES), "Review requester"
                 ),
-                context="Only the requester who prepared the immutable review can read and confirm it.",
+                context="Only the original requester can read, edit an unsubmitted draft or confirm its current request key. Edits rotate the confirmation key; submitted reviews retain their saved evidence.",
             ),
             action(
                 "can_update_data_use_contract",
@@ -1221,10 +1221,9 @@ PERMISSION_REFERENCE = PermissionReference(
                     name="can_maintain_manual_assets_as_application",
                     label="Read and maintain Assets on an explicitly granted Manual Source",
                     required_grants=[
-                        *sorted(PUBLICATION_PERMISSIONS),
                         "manual_asset_maintenance:{source_id}",
                     ],
-                    context="The API uses the application publication credential and also requires this Source-specific grant. The application and Manual Source must share a Data Domain.",
+                    context="An enabled application credential requires this Source-specific grant. Product publication grants are not prerequisites. The application and Manual Source must share the exact Data Domain.",
                 ),
             ],
         ),
@@ -1721,7 +1720,7 @@ PERMISSION_REFERENCE = PermissionReference(
                     name="can_use_application_data_product_publication_api",
                     label="Read, create, validate and publish programmatic Data Products",
                     required_grants=sorted(PUBLICATION_PERMISSIONS),
-                    context="The publication API authenticates with the complete grant set. Individual operations also check Data Domain, Product state and ownership requirements.",
+                    context="These grants describe the complete Product workflow, not an authentication prerequisite. Each operation requires only its own selected permission and supporting grants from the application API catalogue; read-only and draft-only applications remain supported. Data Domain, Product state and ownership checks still apply.",
                 ),
                 PermissionReferenceApplicationAction(
                     name="can_read_application_catalog_scan_scope",

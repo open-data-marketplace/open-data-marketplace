@@ -79,6 +79,12 @@ from app.discovery.router import router as public_discovery_router
 from app.domains.router import router as domains_router
 from app.external_agents.router import router as external_agents_router
 from app.external_applications.asset_router import router as application_assets_router
+from app.external_applications.catalog_router import (
+    router as application_catalog_router,
+)
+from app.external_applications.graph_router import router as application_graph_router
+from app.external_applications.issue_router import router as application_issue_router
+from app.external_applications.openapi import configure_application_openapi
 from app.external_applications.quality_router import (
     router as application_quality_router,
 )
@@ -304,6 +310,9 @@ app.add_middleware(
 app.include_router(external_agents_router)
 app.include_router(external_applications_router)
 app.include_router(application_assets_router)
+app.include_router(application_catalog_router)
+app.include_router(application_graph_router)
+app.include_router(application_issue_router)
 app.include_router(application_scan_router)
 app.include_router(application_quality_router)
 app.include_router(audit_router)
@@ -350,6 +359,9 @@ app.include_router(source_systems_router)
 app.include_router(filter_group_router)
 app.include_router(source_lineage_router)
 app.include_router(scan_router)
+
+# The generated contract and registration form describe the same reviewed application capabilities.
+configure_application_openapi(app)
 app.mount(mcp_settings.path, mcp_app)
 mount_client(app, client_dist_directory())
 

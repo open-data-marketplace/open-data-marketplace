@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.orm import Session
 
@@ -51,7 +51,6 @@ from app.data_products.review_read import read_current_review_score
 from app.domains.model import Domain
 from app.external_agents.model import ExternalApplication
 from app.external_applications.service import (
-    PUBLICATION_PERMISSIONS,
     current_application,
 )
 from app.users.model import User
@@ -130,6 +129,7 @@ def list_products(
     *,
     offset: int = 0,
     limit: int = 50,
+    search: str = "",
 ) -> ApplicationProductPage:
     # Counts and pagination describe published major entries, not distinct display names or families.
     application = require_application(actor, "data_product_get")
@@ -138,11 +138,19 @@ def list_products(
             "Use a nonnegative offset and a limit between 1 and 100.",
             "PRODUCT_PAGINATION",
         )
-    scope = (
+    scope = [
         DataProduct.domain_id == application.domain_id,
         DataProduct.status == "published",
         DataProduct.current_published_version.is_not(None),
-    )
+    ]
+    if search.strip():
+        # Literal name and description matching stays within published, same-domain Product entries.
+        scope.append(
+            or_(
+                DataProduct.name.contains(search.strip(), autoescape=True),
+                DataProduct.definition.contains(search.strip(), autoescape=True),
+            )
+        )
     total = db.scalar(select(func.count()).select_from(DataProduct).where(*scope))
     rows = db.execute(
         product_projection()
@@ -265,7 +273,7 @@ def create_product(
     actor: PublicationPrincipal,
 ) -> ApplicationProductResult:
     # The receipt and ownership draft commit together; a lost response cannot create a second family.
-    application = require_application(actor, "data_product_publish")
+    application = require_application(actor, "data_product_create_publication_draft")
     if not idempotency_key.strip() or len(idempotency_key) > 128:
         raise declaration_error(
             "Provide a nonblank Idempotency-Key of at most 128 characters.",
@@ -323,7 +331,7 @@ def create_product(
             detail = read_product(receipt.data_product_id, db, application)
             pending = detail.current_published_version is None
             result = ApplicationProductResult(
-                message="Ownership acknowledgement in My tasks will publish the staged major; this Product has not been published."
+                message="This Product is awaiting human ownership acknowledgement; publication requires a separate publish grant."
                 if pending
                 else "This creation request already completed. Returning the existing Product.",
                 outcome="ownership_pending" if pending else "existing",
@@ -334,7 +342,8 @@ def create_product(
                 PublishRequest(declaration=document, confirmed=True),
                 db,
                 application,
-                publish_on_acknowledgement=True,
+                publish_on_acknowledgement="data_product_publish"
+                in application.permissions,
                 commit=False,
             )
             db.add(
@@ -347,7 +356,7 @@ def create_product(
             )
             db.flush()
             result = ApplicationProductResult(
-                message="This major is awaiting UI ownership acknowledgement. Acceptance through My tasks will publish its staged declaration, YAML and release. Poll the returned Product ID for progress.",
+                message="This major is awaiting UI ownership acknowledgement. Publication requires a publish grant and human acknowledgement. Poll the returned Product ID for progress.",
                 outcome="ownership_pending",
                 data_product=read_product(draft.id, db, application),
             )
@@ -619,7 +628,7 @@ def publish_acknowledged_major(product: DataProduct, db: Session, owner: User) -
                     authority.application_id,
                     authority.credential_id,
                     product.domain_id,
-                    PUBLICATION_PERMISSIONS,
+                    {"data_product_publish", "data_product_publish.nominate_owner"},
                     lock=True,
                 )
         except HTTPException as error:

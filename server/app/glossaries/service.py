@@ -190,14 +190,19 @@ def validate_glossary_references(
     glossary: Glossary | None = None,
     hierarchy: dict[int, Glossary] | None = None,
 ) -> None:
+    validate_glossary_identity_references(data, db)
+    if glossary is None or "glossary_parent_id" in data.model_fields_set:
+        validate_parent(db, data.glossary_parent_id, current_user, glossary, hierarchy)
+
+
+def validate_glossary_identity_references(data: GlossaryWrite, db: Session) -> None:
+    # Accountable domains and human owners must exist for every Glossary creation channel.
     if db.get(Domain, data.domain_id) is None:
         raise HTTPException(status_code=422, detail="Domain must be an existing domain")
     if db.get(User, data.glossary_owner_id) is None:
         raise HTTPException(
             status_code=422, detail="Glossary owner must be an existing user"
         )
-    if glossary is None or "glossary_parent_id" in data.model_fields_set:
-        validate_parent(db, data.glossary_parent_id, current_user, glossary, hierarchy)
 
 
 def commit_glossary(glossary: Glossary, db: Session) -> Glossary:

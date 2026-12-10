@@ -39,7 +39,7 @@ from app.authorization.contributions import (
     require_resource_contribution,
     term_destination_scope,
 )
-from app.authorization.principal import Principal
+from app.authorization.principal import ApplicationPrincipal, Principal
 from app.business_terms import repository
 from app.business_terms.models.revision import BusinessTermRevision
 from app.business_terms.models.term import BusinessTerm
@@ -140,7 +140,8 @@ def require_native(term: BusinessTerm) -> None:
         )
 
 
-def _check_version(term: BusinessTerm, expected: int | None) -> None:
+def check_version(term: BusinessTerm, expected: int | None) -> None:
+    # All editing channels must target the exact current Term state.
     if expected is None:
         raise HTTPException(
             status_code=428, detail="If-Match header with the term ETag is required"
@@ -249,7 +250,7 @@ def _normalise(properties: list[TermProperty]) -> list[tuple[str, str]]:
     return [(p.name, p.value) for p in properties]
 
 
-def _validate_owner(db: Session, owner_id: int) -> None:
+def validate_owner_reference(db: Session, owner_id: int) -> None:
     if repository.get_owner(db, owner_id) is None:
         raise HTTPException(
             status_code=422, detail="Business term owner must be an existing user"
@@ -268,7 +269,49 @@ def validate_owner_change(db: Session, owner_id: int, actor: User) -> None:
     # Bulk previews and ordinary edits share the administrator-only reassignment rule.
     if not policy.is_admin(actor):
         raise HTTPException(403, "Only admins can change business term ownership")
-    _validate_owner(db, owner_id)
+    validate_owner_reference(db, owner_id)
+
+
+def stage_draft_term(
+    db: Session,
+    data: BusinessTermCreate,
+    actor: User | ApplicationPrincipal,
+    parent: BusinessTerm | None = None,
+) -> BusinessTerm:
+    # Checked callers supply validated ownership and parent scope; all channels create the same first draft revision.
+    term = BusinessTerm(
+        glossary_id=data.glossary_id,
+        kind=data.kind,
+        parent_id=data.parent_id,
+        parent=parent,
+        current=True,
+        version=1,
+        row_version=1,
+        archived=False,
+        name=data.name,
+        definition=data.definition,
+        status="draft",
+        business_term_owner_id=data.business_term_owner_id,
+    )
+    repository.insert_term(db, term)
+    revision = repository.insert_revision(
+        db,
+        term,
+        parent=None,
+        name=data.name,
+        definition=data.definition,
+        change_reason=None,
+        state="draft",
+        properties=_normalise(data.properties),
+        actor_id=None if isinstance(actor, ApplicationPrincipal) else actor.id,
+        creator_application_id=actor.application_id
+        if isinstance(actor, ApplicationPrincipal)
+        else None,
+        published_at=None,
+    )
+    term.working_revision_id = revision.id
+    db.flush()
+    return term
 
 
 def create_term(
@@ -292,36 +335,8 @@ def create_term(
     )
     if data.kind != "business_term":
         _mark_collection(db, data.glossary_id, actor)
-    term = BusinessTerm(
-        glossary_id=data.glossary_id,
-        kind=data.kind,
-        parent_id=data.parent_id,
-        parent=parent,
-        current=True,
-        version=1,
-        row_version=1,
-        archived=False,
-        name=data.name,
-        definition=data.definition,
-        status="draft",
-        business_term_owner_id=data.business_term_owner_id,
-    )
     try:
-        repository.insert_term(db, term)
-        revision = repository.insert_revision(
-            db,
-            term,
-            parent=None,
-            name=data.name,
-            definition=data.definition,
-            change_reason=None,
-            state="draft",
-            properties=_normalise(data.properties),
-            actor_id=actor.id,
-            published_at=None,
-        )
-        term.working_revision_id = revision.id
-        db.flush()
+        term = stage_draft_term(db, data, actor, parent)
         # Immediate publication follows the same authority and history rules as later publication.
         if data.status == "published":
             _publish_working(db, term, actor)
@@ -354,7 +369,7 @@ def validate_creation(
         raise HTTPException(
             status_code=403, detail="You cannot create a business term in this domain"
         )
-    _validate_owner(db, data.business_term_owner_id)
+    validate_owner_reference(db, data.business_term_owner_id)
     return validate_parent(db, data.glossary_id, data.parent_id, actor)
 
 
@@ -423,7 +438,7 @@ def _save_working(
     definition: str,
     properties: list[tuple[str, str]],
     reason: str | None,
-    actor: User,
+    actor: User | ApplicationPrincipal,
     kind: BusinessTermKind | None = None,
 ) -> BusinessTermRevision | None:
     """Create the next draft revision unless it equals the content already served.
@@ -451,7 +466,10 @@ def _save_working(
         kind=selected_kind,
         state="draft",
         properties=properties,
-        actor_id=actor.id,
+        actor_id=None if isinstance(actor, ApplicationPrincipal) else actor.id,
+        creator_application_id=actor.application_id
+        if isinstance(actor, ApplicationPrincipal)
+        else None,
     )
     if working is not None:
         working.state = "superseded"
@@ -501,7 +519,7 @@ def save_working_revision(
     term = load_for_update(db, term_id, actor)
     require_manage(db, term, actor)
     require_native(term)
-    _check_version(term, expected_version)
+    check_version(term, expected_version)
     require_active(term)
     _validate_referenced_kind(db, term, data.kind)
     _, existing_working = _pointer_revisions(db, term)
@@ -534,6 +552,22 @@ def save_working_revision(
         term.business_term_owner_id = data.business_term_owner_id
     if data.kind not in (None, "business_term"):
         _mark_collection(db, term.glossary_id, actor)
+    stage_working_content(db, term, data, actor)
+    if commit:
+        _commit(db)
+        db.refresh(term)
+    else:
+        db.flush()
+    return term
+
+
+def stage_working_content(
+    db: Session,
+    term: BusinessTerm,
+    data: WorkingRevisionWrite,
+    actor: User | ApplicationPrincipal,
+) -> None:
+    # Checked authors share immutable revision creation and the published-first projection.
     _save_working(
         db,
         term,
@@ -546,21 +580,32 @@ def save_working_revision(
     )
     published, working = _pointer_revisions(db, term)
     _project(term, published, working)
-    if commit:
-        _commit(db)
-        db.refresh(term)
-    else:
-        db.flush()
-    return term
 
 
 def _publish_working(db: Session, term: BusinessTerm, actor: User) -> None:
     # Publication changes governed content even when its working revision was saved earlier.
-    published, working = _pointer_revisions(db, term)
+    _, working = _pointer_revisions(db, term)
     if working is None:
         raise HTTPException(status_code=409, detail="There is no working draft")
+    publish_content_revision(db, term, working, actor)
+
+
+def publish_content_revision(
+    db: Session,
+    term: BusinessTerm,
+    working: BusinessTermRevision,
+    actor: User | ApplicationPrincipal,
+) -> None:
+    # Checked publishers commit the same exact immutable content revision and catalogue projection.
+    if term.working_revision_id != working.id or working.business_term_id != term.id:
+        raise HTTPException(
+            409, "Revision is not the current working draft of this term"
+        )
+    published, _ = _pointer_revisions(db, term)
     _validate_referenced_kind(db, term, working.kind)
-    authorize_publication(db, term, working, actor)
+    if isinstance(actor, User):
+        # Preserve the existing human publication authority and validation order.
+        authorize_publication(db, term, working, actor)
     require_resource_contribution(
         db,
         actor,
@@ -569,17 +614,23 @@ def _publish_working(db: Session, term: BusinessTerm, actor: User) -> None:
         destination=term_destination_scope(db, term.glossary_id, working.kind),
     )
     # Shared Product links cannot be activated through Term publication while Product contributions are paused.
-    relationship_lifecycle.require_product_link_contributions(db, term, actor)
+    if isinstance(actor, User):
+        relationship_lifecycle.require_product_link_contributions(db, term, actor)
+    else:
+        relationship_lifecycle.require_content_only_publication(db, term)
     if published is not None:
         published.state = "superseded"
     working.state = "published"
-    working.published_by_id = actor.id
-    working.publisher_application_id = None
+    working.published_by_id = actor.id if isinstance(actor, User) else None
+    working.publisher_application_id = (
+        actor.application_id if isinstance(actor, ApplicationPrincipal) else None
+    )
     working.published_at = datetime.now(UTC).replace(tzinfo=None)
     term.published_revision_id = working.id
     term.working_revision_id = None
     db.flush()
-    relationship_lifecycle.publish_changes(db, term, working, actor.id)
+    if isinstance(actor, User):
+        relationship_lifecycle.publish_changes(db, term, working, actor.id)
     _project(term, working, None)
     catalogue.entities_changed(db, [(SemanticEntity.BUSINESS_TERM, term.id)])
 
@@ -599,7 +650,7 @@ def publish_working_revision(
     repository.lock_glossary(db, existing.glossary_id)
     term = load_for_update(db, term_id, actor)
     require_manage(db, term, actor)
-    _check_version(term, expected_version)
+    check_version(term, expected_version)
     require_active(term)
     if term.working_revision_id != revision_id:
         raise HTTPException(
@@ -622,7 +673,7 @@ def discard_working_revision(
     set_audit_actor(db, actor)
     term = load_for_update(db, term_id, actor)
     require_manage(db, term, actor)
-    _check_version(term, expected_version)
+    check_version(term, expected_version)
     require_active(term)
     published, working = _pointer_revisions(db, term)
     if working is None:
@@ -659,7 +710,7 @@ def set_archived(
     term = load_for_update(db, term_id, actor)
     require_publication_authority(db, term, actor)
     require_native(term)
-    _check_version(term, expected_version)
+    check_version(term, expected_version)
     require_resource_contribution(
         db, actor, term, CA.ARCHIVE if archived else CA.RESTORE
     )

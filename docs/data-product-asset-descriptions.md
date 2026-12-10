@@ -42,7 +42,16 @@ Only the table uniquely resolved by an exact, case-sensitive Qualified Name is a
 
 Publication permission and Asset metadata permission are independent. Administrators, or human Data Engineers/Data Custodians with the existing Application Domain-and-descendant scope, can request updates when they also hold the required Data Product publication authority. Source-less Assets and Sources without an Application Domain remain outside responsibility-derived metadata grants. Product ownership, publication authority and same-family Asset sharing grant no additional metadata rights.
 
-External applications currently have **publication-only** capabilities. External agents currently have no Asset metadata grant through this authorization path. They may publish declarations with omitted Asset descriptions, but a requested set/clear is rejected with HTTP 403 and structured `ASSET_DESCRIPTION_AUTHORIZATION`, including the exact mapped field path. An administrator's browser session or credential-issuer identity does not supply missing machine permissions. Use a human publisher with independently authorized metadata rights; no new application or MCP capability is introduced.
+External applications can separately receive the dedicated
+[Asset description PATCH permission](application-asset-discovery.md#update-descriptions-and-data-ownership),
+but that grant does not authorize description intents through publication.
+External agents also have no Asset metadata grant through this publication path.
+Both may publish declarations with omitted Asset descriptions, while a requested
+publication set/clear is rejected with HTTP 403 and structured
+`ASSET_DESCRIPTION_AUTHORIZATION`, including the mapped field path. An
+administrator's browser session or credential-issuer identity does not supply
+missing machine permissions. Use the dedicated Asset API for authorized
+application edits, or a human publisher with independently authorized metadata rights.
 
 A requested no-op set/clear still requires metadata permission. Omission never requires that extra permission merely because a catalog value exists.
 

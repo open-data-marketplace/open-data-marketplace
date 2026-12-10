@@ -111,8 +111,15 @@ class ExternalApplication(ExternalClient):
         return [
             permission
             for permission in self.permissions
-            if permission.startswith("catalog_scan_")
+            if permission.startswith(("catalog_scan_", "data_quality_"))
         ]
+
+    @property
+    def api_permissions(self) -> list[str]:
+        # Expose reviewed application capabilities without exposing internal agent grants.
+        from app.external_applications.permission_catalogue import AVAILABLE_PERMISSIONS
+
+        return sorted(set(self.permissions) & AVAILABLE_PERMISSIONS.keys())
 
 
 class AgentInvocation(Base):

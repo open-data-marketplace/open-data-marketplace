@@ -5,14 +5,21 @@ from collections.abc import Sequence
 from fastapi import HTTPException
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.engine import RowMapping
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
+from app.assets.history_service import finalize_history_unit, lock_asset
 from app.assets.model import Asset, AssetRelationship, AssetRelationshipType, AssetType
+from app.assets.schemas import AssetBusinessMetadataUpdate
+from app.assets.service import stage_business_metadata_update
+from app.audit.service import set_audit_actor
+from app.authorization.contributions import require_resource_contribution
 from app.authorization.principal import ApplicationPrincipal
 from app.data_products.model import DataProduct, DataProductAsset, DataProductFamily
 from app.external_applications.asset_schemas import (
     ApplicationAsset,
     ApplicationAssetFilters,
+    ApplicationAssetMetadataRead,
     ApplicationAssetPage,
     ApplicationAssetParent,
     ApplicationAssetProduct,
@@ -25,7 +32,7 @@ CONTEXT_LIMIT = 20
 
 
 def require_reader(db: Session, actor: ApplicationPrincipal) -> None:
-    # Catalog lookup reuses the application's existing Product-read capability, without enabling scan submission.
+    # Asset discovery has its own read grant, independent of Product publication.
     if not isinstance(actor, ApplicationPrincipal):
         raise HTTPException(403, "Use an external application bearer token")
     current_application(
@@ -33,7 +40,7 @@ def require_reader(db: Session, actor: ApplicationPrincipal) -> None:
         actor.application_id,
         actor.credential_id,
         actor.domain_id,
-        {"data_product_get"},
+        {"asset_read"},
     )
 
 
@@ -102,6 +109,9 @@ def asset_query(domain_id: int, filters: ApplicationAssetFilters) -> Select:
         conditions.append(Asset.id.in_(select(catalog.c.id)))
     if filters.asset_type is not None:
         conditions.append(AssetType.code == filters.asset_type)
+    if filters.asset_types:
+        # Multiple types narrow the existing filters without changing the single-type contract.
+        conditions.append(AssetType.code.in_(filters.asset_types))
     if filters.parent_asset_id is not None:
         parent = aliased(Asset)
         conditions.append(
@@ -126,6 +136,7 @@ def asset_query(domain_id: int, filters: ApplicationAssetFilters) -> Select:
             or_(
                 Asset.name.contains(term, autoescape=True),
                 Asset.display_name.contains(term, autoescape=True),
+                Asset.description.contains(term, autoescape=True),
             )
         )
     if filters.qualified_name is not None:
@@ -143,6 +154,8 @@ def asset_query(domain_id: int, filters: ApplicationAssetFilters) -> Select:
             Asset.id,
             Asset.name,
             Asset.description,
+            Asset.data_owner_id,
+            Asset.data_owner_since,
             AssetType.code.label("asset_type"),
             Asset.external_qualified_name.label("qualified_name"),
             Asset.source_system_id,
@@ -326,3 +339,50 @@ def read_asset(
     if row is None:
         raise HTTPException(404, "Asset not found in the application's Data Domain")
     return project_assets([row], db, actor.domain_id)[0]
+
+
+def update_business_metadata(
+    asset_id: int,
+    data: AssetBusinessMetadataUpdate,
+    db: Session,
+    actor: ApplicationPrincipal,
+) -> ApplicationAssetMetadataRead:
+    # Each supplied field requires its own live grant, including attempts to repeat a current value.
+    if not isinstance(actor, ApplicationPrincipal):
+        raise HTTPException(403, "Use an external application bearer token")
+    required = {"asset_read"}
+    if "description" in data.model_fields_set:
+        required.add("asset_metadata_write")
+    if "data_owner_id" in data.model_fields_set:
+        required.add("asset_ownership_write")
+    actor = current_application(
+        db,
+        actor.application_id,
+        actor.credential_id,
+        actor.domain_id,
+        required,
+        lock=True,
+    )
+    # Source-first locking also fences scans and deletion; recheck current scope after acquiring the lock.
+    asset = lock_asset(db, asset_id)
+    if not asset.scan_eligible or asset.effective_domain_id != actor.domain_id:
+        raise HTTPException(404, "Asset not found in the application's Data Domain")
+    # A dedicated write grant does not override paused catalogue contributions in the accountable domain.
+    require_resource_contribution(db, actor, asset)
+    set_audit_actor(db, actor)
+    stage_business_metadata_update(asset, data, db)
+    try:
+        # Asset state, its history and the application audit attribution commit or roll back together.
+        finalize_history_unit(db)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Asset could not be saved") from None
+    db.refresh(asset)
+    return ApplicationAssetMetadataRead(
+        id=asset.id,
+        description=asset.description,
+        data_owner_id=asset.data_owner_id,
+        data_owner_since=asset.data_owner_since,
+        updated_at=asset.updated_at,
+    )

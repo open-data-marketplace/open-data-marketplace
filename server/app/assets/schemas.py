@@ -5,6 +5,7 @@ from typing import Annotated, Any, Self
 
 from pydantic import (
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     JsonValue,
@@ -187,16 +188,21 @@ class AssetEditRead(BaseModel):
     updated_at: datetime
 
 
+def trim_asset_description(value: object) -> object:
+    # Human and application edits normalize surrounding whitespace before the shared length check.
+    return value.strip() if isinstance(value, str) else value
+
+
+AssetDescription = Annotated[
+    str, StringConstraints(max_length=1000), BeforeValidator(trim_asset_description)
+]
+
+
 class AssetBusinessMetadataUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    description: Annotated[str, StringConstraints(max_length=1000)] | None = None
+    description: AssetDescription | None = None
     data_owner_id: int | None = Field(default=None, gt=0)
-
-    @field_validator("description", mode="before")
-    @classmethod
-    def trim_description(cls, value: object) -> object:
-        return value.strip() if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def require_editable_field(self) -> Self:

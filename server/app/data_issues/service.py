@@ -37,7 +37,7 @@ from app.authorization.contributions import (
     require_resource_contribution,
 )
 from app.authorization.domain_scope import responsibility_in_domain
-from app.authorization.principal import AgentPrincipal, Principal
+from app.authorization.principal import AgentPrincipal, ApplicationPrincipal, Principal
 from app.business_terms.models.revision import BusinessTermRevision
 from app.business_terms.models.term import BusinessTerm
 from app.business_terms.service import readable_term
@@ -102,8 +102,9 @@ from app.data_products.model import DataProduct
 from app.data_quality.model import DataQualityCheck, DataQualityResult
 from app.data_use_contracts.models import DataUseContract
 from app.domains.model import Domain
-from app.external_agents.model import ExternalAgent
+from app.external_agents.model import ExternalAgent, ExternalApplication
 from app.external_agents.permissions import require_tool
+from app.external_applications import issue_scope
 from app.glossaries.model import Glossary
 from app.glossaries.repository import reference_visibility_clause, restrict_to_visible
 from app.glossaries.service import get_readable_glossary
@@ -111,6 +112,8 @@ from app.source_systems.model import SourceSystem
 from app.use_cases.model import UseCase
 from app.users.domain_responsibility import UserDomainResponsibility
 from app.users.model import User
+
+IssueActor = Principal | ApplicationPrincipal
 
 TARGET_MODELS = {
     "asset": Asset,
@@ -188,7 +191,7 @@ def _person_name(person: User) -> str:
 
 
 @contextmanager
-def write_transaction(db: Session, actor: Principal) -> Iterator[None]:
+def write_transaction(db: Session, actor: IssueActor) -> Iterator[None]:
     # One commit includes the business row, timeline event and shared audit receipt.
     set_audit_actor(db, actor)
     try:
@@ -241,7 +244,7 @@ def _business_state(value: object) -> object:
 def event_for(
     db: Session,
     issue: DataIssue,
-    actor: Principal | None,
+    actor: IssueActor | None,
     event_type: str,
     *,
     previous: object | None = None,
@@ -277,18 +280,22 @@ def event_for(
         event_type=event_type,
         previous_value=jsonable_encoder(previous),
         new_value=jsonable_encoder(new),
-        actor_kind="agent"
+        actor_kind="application"
+        if isinstance(actor, ApplicationPrincipal)
+        else "agent"
         if isinstance(actor, AgentPrincipal)
         else "user"
         if actor is not None
         else "system",
-        actor_id=actor.agent_id
+        actor_id=actor.application_id
+        if isinstance(actor, ApplicationPrincipal)
+        else actor.agent_id
         if isinstance(actor, AgentPrincipal)
         else actor.id
         if actor is not None
         else None,
         actor_name=actor.name
-        if isinstance(actor, AgentPrincipal)
+        if isinstance(actor, (AgentPrincipal, ApplicationPrincipal))
         else _person_name(actor)
         if actor is not None
         else None,
@@ -410,17 +417,36 @@ def permissions(
 
 
 def require(
-    db: Session, actor: User, issue: DataIssue, permission: IssuePermission
+    db: Session,
+    actor: User | ApplicationPrincipal,
+    issue: DataIssue,
+    permission: IssuePermission,
 ) -> None:
     # Service entry points enforce the same decisions returned as allowed_actions.
     if (
-        actor.is_disabled
+        not isinstance(actor, User)
+        or actor.is_disabled
         or not issue_rights(actor, issue, _roles(db, actor, issue.data_domain_id))[
             permission
         ]
     ):
         raise HTTPException(403, "You cannot perform this Data Issue action")
     require_resource_contribution(db, actor, issue)
+
+
+def require_progress(
+    db: Session,
+    actor: User | ApplicationPrincipal,
+    issue: DataIssue,
+    permission: IssuePermission,
+    grant: str = "issue_workflow_write",
+) -> None:
+    # Application progress never substitutes for owner assignment or independent approval.
+    if isinstance(actor, ApplicationPrincipal):
+        issue_scope.authorize(db, actor, grant, lock=True)
+        require_resource_contribution(db, actor, issue)
+    else:
+        require(db, actor, issue, permission)
 
 
 def allowed_actions(
@@ -508,14 +534,25 @@ def visible_issues(actor: User):
 
 
 def checked_issue(
-    db: Session, actor: User, issue_id: int, *, lock: bool = False
+    db: Session,
+    actor: User | ApplicationPrincipal,
+    issue_id: int,
+    *,
+    lock: bool = False,
 ) -> DataIssue:
     # Hidden and missing issues share a 404 response, including direct IDs and child routes.
-    if actor.is_disabled:
+    if isinstance(actor, ApplicationPrincipal):
+        issue_scope.authorize(db, actor, "issue_read", lock=lock)
+    elif actor.is_disabled:
         raise HTTPException(403, "An enabled Marketplace user is required")
     statement = (
         select(DataIssue)
-        .where(DataIssue.id == issue_id, visible_issues(actor))
+        .where(
+            DataIssue.id == issue_id,
+            issue_scope.visible_issues(actor)
+            if isinstance(actor, ApplicationPrincipal)
+            else visible_issues(actor),
+        )
         .options(selectinload(DataIssue.subjects))
         .execution_options(populate_existing=True)
     )
@@ -560,10 +597,16 @@ def checked_comment_issue(
         return issue
 
 
-def target(db: Session, actor: Principal, subject_type: str, subject_id: int) -> object:
+def target(
+    db: Session, actor: IssueActor, subject_type: str, subject_id: int
+) -> object:
     # Existing catalogue visibility, including private Glossaries, applies to every link.
     if subject_type not in TARGET_MODELS:
         raise HTTPException(422, "Unsupported Data Issue subject type")
+    if isinstance(actor, ApplicationPrincipal):
+        return issue_scope.resolve_subject(
+            db, actor, TARGET_MODELS[subject_type], subject_type, subject_id
+        )
     if subject_type == "business_term":
         return readable_term(db, subject_id, actor)
     if subject_type == "glossary":
@@ -614,7 +657,7 @@ def _subject_pair(row: DataIssueSubject) -> tuple[str, int]:
     raise AssertionError("Subject has no target")
 
 
-def subject_read(db: Session, actor: Principal, row: DataIssueSubject) -> SubjectRead:
+def subject_read(db: Session, actor: IssueActor, row: DataIssueSubject) -> SubjectRead:
     kind, identity = _subject_pair(row)
     entity = target(db, actor, kind, identity)
     return SubjectRead(
@@ -642,7 +685,7 @@ def _references(
     )
 
 
-def issue_list_item(db: Session, actor: Principal, issue: DataIssue) -> IssueListItem:
+def issue_list_item(db: Session, actor: IssueActor, issue: DataIssue) -> IssueListItem:
     owner, domain, _reporter = _references(db, issue)
     primary = next((row for row in issue.subjects if row.role == "PRIMARY"), None)
     return IssueListItem(
@@ -666,13 +709,13 @@ def issue_list_item(db: Session, actor: Principal, issue: DataIssue) -> IssueLis
         and issue.status != "CLOSED",
         version=issue.row_version,
         allowed_actions=[]
-        if isinstance(actor, AgentPrincipal)
+        if not isinstance(actor, User)
         else allowed_actions(db, actor, issue),
     )
 
 
 def _quality_recurrence(
-    db: Session, actor: Principal, issue: DataIssue
+    db: Session, actor: IssueActor, issue: DataIssue
 ) -> tuple[datetime | None, RefSummary | None]:
     # Last seen follows the latest failure's observation time, including delayed delivery.
     if issue.origin != "DQ_MONITORING":
@@ -686,6 +729,9 @@ def _quality_recurrence(
         .where(
             DataIssueQualityOccurrence.issue_id == issue.id,
             DataQualityResult.outcome.in_(QUALITY_FAILURE_OUTCOMES),
+            DataQualityResult.id.in_(issue_scope.result_ids(actor))
+            if isinstance(actor, ApplicationPrincipal)
+            else literal(True),
         )
     )
     if not isinstance(actor, User):
@@ -716,7 +762,7 @@ def _quality_recurrence(
     )
 
 
-def issue_detail(db: Session, actor: Principal, issue: DataIssue) -> IssueDetail:
+def issue_detail(db: Session, actor: IssueActor, issue: DataIssue) -> IssueDetail:
     item = issue_list_item(db, actor, issue)
     _owner, _domain, reporter = _references(db, issue)
     # Successful resolution reuses the existing closure identity; other outcomes are not remediation.
@@ -726,6 +772,17 @@ def issue_detail(db: Session, actor: Principal, issue: DataIssue) -> IssueDetail
         else None
     )
     last_seen, recurred_from = _quality_recurrence(db, actor, issue)
+
+    # Related Issue identities share the reader's visibility rather than leaking foreign references.
+    def related(identity: int | None) -> int | None:
+        if identity is None or not isinstance(actor, ApplicationPrincipal):
+            return identity
+        return db.scalar(
+            select(DataIssue.id).where(
+                DataIssue.id == identity, issue_scope.visible_issues(actor)
+            )
+        )
+
     return IssueDetail(
         **item.model_dump(),
         quality_last_seen_at=last_seen,
@@ -752,14 +809,14 @@ def issue_detail(db: Session, actor: Principal, issue: DataIssue) -> IssueDetail
         resolved_by=RefSummary(id=resolver.id, name=_person_name(resolver))
         if resolver
         else None,
-        duplicate_of_id=issue.duplicate_of_id,
+        duplicate_of_id=related(issue.duplicate_of_id),
         risk_acceptance_rationale=issue.risk_acceptance_rationale,
         risk_review_at=api_time(issue.risk_review_at),
         subjects=[subject_read(db, actor, row) for row in issue.subjects],
         observed_outcome=issue.observed_outcome,
         quality_dimension=issue.quality_dimension,
         non_quality_issue_type=issue.non_quality_issue_type,
-        related_issue_id=issue.related_issue_id,
+        related_issue_id=related(issue.related_issue_id),
         remediation_approach=issue.remediation_approach,
         responsible_team_name=issue.responsible_team_name,
         has_dependencies=issue.has_dependencies,
@@ -768,7 +825,9 @@ def issue_detail(db: Session, actor: Principal, issue: DataIssue) -> IssueDetail
     )
 
 
-def read_issue(db: Session, actor: User, issue_id: int) -> IssueDetail:
+def read_issue(
+    db: Session, actor: User | ApplicationPrincipal, issue_id: int
+) -> IssueDetail:
     return issue_detail(db, actor, checked_issue(db, actor, issue_id))
 
 
@@ -780,7 +839,9 @@ def _owner(db: Session, owner_id: int) -> User:
     return owner
 
 
-def _check_subject(db: Session, actor: Principal, data: SubjectWrite) -> dict[str, int]:
+def _check_subject(
+    db: Session, actor: IssueActor, data: SubjectWrite
+) -> dict[str, int]:
     # Resolve the target with the caller's catalogue visibility before linking it.
     target(db, actor, data.subject_type, data.subject_id)
     return {f"{data.subject_type}_id": data.subject_id}
@@ -830,9 +891,18 @@ def asset_source_issue_links(
 
 
 def report_issue(
-    db: Session, actor: Principal, data: IssueCreate, *, request_key: UUID | None = None
+    db: Session,
+    actor: IssueActor,
+    data: IssueCreate,
+    *,
+    request_key: UUID | None = None,
 ) -> IssueDetail:
     """Share governed intake and its atomic history across HTTP and MCP callers."""
+    if isinstance(actor, ApplicationPrincipal):
+        issue_scope.authorize(db, actor, "issue_create", lock=True)
+        if data.data_domain_id != actor.domain_id:
+            raise HTTPException(404, "Data Domain not found")
+        return _report_request(db, actor, data, request_key)
     # Agent creation is a new explicit grant, never a human issuer's reporting rights.
     if isinstance(actor, AgentPrincipal):
         require_tool(actor, "data_issue_create", None)
@@ -851,7 +921,7 @@ def report_issue(
 
 
 def _report_request(
-    db: Session, actor: Principal, data: IssueCreate, request_key: UUID | None
+    db: Session, actor: IssueActor, data: IssueCreate, request_key: UUID | None
 ) -> IssueDetail:
     # The existing immutable creation event stores only retry hashes, not a second payload archive.
     request = None
@@ -870,8 +940,20 @@ def _report_request(
     with write_transaction(db, actor):
         if request is not None:
             # Serialize retries on the stable caller row, shared across credentials and worker processes.
-            model = ExternalAgent if isinstance(actor, AgentPrincipal) else User
-            identity = actor.agent_id if isinstance(actor, AgentPrincipal) else actor.id
+            model = (
+                ExternalApplication
+                if isinstance(actor, ApplicationPrincipal)
+                else ExternalAgent
+                if isinstance(actor, AgentPrincipal)
+                else User
+            )
+            identity = (
+                actor.application_id
+                if isinstance(actor, ApplicationPrincipal)
+                else actor.agent_id
+                if isinstance(actor, AgentPrincipal)
+                else actor.id
+            )
             caller = db.scalar(
                 select(model)
                 .where(model.id == identity)
@@ -895,7 +977,13 @@ def _report_request(
                 select(DataIssueEvent)
                 .where(
                     DataIssueEvent.actor_kind
-                    == ("agent" if isinstance(actor, AgentPrincipal) else "user"),
+                    == (
+                        "application"
+                        if isinstance(actor, ApplicationPrincipal)
+                        else "agent"
+                        if isinstance(actor, AgentPrincipal)
+                        else "user"
+                    ),
                     DataIssueEvent.actor_id == identity,
                     DataIssueEvent.event_type == "CREATED",
                     DataIssueEvent.new_value["creation_request"]["key"].as_string()
@@ -914,7 +1002,7 @@ def _report_request(
                 # Locking reads see the committed winner even when authentication opened an older snapshot.
                 issue = (
                     checked_issue(db, actor, previous.issue_id, lock=True)
-                    if isinstance(actor, User)
+                    if isinstance(actor, (User, ApplicationPrincipal))
                     else db.scalar(
                         select(DataIssue)
                         .where(DataIssue.id == previous.issue_id)
@@ -956,7 +1044,7 @@ def _report_request(
 
 def _report_issue(
     db: Session,
-    actor: Principal,
+    actor: IssueActor,
     data: IssueCreate,
     request: dict[str, str] | None = None,
 ) -> IssueDetail:
@@ -1076,18 +1164,22 @@ def _report_issue(
     )
     return (
         issue_detail(db, actor, issue)
-        if isinstance(actor, AgentPrincipal)
+        if not isinstance(actor, User)
         else read_issue(db, actor, issue.id)
     )
 
 
 def edit_issue(
-    db: Session, actor: User, issue_id: int, expected: int, data: IssuePatch
+    db: Session,
+    actor: User | ApplicationPrincipal,
+    issue_id: int,
+    expected: int,
+    data: IssuePatch,
 ) -> IssueDetail:
     # Generic edits can only change narrative and scheduling fields, never workflow authority.
     with write_transaction(db, actor):
         issue = checked_issue(db, actor, issue_id, lock=True)
-        require(db, actor, issue, IssuePermission.EDIT)
+        require_progress(db, actor, issue, IssuePermission.EDIT)
         if issue.status == "CLOSED":
             raise HTTPException(409, "Reopen the issue before editing")
         check_version(issue, expected)
@@ -1164,12 +1256,15 @@ def triage_issue(
 
 
 def start_triage(
-    db: Session, actor: User, issue_id: int, data: StartTriageCommand
+    db: Session,
+    actor: User | ApplicationPrincipal,
+    issue_id: int,
+    data: StartTriageCommand,
 ) -> IssueDetail:
     # Initial review is an explicit lifecycle step; it does not silently confirm an owner.
     with write_transaction(db, actor):
         issue = checked_issue(db, actor, issue_id, lock=True)
-        require(db, actor, issue, IssuePermission.TRIAGE)
+        require_progress(db, actor, issue, IssuePermission.TRIAGE)
         check_version(issue, data.expected_version)
         _transition(issue, "TRIAGE", "TRIAGE")
         event_for(db, issue, actor, "TRIAGE_STARTED", new={"status": "TRIAGE"})
@@ -1263,12 +1358,12 @@ def complete_triage(
 
 
 def edit_planning(
-    db: Session, actor: User, issue_id: int, data: PlanningPatch
+    db: Session, actor: User | ApplicationPrincipal, issue_id: int, data: PlanningPatch
 ) -> IssueDetail:
     # Domain coordinators set priority and timing without changing the issue's lifecycle.
     with write_transaction(db, actor):
         issue = checked_issue(db, actor, issue_id, lock=True)
-        require(db, actor, issue, IssuePermission.MANAGE)
+        require_progress(db, actor, issue, IssuePermission.MANAGE)
         check_version(issue, data.expected_version)
         if issue.status == "CLOSED":
             raise HTTPException(409, "Reopen the issue before editing planning")
@@ -1315,7 +1410,7 @@ def assign_issue(
 
 def _command(
     db: Session,
-    actor: User,
+    actor: User | ApplicationPrincipal,
     issue_id: int,
     data: ReasonCommand | None,
     operation: str,
@@ -1325,7 +1420,9 @@ def _command(
     # Simple transitions still require checked authority, version and an atomic event.
     with write_transaction(db, actor):
         issue = checked_issue(db, actor, issue_id, lock=True)
-        require(db, actor, issue, permission)
+        if isinstance(actor, ApplicationPrincipal) and operation != "IN_PROGRESS":
+            raise HTTPException(403, "This decision requires a human reviewer")
+        require_progress(db, actor, issue, permission)
         assert data is not None
         check_version(issue, data.expected_version)
         previous = issue.status
@@ -1461,18 +1558,18 @@ def complete_planning(
 
 
 def start_issue(
-    db: Session, actor: User, issue_id: int, data: ReasonCommand
+    db: Session, actor: User | ApplicationPrincipal, issue_id: int, data: ReasonCommand
 ) -> IssueDetail:
     return _command(db, actor, issue_id, data, "IN_PROGRESS", "IN_PROGRESS")
 
 
 def block_issue(
-    db: Session, actor: User, issue_id: int, data: BlockCommand
+    db: Session, actor: User | ApplicationPrincipal, issue_id: int, data: BlockCommand
 ) -> IssueDetail:
     # Blocking is independent of lifecycle status and can be cleared later.
     with write_transaction(db, actor):
         issue = checked_issue(db, actor, issue_id, lock=True)
-        require(db, actor, issue, IssuePermission.MANAGE)
+        require_progress(db, actor, issue, IssuePermission.MANAGE)
         check_version(issue, data.expected_version)
         if issue.status == "CLOSED" or issue.blocked_reason is not None:
             raise HTTPException(409, "Issue cannot be blocked in its current state")
@@ -1482,11 +1579,11 @@ def block_issue(
 
 
 def unblock_issue(
-    db: Session, actor: User, issue_id: int, data: ReasonCommand
+    db: Session, actor: User | ApplicationPrincipal, issue_id: int, data: ReasonCommand
 ) -> IssueDetail:
     with write_transaction(db, actor):
         issue = checked_issue(db, actor, issue_id, lock=True)
-        require(db, actor, issue, IssuePermission.MANAGE)
+        require_progress(db, actor, issue, IssuePermission.MANAGE)
         check_version(issue, data.expected_version)
         if issue.blocked_reason is None or issue.status == "CLOSED":
             raise HTTPException(409, "Issue is not blocked")
@@ -1499,12 +1596,12 @@ def unblock_issue(
 
 
 def submit_for_verification(
-    db: Session, actor: User, issue_id: int, data: ReasonCommand
+    db: Session, actor: User | ApplicationPrincipal, issue_id: int, data: ReasonCommand
 ) -> IssueDetail:
     # All action outcomes and a resolution narrative are required before independent review.
     with write_transaction(db, actor):
         issue = checked_issue(db, actor, issue_id, lock=True)
-        require(db, actor, issue, IssuePermission.MANAGE)
+        require_progress(db, actor, issue, IssuePermission.MANAGE)
         check_version(issue, data.expected_version)
         if not issue.resolution_summary or not issue.resolution_summary.strip():
             raise HTTPException(422, "Resolution summary is required")
@@ -2061,12 +2158,14 @@ def list_evidence(db: Session, actor: User, issue_id: int) -> list[EvidenceRead]
 
 
 def add_evidence(
-    db: Session, actor: User, issue_id: int, data: EvidenceCreate
+    db: Session, actor: User | ApplicationPrincipal, issue_id: int, data: EvidenceCreate
 ) -> EvidenceRead:
     # Evidence points to retained sources; raw failed rows and arbitrary file handles stay out.
     with write_transaction(db, actor):
         issue = checked_issue(db, actor, issue_id, lock=True)
-        require(db, actor, issue, IssuePermission.MANAGE)
+        require_progress(
+            db, actor, issue, IssuePermission.MANAGE, "issue_evidence_write"
+        )
         check_version(issue, data.expected_version)
         if issue.status == "CLOSED":
             raise HTTPException(409, "Reopen the issue before adding evidence")
@@ -2078,7 +2177,21 @@ def add_evidence(
             revision = db.get(BusinessTermRevision, data.business_term_revision_id)
             if revision is None:
                 raise HTTPException(404, "Business Term revision not found")
-            readable_term(db, revision.business_term_id, actor)
+            if isinstance(actor, ApplicationPrincipal):
+                if (
+                    db.scalar(
+                        select(BusinessTermRevision.id).where(
+                            BusinessTermRevision.id == revision.id,
+                            BusinessTermRevision.id.in_(
+                                issue_scope.revision_ids(actor)
+                            ),
+                        )
+                    )
+                    is None
+                ):
+                    raise HTTPException(404, "Business Term revision not found")
+            else:
+                readable_term(db, revision.business_term_id, actor)
             if (
                 db.scalar(
                     select(DataIssueSubject.id)
@@ -2094,6 +2207,17 @@ def add_evidence(
         if data.result_id is not None:
             result = db.get(DataQualityResult, data.result_id)
             if result is None:
+                raise HTTPException(404, "Data Quality result not found")
+            if (
+                isinstance(actor, ApplicationPrincipal)
+                and db.scalar(
+                    select(DataQualityResult.id).where(
+                        DataQualityResult.id == result.id,
+                        DataQualityResult.id.in_(issue_scope.result_ids(actor)),
+                    )
+                )
+                is None
+            ):
                 raise HTTPException(404, "Data Quality result not found")
             check = db.get(DataQualityCheck, result.check_id)
             if (
@@ -2118,7 +2242,7 @@ def add_evidence(
             action_id=data.action_id,
             evidence_type=data.evidence_type,
             explanation=data.explanation,
-            submitted_by=actor.id,
+            submitted_by=actor.id if isinstance(actor, User) else None,
             external_url=str(data.external_url) if data.external_url else None,
             business_term_revision_id=data.business_term_revision_id,
             result_id=data.result_id,
@@ -2844,7 +2968,7 @@ def data_domain_assignment_candidates(
 
 def assignment_candidates(
     db: Session,
-    actor: Principal,
+    actor: IssueActor,
     data_domain_id: int | None,
     application_domain_id: int | None,
     data_product_id: int | None = None,
@@ -2897,7 +3021,7 @@ def assignment_candidates(
 
 def product_assignment_candidates(
     db: Session,
-    actor: Principal,
+    actor: IssueActor,
     product_id: int,
     domain_id: int | None,
     search: str,

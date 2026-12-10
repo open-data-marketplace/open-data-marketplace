@@ -3,9 +3,13 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.external_agents.schemas import ExternalAgentTokenExpiryUpdate
+from app.external_applications.permission_catalogue import (
+    AVAILABLE_PERMISSIONS,
+    validate_permissions,
+)
 
 ScanPermission = Literal[
     "catalog_scan_scope_read",
@@ -29,6 +33,21 @@ class ExternalApplicationConfiguration(BaseModel):
     domain_id: int = Field(gt=0)
     enabled: bool = True
     scan_permissions: list[ScanPermission] = Field(default_factory=list, max_length=10)
+    # The complete deployed catalogue must fit; adding a supported capability cannot exceed a stale fixed limit.
+    api_permissions: list[str] | None = Field(
+        default=None,
+        max_length=len(AVAILABLE_PERMISSIONS),
+        description="Complete API catalogue selection. On update, omission or null preserves existing catalogue permissions; [] revokes them. Separately managed per-source Manual Asset grants are preserved.",
+    )
+
+    @model_validator(mode="after")
+    def checked_api_permissions(self) -> "ExternalApplicationConfiguration":
+        # A complete grant selection cannot be mixed with the legacy partial scan update.
+        if self.api_permissions is not None:
+            if "scan_permissions" in self.model_fields_set:
+                raise ValueError("Use api_permissions or scan_permissions, not both")
+            self.api_permissions = validate_permissions(self.api_permissions)
+        return self
 
 
 class ExternalApplicationTokenRead(BaseModel):
@@ -62,7 +81,12 @@ class ExternalApplicationRead(BaseModel):
     domain_id: int | None
     enabled: bool
     scan_permissions: list[ScanPermission] = Field(default_factory=list)
-    access: Literal["data_product_publication"] = "data_product_publication"
+    api_permissions: list[str] = Field(default_factory=list)
+    access: Literal["data_product_publication"] = Field(
+        default="data_product_publication",
+        deprecated=True,
+        description="Legacy label only; api_permissions is the authoritative access selection.",
+    )
     tokens: list[ExternalApplicationTokenRead]
     created_at: datetime
     updated_at: datetime

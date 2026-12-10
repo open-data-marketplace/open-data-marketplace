@@ -152,10 +152,20 @@ def can_manage_business_term(db: Session, term: BusinessTerm, actor: Principal) 
 def can_publish_business_term(
     db: Session, term: BusinessTerm, actor: Principal
 ) -> bool:
+    # Existing and newly created Terms share the publication authority of their Glossary.
+    glossary = db.get(Glossary, term.glossary_id)
+    return glossary is not None and can_publish_business_term_in_glossary(
+        db, glossary, actor
+    )
+
+
+def can_publish_business_term_in_glossary(
+    db: Session, glossary: Glossary, actor: Principal
+) -> bool:
+    # Publication authority is known before the first Term revision exists.
     if is_admin(actor):
         return True
-    glossary = db.get(Glossary, term.glossary_id)
-    return glossary is not None and has_domain_responsibility(
+    return has_domain_responsibility(
         db, actor, glossary.domain_id, domain_scope.PUBLICATION_ROLES
     )
 

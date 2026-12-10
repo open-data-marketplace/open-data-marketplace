@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import CreateBusinessTermPage from './CreateBusinessTermPage.vue'
 import BusinessTermForm from './BusinessTermForm.vue'
 import { chooseSelectOption } from '../../testUtils'
+import { getEffectiveCapabilities } from '../../services/authorization'
 
 const currentUser = {
   id: 1,
@@ -263,6 +264,8 @@ describe('CreateBusinessTermPage', () => {
       },
     })
     expect(wrapper.get('#business-term-details-title').text()).toBe('Business term details')
+    // Editing a glossary term keeps its kind fixed, just like creation.
+    expect(wrapper.find('#business-term-kind').exists()).toBe(false)
     expect(wrapper.get('#business-term-glossary').text()).toContain('Customer glossary')
     expect((wrapper.get('#business-term-name').element as HTMLInputElement).value).toBe('Customer')
     expect((wrapper.get('#business-term-definition').element as HTMLTextAreaElement).value).toBe(
@@ -272,50 +275,106 @@ describe('CreateBusinessTermPage', () => {
     expect(wrapper.find('#business-term-archived').exists()).toBe(false)
   })
 
-  it('creates a draft term in the selected glossary for the current user', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse(glossaries))
-      .mockResolvedValueOnce(
-        jsonResponse({
-          id: 30,
-          glossary_id: 20,
-          current: true,
-          version: 1,
-          archived: false,
-          name: 'Customer ID',
-          definition: 'A unique identifier for a customer.',
-          status: 'draft',
-          business_term_owner_id: 1,
-        }),
+  it.each(['draft', 'published'] as const)(
+    'creates a %s term in the selected glossary for the current user',
+    async (status) => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(glossaries))
+        .mockResolvedValueOnce(
+          jsonResponse({
+            id: 30,
+            glossary_id: 20,
+            current: true,
+            version: 1,
+            archived: false,
+            name: 'Customer ID',
+            definition: 'A unique identifier for a customer.',
+            status: 'draft',
+            business_term_owner_id: 1,
+          }),
+        )
+      vi.stubGlobal('fetch', fetchMock)
+      const wrapper = mount(CreateBusinessTermPage, {
+        props: { currentUser, initialGlossaryId: 20 },
+      })
+      await flushPromises()
+
+      expect(wrapper.get('h1').text()).toBe('Create business term')
+      // Authors supply the meaning while the glossary workflow supplies Business Term as its kind.
+      expect(wrapper.find('#business-term-kind').exists()).toBe(false)
+      expect(wrapper.get('#business-term-glossary').text()).toContain('Customer glossary')
+      await wrapper.get('#business-term-name').setValue('Customer ID')
+      await wrapper.get('#business-term-definition').setValue('A unique identifier for a customer.')
+      // The creation request carries the author's publication choice to the existing API workflow.
+      if (status === 'published')
+        await chooseSelectOption(wrapper, 'business-term-status', 'Published')
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        '/api/business-terms',
+        expect.objectContaining({ method: 'POST' }),
       )
+      const [, requestOptions] = fetchMock.mock.lastCall as [string, RequestInit]
+      expect(JSON.parse(requestOptions.body as string)).toEqual({
+        kind: 'business_term',
+        glossary_id: 20,
+        parent_id: null,
+        name: 'Customer ID',
+        definition: 'A unique identifier for a customer.',
+        business_term_owner_id: 1,
+        properties: [],
+        status,
+      })
+      expect(wrapper.emitted('created')).toEqual([[]])
+    },
+  )
+
+  it('disables immediate publication for draft-only authors', async () => {
+    // Authors can prepare a Term even when its Glossary requires another person to publish it.
+    vi.mocked(getEffectiveCapabilities).mockResolvedValue({
+      resource_type: 'business_term',
+      create: true,
+      publish: false,
+    })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(glossaries)))
+    const wrapper = mount(CreateBusinessTermPage, {
+      props: { currentUser, initialGlossaryId: 20 },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    await wrapper.get('#business-term-status').trigger('click')
+    expect(
+      document.querySelector<HTMLButtonElement>('#business-term-status-listbox-option-1')?.disabled,
+    ).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('keeps entered content when publication permission is withdrawn before creation', async () => {
+    // Permission refreshes must prevent publication without discarding the author's definition.
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(glossaries))
     vi.stubGlobal('fetch', fetchMock)
     const wrapper = mount(CreateBusinessTermPage, { props: { currentUser, initialGlossaryId: 20 } })
     await flushPromises()
-
-    expect(wrapper.get('h1').text()).toBe('Create business term')
-    expect(wrapper.get('#business-term-glossary').text()).toContain('Customer glossary')
-    await wrapper.get('#business-term-name').setValue('Customer ID')
-    await wrapper.get('#business-term-definition').setValue('A unique identifier for a customer.')
+    await wrapper.get('#business-term-name').setValue('Customer')
+    await wrapper.get('#business-term-definition').setValue('A party receiving a service.')
+    await chooseSelectOption(wrapper, 'business-term-status', 'Published')
+    vi.mocked(getEffectiveCapabilities).mockResolvedValue({
+      resource_type: 'business_term',
+      create: true,
+      publish: false,
+    })
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      '/api/business-terms',
-      expect.objectContaining({ method: 'POST' }),
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false)
+    expect(wrapper.text()).toContain(
+      'You do not have permission to publish a business term in this glossary.',
     )
-    const [, requestOptions] = fetchMock.mock.lastCall as [string, RequestInit]
-    expect(JSON.parse(requestOptions.body as string)).toEqual({
-      kind: 'business_term',
-      glossary_id: 20,
-      parent_id: null,
-      name: 'Customer ID',
-      definition: 'A unique identifier for a customer.',
-      business_term_owner_id: 1,
-      properties: [],
-      status: 'draft',
-    })
-    expect(wrapper.emitted('created')).toEqual([[]])
+    expect((wrapper.get('#business-term-definition').element as HTMLTextAreaElement).value).toBe(
+      'A party receiving a service.',
+    )
+    wrapper.unmount()
   })
 
   it('searches parent terms in the selected glossary, selects one, then clears it on glossary change', async () => {

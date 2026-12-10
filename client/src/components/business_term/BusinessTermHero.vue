@@ -65,8 +65,8 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   return [
     { label: 'Home', href: '#discover' },
     {
-      label: isLayer.value || isStandardTerm.value ? 'Business layer' : 'Glossaries',
-      href: isLayer.value || isStandardTerm.value ? '#business-layer' : '#glossary',
+      label: isLayer.value ? 'Business layer' : 'Glossaries',
+      href: isLayer.value ? '#business-layer' : '#glossary',
     },
     ...(props.glossary
       ? [

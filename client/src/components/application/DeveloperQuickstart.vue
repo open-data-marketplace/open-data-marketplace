@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { BadgeCheck, Copy } from '@lucide/vue';
-import { computed, ref } from 'vue';
-import { makeRequestExample, referenceGroups } from '../../services/developerApiReference';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import {
+  applicationReferenceGroups,
+  fetchReferenceContract,
+  makeContractRequestExample,
+  statusLabels,
+} from '../../services/developerApiReference';
+import { developerWalkthroughs } from '../../services/developerGuides';
+import AppSelect from '../shared/AppSelect.vue';
 
 const props = defineProps<{ requestExample: string; guideId: string }>();
 const emit = defineEmits<{ select: [id: string] }>();
@@ -11,25 +18,87 @@ const guides = [
   { id: 'quickstart', label: 'Quickstart', title: 'Make your first API call' },
   { id: 'publish-product', label: 'Publish a Data Product', title: 'Publish a Data Product' },
   { id: 'publish-quality', label: 'Publish a Quality Result', title: 'Publish a Quality Result' },
+  ...developerWalkthroughs,
 ] as const;
 const guide = computed(() => guides.find(({ id }) => id === props.guideId) ?? guides[0]);
+const walkthrough = computed(() => developerWalkthroughs.find(({ id }) => id === guide.value.id));
+// Request selection belongs to the current walkthrough and never submits a request.
+const requestIndex = ref(0);
+const requestSteps = computed(
+  () => walkthrough.value?.steps.filter((step) => step.operation) ?? [],
+);
+const requestStep = computed(() => requestSteps.value[requestIndex.value]);
+const requestOperation = computed(() =>
+  operations.value.find(({ id }) => id === requestStep.value?.operation),
+);
 
-// Share publishing payloads with the reference so changes to an example reach both views.
-const operations = referenceGroups.flatMap(({ operations }) => operations);
-const stage = operations.find(({ id }) => id === 'stage-product');
-const publish = operations.find(({ id }) => id === 'publish-result');
-const productRequest = stage
-  ? makeRequestExample(stage, [
-      { name: 'Idempotency-Key', in: 'header', schema: { type: 'string' } },
-    ])
-  : '';
-const qualityRequest = publish
-  ? makeRequestExample({ ...publish, path: publish.path.replace('{check_id}', '$CHECK_ID') }, [])
-  : '';
+// Every workflow uses the deployed reference examples; the first-call guide needs no schema download.
+const contract = ref<Awaited<ReturnType<typeof fetchReferenceContract>> | null>(null);
+const loading = ref(false);
+const contractError = ref(false);
+let pending: AbortController | undefined;
+const operations = computed(() =>
+  applicationReferenceGroups(contract.value).flatMap((group) => group.operations),
+);
+const stage = computed(() => operations.value.find(({ id }) => id === 'stage-product'));
+const publish = computed(() => operations.value.find(({ id }) => id === 'publish-result'));
+const productRequest = computed(() =>
+  stage.value ? makeContractRequestExample(contract.value, stage.value) : '',
+);
+const qualityRequest = computed(() =>
+  publish.value
+    ? makeContractRequestExample(
+        contract.value,
+        publish.value,
+        publish.value.path.replace('{check_id}', '$CHECK_ID'),
+      )
+    : '',
+);
+
+async function loadGuideContract() {
+  // A retry never executes an example request or falls back to retired frontend operation definitions.
+  pending?.abort();
+  const controller = new AbortController();
+  pending = controller;
+  loading.value = true;
+  contractError.value = false;
+  try {
+    contract.value = await fetchReferenceContract(controller.signal);
+  } catch {
+    if (!controller.signal.aborted) contractError.value = true;
+  } finally {
+    if (!controller.signal.aborted) loading.value = false;
+  }
+}
+watch(
+  () => guide.value.id,
+  (id) => {
+    // Workflow guides share one contract download when the reader moves between topics.
+    if (id !== 'quickstart' && !contract.value && !loading.value) void loadGuideContract();
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => pending?.abort());
 const example = computed(() => {
+  if (walkthrough.value) {
+    const operation = requestOperation.value;
+    const status = operation?.status ?? '200';
+    return {
+      request: operation
+        ? makeContractRequestExample(
+            contract.value,
+            operation,
+            operation.path.replace(/\{([^}]+)\}/g, (_, name: string) => `$${name.toUpperCase()}`),
+            requestStep.value?.query,
+          )
+        : '',
+      status: `${status} ${statusLabels[status] ?? ''}`.trim(),
+      response: null,
+    };
+  }
   if (guide.value.id === 'publish-product')
     return {
-      request: productRequest,
+      request: productRequest.value,
       status: '202 Accepted',
       response: {
         outcome: 'ownership_pending',
@@ -38,7 +107,7 @@ const example = computed(() => {
     };
   if (guide.value.id === 'publish-quality')
     return {
-      request: qualityRequest,
+      request: qualityRequest.value,
       status: '201 Created',
       response: { id: 456, check_id: 123, outcome: 'pass', external_result_id: 'pipeline-run-001' },
     };
@@ -57,6 +126,19 @@ function selectGuide(id: string, event: MouseEvent) {
 }
 const heading = ref<HTMLHeadingElement>();
 const copyState = ref<'idle' | 'copied' | 'failed'>('idle');
+watch(
+  () => guide.value.id,
+  () => {
+    requestIndex.value = 0;
+    copyState.value = 'idle';
+  },
+);
+watch(
+  () => example.value.request,
+  () => {
+    copyState.value = 'idle';
+  },
+);
 
 function focusHeading() {
   // Overview actions replace their own panel, so focus moves to the guide heading.
@@ -65,12 +147,18 @@ function focusHeading() {
 
 async function copyRequest() {
   // Copy the runnable command with environment variable placeholders intact.
+  const request = example.value.request;
+  const guideId = guide.value.id;
+  let success = false;
   try {
-    await navigator.clipboard.writeText(example.value.request);
-    copyState.value = 'copied';
+    await navigator.clipboard.writeText(request);
+    success = true;
   } catch {
-    copyState.value = 'failed';
+    /* The same guide offers manual copying when clipboard access fails. */
   }
+  // A slow clipboard result belongs to the guide and request that initiated it.
+  if (guide.value.id === guideId && example.value.request === request)
+    copyState.value = success ? 'copied' : 'failed';
 }
 
 defineExpose({ focusHeading });
@@ -107,7 +195,8 @@ defineExpose({ focusHeading });
             <h3>Register an External application</h3>
             <p>
               In <strong>Settings → External apps</strong>, register an External application and
-              select the Data Domain it should access.
+              select the Data Domain it should access. Select <strong>Read Data Products</strong>
+              under API permissions. New applications start with no API permissions.
             </p>
           </li>
           <li>
@@ -129,7 +218,9 @@ defineExpose({ focusHeading });
       <template v-else-if="guide.id === 'publish-product'">
         <p class="developer-quickstart__intro">
           Stage a new Data Product with an External application token. The Data Product Owner
-          acknowledges ownership in Marketplace to publish its first release.
+          acknowledges ownership in Marketplace. Select <strong>Create Product drafts</strong> in
+          External apps to prepare a draft, and add <strong>Publish Product releases</strong> for
+          publication after acknowledgement. Required supporting permissions are selected together.
         </p>
         <ol class="developer-quickstart__steps">
           <li>
@@ -155,7 +246,12 @@ defineExpose({ focusHeading });
             <h3>Confirm publication</h3>
             <p>
               The Data Product Owner accepts the task under <strong>My tasks</strong>. Marketplace
-              then publishes the staged declaration automatically. Poll
+              publishes automatically only if the application has publication authority for the
+              staged proposal. A draft-only integration keeps an acknowledged draft; grant
+              publication separately and submit
+              <a href="#developer-portal?section=reference&amp;operation=publish-product"
+                >Publish a release</a
+              >. Adding a grant alone does not publish an already acknowledged draft. Poll
               <a href="#developer-portal?section=reference&amp;operation=get-product"
                 >Get a Data Product</a
               >
@@ -178,7 +274,7 @@ defineExpose({ focusHeading });
           </li>
         </ol>
       </template>
-      <template v-else>
+      <template v-else-if="guide.id === 'publish-quality'">
         <p class="developer-quickstart__intro">
           Publish an immutable Quality Result for an active Check your External application owns.
           The Check's Asset must be active or deprecated and belong to the application's Data
@@ -226,17 +322,50 @@ defineExpose({ focusHeading });
           </li>
         </ol>
       </template>
+      <template v-else-if="walkthrough">
+        <p class="developer-quickstart__intro">{{ walkthrough.intro }}</p>
+        <ol class="developer-quickstart__steps">
+          <li v-for="step in walkthrough.steps" :key="step.title">
+            <h3>{{ step.title }}</h3>
+            <p v-for="paragraph in step.paragraphs" :key="paragraph">{{ paragraph }}</p>
+            <p v-if="step.operation">
+              <a :href="`#developer-portal?section=reference&operation=${step.operation}`"
+                >API reference: {{ step.title }}</a
+              >
+            </p>
+          </li>
+        </ol>
+      </template>
     </article>
 
     <!-- Show the request and a sample response side by side with the workflow. -->
     <section class="developer-quickstart__panel" aria-labelledby="developer-quickstart-example">
       <h2 id="developer-quickstart-example">Example request</h2>
+      <AppSelect
+        v-if="walkthrough"
+        id="developer-guide-request"
+        v-model="requestIndex"
+        label="Request step"
+        :options="requestSteps.map((step, index) => ({ value: index, label: step.title }))"
+        helper-text="Set named shell variables and replace numeric IDs in JSON before running. Examples never execute from this page."
+      />
+      <p v-if="loading && guide.id !== 'quickstart'" role="status">Loading the API contract…</p>
+      <div v-else-if="contractError && guide.id !== 'quickstart'">
+        <p role="alert">The API contract could not be loaded.</p>
+        <button class="button button-secondary" type="button" @click="loadGuideContract">
+          Retry
+        </button>
+      </div>
+      <p v-else-if="!example.request" role="status">
+        This guide operation is unavailable in this deployment.
+      </p>
       <div class="developer-quickstart__toolbar">
         <span class="developer-quickstart__language">cURL</span>
         <button
           class="button button-secondary developer-quickstart__copy"
           type="button"
           aria-label="Copy cURL request"
+          :disabled="!example.request"
           @click="copyRequest"
         >
           <Copy aria-hidden="true" />
@@ -255,13 +384,27 @@ defineExpose({ focusHeading });
         Could not copy the request. Select and copy the command above.
       </p>
       <p v-if="copyState === 'copied'" class="sr-only" role="status">Request copied.</p>
-      <div class="developer-quickstart__response" aria-label="Example response" role="group">
+      <div
+        v-if="example.request"
+        class="developer-quickstart__response"
+        aria-label="Example response"
+        role="group"
+      >
+        <p>
+          {{
+            walkthrough
+              ? 'Expected result; see the API reference for the complete schema.'
+              : 'Response excerpt; see the API reference for the complete schema.'
+          }}
+        </p>
         <span class="badge badge-success developer-quickstart__status">
           <BadgeCheck aria-hidden="true" />
           {{ example.status }}
         </span>
-        <p v-if="guide.id !== 'quickstart'">Selected response fields</p>
+        <p v-if="walkthrough">{{ requestStep?.expected }}</p>
+        <p v-else-if="guide.id !== 'quickstart'">Selected response fields</p>
         <pre
+          v-if="!walkthrough"
           class="developer-quickstart__code"
         ><code>{{ JSON.stringify(example.response, null, 2) }}</code></pre>
       </div>

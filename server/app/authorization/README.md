@@ -1,5 +1,11 @@
 # Marketplace roles and domain responsibilities
 
+The [human API authorization documentation](../../../docs/human-api-authorization.md)
+connects these policies to each registered human HTTP operation. Full OpenAPI and
+Swagger expose `x-human-authorization` with role grants, contextual ownership,
+domain boundaries and named approvals. The reviewed handler manifest has no
+verb-based fallback; existing service policy remains authoritative.
+
 This document describes the authorization rules currently implemented by the
 Marketplace API. It is both a business-readable guide and a policy checklist for
 changes to authorization code. The server is authoritative: UI visibility and
@@ -12,6 +18,8 @@ Every user has one **platform role**:
 
 - `guest` is the default role for an authenticated Marketplace account.
 - `admin` is the platform-wide administrator role.
+- `central_data_steward` adds the dedicated Data Management Maturity oversight
+  experience. It does not replace exact-domain catalogue responsibilities.
 
 A user may also have one or more **domain responsibilities**, each attached to
 one exact data domain:
@@ -47,8 +55,11 @@ Use the following language precisely:
 | Lead Data Steward      | Exact assigned domain | All Steward catalogue and Use Case authority; publish, archive, and restore Business Terms in that domain; manage that domain's Steward and Lead Data Steward assignments.                                                                                                                                                             |
 | Data Domain Owner      | Exact assigned domain | All Steward catalogue and Use Case authority; publish, archive, and restore Business Terms in that domain; manage that domain's Steward and Lead Data Steward assignments; edit or delete the domain record.                                                                                                                           |
 
-Data Custodians additionally maintain Data Assets in their assigned Application Domains
-and all descendants; this is independent of the exact Data Domain responsibilities above.
+Data Custodians and Data Engineers additionally maintain Data Assets in their
+assigned Application Domains and all descendants; this is independent of the
+exact Data Domain responsibilities above. Canonical Application Domain Owners
+operate saved Source scans in their owned branch; that ownership alone does not
+grant Asset maintenance.
 
 These are additive rules: a user may have several responsibilities, and their
 effective authority is the union of the applicable grants. Admin authority is
@@ -166,7 +177,7 @@ Blocking is a separate reason field and does not change lifecycle status.
 - Source management does not grant Data Asset custody. The `source_system` capability
   and management-options endpoint use current ownership and hierarchy; the managed
   Source System list filters before counting and pagination.
-- Data Custodians may create, edit, archive, assign ownership metadata and maintain
+- Data Custodians and Data Engineers may create, edit, archive, assign ownership metadata and maintain
   attribute values for Data Assets through `Asset.source_system_id` →
   `SourceSystem.application_domain_id`. Exact assigned Application Domains and all
   descendants are included recursively without a depth limit. Parent and sibling

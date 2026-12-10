@@ -97,3 +97,5 @@ include = ["app*"]
 exclude = ["migrations*"]
 
 [tool.setuptools.package-data]
+# Preserve illustrative API examples when the server is installed from a wheel.
+"app.external_applications" = ["reference_examples.json"]

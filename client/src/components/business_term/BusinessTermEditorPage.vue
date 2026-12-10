@@ -261,6 +261,11 @@ async function load() {
 
 async function save() {
   if (!(await contributions.check())) return;
+  // Recheck immediate publication against the chosen Glossary before creating any Term.
+  if (!isEdit.value && status.value === 'published' && !contributions.capabilities.value?.publish) {
+    saveError.value = 'You do not have permission to publish a business term in this glossary.';
+    return;
+  }
   if (
     saving.value ||
     logicalLinkSaving.value ||
@@ -414,6 +419,10 @@ const contributions = useContributionAccess(
   () => kind.value,
   () => ({ resourceId: props.termId, glossaryId: glossaryId.value || undefined }),
 );
+watch(glossaryId, () => {
+  // A different Glossary requires a fresh publication choice under its own governance.
+  if (!isEdit.value) status.value = 'draft';
+});
 </script>
 
 <template>
@@ -505,7 +514,7 @@ const contributions = useContributionAccess(
       :users="users"
       :current-user="currentUser"
       :can-edit-owner="canEditOwner"
-      :can-publish="canPublish"
+      :can-publish="isEdit ? canPublish : contributions.capabilities.value?.publish === true"
       :loading="loading"
       :saving="saving || logicalLinkSaving"
       :can-submit="!glossaryError && !ownerError && !suggesting"

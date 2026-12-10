@@ -15,7 +15,10 @@ Administrators independently opt applications into four additional permissions:
 | `data_quality_result_read`    | Read Check result history in the application's Data Domain |
 | `data_quality_result_publish` | Publish Results for the application's own Checks           |
 
-These use the existing administrator-managed `scan_permissions` array and
+Select these in Settings → External apps under API permissions. Result publication
+appears in the **Publish** column; Check creation remains under **Write**.
+The permission code `data_quality_result_publish` and existing grants are unchanged;
+legacy `scan_permissions` configuration remains supported. Operations use the
 application bearer token. Existing registrations gain no permissions
 automatically. Reads include Soda and other applications' domain-owned Checks;
 publishing cannot impersonate them. Check reads do not embed Results, so

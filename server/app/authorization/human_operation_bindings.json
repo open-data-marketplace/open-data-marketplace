@@ -1,0 +1,1329 @@
+{
+  "app.activity.router": {
+    "can_manage_marketplace_activity": [
+      "create_marketplace_activity",
+      "delete_marketplace_activity",
+      "list_marketplace_activities",
+      "read_marketplace_activity",
+      "update_marketplace_activity"
+    ],
+    "can_read_marketplace_activity_feed": [
+      "list_marketplace_activity_feed",
+      "list_recent_marketplace_activities"
+    ]
+  },
+  "app.agent.router": {
+    "@own_conversation": [
+      "continue_investigation",
+      "create_conversation",
+      "delete_all_conversations",
+      "delete_conversation",
+      "get_conversation",
+      "list_conversations",
+      "post_message",
+      "read_evidence",
+      "read_investigation",
+      "select_checked_record"
+    ],
+    "@admin": [
+      "diagnostics"
+    ],
+    "@session": [
+      "readiness"
+    ]
+  },
+  "app.application_domains.router": {
+    "can_assign_application_domain_custodians": [
+      "add_application_domain_custodian",
+      "remove_application_domain_custodian",
+      "search_application_domain_custodian_candidates"
+    ],
+    "can_read_application_domain": [
+      "application_domain_source_systems",
+      "list_application_domain_custodians",
+      "list_application_domains",
+      "read_application_domain"
+    ],
+    "can_create_application_domain": [
+      "create_application_domain"
+    ],
+    "can_delete_application_domain": [
+      "delete_application_domain"
+    ],
+    "can_read_managed_application_domains": [
+      "list_managed_application_domains"
+    ],
+    "@application_domain_update": [
+      "update_application_domain"
+    ]
+  },
+  "app.assets.definition_router": {
+    "can_read_data_asset": [
+      "export_definitions"
+    ],
+    "can_manage_data_asset": [
+      "import_definitions",
+      "preview_definitions"
+    ]
+  },
+  "app.assets.domain_move": {
+    "can_move_data_asset_data_domain": [
+      "confirm_asset_domain_move",
+      "preview_asset_domain_move"
+    ]
+  },
+  "app.assets.lineage_import_router": {
+    "@admin": [
+      "assign_source"
+    ],
+    "@session": [
+      "limits",
+      "selectable_assets",
+      "template",
+      "write_access"
+    ],
+    "@lineage_write": [
+      "publish",
+      "publish_manual",
+      "validate",
+      "validate_manual"
+    ]
+  },
+  "app.assets.manual_router": {
+    "can_change_manual_asset_lifecycle": [
+      "archive_asset",
+      "restore_asset"
+    ],
+    "can_manage_manual_assets": [
+      "create_asset",
+      "read_editor",
+      "save_editor",
+      "update_asset"
+    ],
+    "can_read_manual_assets": [
+      "read_assets"
+    ],
+    "can_manage_manual_asset_application_grants": [
+      "read_maintenance_grant",
+      "set_maintenance_grant"
+    ],
+    "can_relocate_manual_asset": [
+      "relocate_asset"
+    ]
+  },
+  "app.assets.manual_workbook_router": {
+    "can_import_manual_assets_workbook": [
+      "confirm",
+      "download_template",
+      "preview"
+    ]
+  },
+  "app.assets.router": {
+    "can_archive_data_asset": [
+      "archive_asset"
+    ],
+    "can_read_data_asset": [
+      "asset_attribute_type_options",
+      "asset_business_terms",
+      "asset_source_types",
+      "list_asset_attribute_definitions",
+      "list_asset_attribute_types",
+      "list_asset_relationship_types",
+      "list_asset_relationships",
+      "list_asset_types",
+      "list_assets",
+      "list_child_assets",
+      "list_document_fields",
+      "list_parent_assets",
+      "read_asset",
+      "read_asset_attribute_type",
+      "read_asset_attributes",
+      "read_asset_data_explorer",
+      "read_asset_relationship",
+      "read_asset_relationship_type",
+      "read_asset_type",
+      "read_data_asset_business_term_links",
+      "read_data_asset_for_edit"
+    ],
+    "can_manage_data_asset_logical_mappings": [
+      "asset_logical_editor",
+      "asset_logical_options",
+      "update_asset_logical_link"
+    ],
+    "can_manage_data_asset": [
+      "create_asset",
+      "update_data_asset_business_metadata"
+    ],
+    "can_manage_asset_metadata_definitions": [
+      "create_asset_attribute_type",
+      "create_asset_relationship_type",
+      "create_asset_type",
+      "deactivate_asset_attribute_type",
+      "deactivate_asset_relationship_type",
+      "deactivate_asset_type",
+      "update_asset_attribute_type",
+      "update_asset_relationship_type",
+      "update_asset_type"
+    ],
+    "can_manage_data_asset_relationships": [
+      "create_asset_relationship",
+      "delete_asset_relationship",
+      "update_asset_relationship"
+    ],
+    "can_read_data_asset_lineage": [
+      "read_asset_lineage"
+    ],
+    "can_manage_data_asset_attribute_values": [
+      "remove_asset_attribute",
+      "set_asset_attribute",
+      "update_asset_attributes"
+    ],
+    "@asset_update": [
+      "update_asset"
+    ]
+  },
+  "app.audit.router": {
+    "can_export_audit_records": [
+      "export_audit_records"
+    ],
+    "can_read_audit_event_detail": [
+      "read_audit_event"
+    ],
+    "can_read_audit_log": [
+      "read_audit_log"
+    ],
+    "can_search_audit_explorer": [
+      "read_audit_statistics",
+      "read_audit_subjects",
+      "search_audit_records"
+    ]
+  },
+  "app.authorization.router": {
+    "@capability_preview": [
+      "read_domain_capabilities",
+      "read_effective_capabilities",
+      "read_effective_capabilities_for_resources"
+    ],
+    "@admin": [
+      "read_permission_reference"
+    ]
+  },
+  "app.branding.router": {
+    "can_manage_platform_branding": [
+      "discard",
+      "preview",
+      "read_admin",
+      "save",
+      "upload"
+    ]
+  },
+  "app.business_rules.router": {
+    "can_manage_business_rule_check_evidence": [
+      "change_check_rule"
+    ],
+    "can_create_business_rule": [
+      "create_business_rule"
+    ],
+    "can_manage_business_rule": [
+      "create_business_rule_version"
+    ],
+    "can_delete_business_rule_draft": [
+      "delete_business_rule"
+    ],
+    "can_read_business_rule": [
+      "list_business_rule_versions",
+      "list_business_rules",
+      "list_check_rule_choices",
+      "list_check_rules",
+      "lookup_relationships",
+      "read_business_rule"
+    ],
+    "@rule_management_domains": [
+      "list_management_domains"
+    ]
+  },
+  "app.business_terms.router": {
+    "can_manage_business_term_asset_mappings": [
+      "add_term_asset_selection",
+      "create_term_asset_mapping",
+      "delete_term_asset_mapping"
+    ],
+    "can_archive_business_term": [
+      "archive_business_term"
+    ],
+    "can_manage_business_concept_logical_mappings": [
+      "business_logical_editor",
+      "business_logical_options",
+      "update_business_logical_link"
+    ],
+    "can_read_business_term": [
+      "business_reference_availability",
+      "business_term_explorer",
+      "business_term_linkage",
+      "list_business_terms",
+      "list_term_asset_mappings",
+      "read_business_term",
+      "read_linked_term_assets",
+      "read_published_revision",
+      "search_relationship_target_terms"
+    ],
+    "@reference_targets": [
+      "business_reference_targets",
+      "collection_reference_targets"
+    ],
+    "can_read_business_term_revisions": [
+      "compare_term_revision",
+      "list_term_revisions",
+      "read_term_revision"
+    ],
+    "can_create_business_term": [
+      "create_business_term"
+    ],
+    "can_create_business_term_drafts_from_suggestions": [
+      "create_glossary_business_terms"
+    ],
+    "can_discard_business_term_draft": [
+      "discard_working_revision"
+    ],
+    "can_import_business_concept_references": [
+      "import_business_reference",
+      "import_collection_references"
+    ],
+    "can_publish_business_term": [
+      "publish_working_revision"
+    ],
+    "can_manage_business_term": [
+      "read_term_asset_picker",
+      "read_working_revision",
+      "save_working_revision"
+    ],
+    "can_remove_business_concept_reference": [
+      "remove_business_reference"
+    ],
+    "can_restore_business_term": [
+      "restore_business_term"
+    ],
+    "can_suggest_business_term_drafts": [
+      "suggest_business_term_definition",
+      "suggest_glossary_business_terms"
+    ],
+    "can_edit_business_concept_reference_definition": [
+      "update_business_reference_definition"
+    ]
+  },
+  "app.business_values.router": {
+    "can_manage_use_case_business_values": [
+      "create_value",
+      "delete_value",
+      "update_value"
+    ],
+    "can_read_use_case": [
+      "list_values",
+      "read_value"
+    ],
+    "can_suggest_use_case_business_values": [
+      "suggest_values"
+    ]
+  },
+  "app.classifications.router": {
+    "can_manage_classification_assignments": [
+      "assign",
+      "remove",
+      "update"
+    ],
+    "can_read_classification_assignments": [
+      "assignments"
+    ],
+    "can_read_effective_classifications": [
+      "batch",
+      "effective"
+    ],
+    "can_read_classifications": [
+      "classifications"
+    ],
+    "can_discover_classified_records": [
+      "discover_entities",
+      "discovery_statistics"
+    ],
+    "can_review_classification_impact": [
+      "preview",
+      "propagation"
+    ]
+  },
+  "app.comments.router": {
+    "can_read_catalogue_discussions": [
+      "count_comments",
+      "list_comments",
+      "read_comment",
+      "replies"
+    ],
+    "@comment_create": [
+      "create_comment"
+    ],
+    "@comment_delete": [
+      "delete_comment"
+    ],
+    "can_edit_own_catalogue_comment": [
+      "update_comment"
+    ]
+  },
+  "app.critical_data_elements.router": {
+    "can_approve_critical_data_element": [
+      "approve_cde"
+    ],
+    "can_read_critical_data_element": [
+      "cde_assets",
+      "cde_permissions",
+      "cde_statistics",
+      "list_cdes",
+      "read_cde",
+      "term_cdes"
+    ],
+    "@cde_options": [
+      "cde_options"
+    ],
+    "can_create_critical_data_element": [
+      "create_cde"
+    ],
+    "can_reactivate_critical_data_element": [
+      "reactivate_cde"
+    ],
+    "can_retire_critical_data_element": [
+      "retire_cde"
+    ],
+    "can_manage_critical_data_element": [
+      "update_cde"
+    ]
+  },
+  "app.data_issues.router": {
+    "can_accept_data_issue_risk": [
+      "accept_risk"
+    ],
+    "can_read_data_issue": [
+      "action_queue",
+      "actions",
+      "compare_revisions",
+      "detail",
+      "events",
+      "evidence",
+      "evidence_file",
+      "export",
+      "external_links",
+      "filter_options",
+      "history_event",
+      "history_revision",
+      "lifecycle_stage",
+      "list_issues",
+      "revisions",
+      "subjects",
+      "summary"
+    ],
+    "can_manage_data_issue_remediation": [
+      "add_action",
+      "add_evidence",
+      "add_external_link",
+      "block",
+      "close",
+      "complete_planning",
+      "delete_external_link",
+      "edit_planning",
+      "plan",
+      "reopen",
+      "start",
+      "submit_for_verification",
+      "suggest_issue_actions",
+      "unblock"
+    ],
+    "can_manage_data_issue_subjects": [
+      "add_subject",
+      "delete_subject",
+      "update_subject"
+    ],
+    "can_assign_data_issue_accountability": [
+      "assign"
+    ],
+    "@issue_lookup": [
+      "assignment_candidates",
+      "options"
+    ],
+    "can_triage_data_issue": [
+      "complete_triage",
+      "start_triage",
+      "triage"
+    ],
+    "can_verify_data_issue": [
+      "complete_verification",
+      "reject_verification",
+      "verify_and_close"
+    ],
+    "can_edit_data_issue": [
+      "edit"
+    ],
+    "can_report_data_issue": [
+      "report",
+      "validate_issue_context"
+    ],
+    "can_update_data_issue_action_progress": [
+      "update_action"
+    ]
+  },
+  "app.data_management_maturity.router": {
+    "@own_maturity_investigation": [
+      "continue_assistant_records",
+      "post_assistant_message",
+      "read_assistant_evidence",
+      "read_assistant_investigation"
+    ],
+    "can_read_data_management_maturity": [
+      "read_contract_diagnostics",
+      "read_coverage_overview",
+      "read_coverage_parent_assets",
+      "read_coverage_records",
+      "read_definitions",
+      "read_domain_briefing",
+      "read_governance_context",
+      "read_metric_catalogue",
+      "read_overlapping_gaps",
+      "read_overview",
+      "read_record_explanation",
+      "read_records",
+      "read_responsibilities",
+      "read_shared_metric",
+      "read_source_summary"
+    ]
+  },
+  "app.data_products.favorites": {
+    "@own_favorites": [
+      "list_favorites",
+      "remove_favorite",
+      "save_favorite"
+    ]
+  },
+  "app.data_products.publication_router": {
+    "can_create_data_product_publication_draft": [
+      "create_draft"
+    ],
+    "can_propose_data_product_successor": [
+      "create_ui_major_proposal"
+    ],
+    "can_read_data_product": [
+      "list_releases",
+      "read_asset_memberships",
+      "read_drift",
+      "read_product_compatibility",
+      "read_publication_detail",
+      "read_release",
+      "read_release_summaries",
+      "read_release_yaml"
+    ],
+    "can_publish_data_product": [
+      "publish",
+      "publish_ui"
+    ],
+    "can_validate_data_product_publication": [
+      "validate_publication",
+      "validate_ui_publication"
+    ]
+  },
+  "app.data_products.router": {
+    "can_acknowledge_data_product_ownership": [
+      "acknowledge_ownership"
+    ],
+    "can_read_data_product": [
+      "available_data_product_business_terms",
+      "discover_products",
+      "list_available_data_product_assets",
+      "list_data_product_assets",
+      "list_data_product_business_terms",
+      "list_data_product_use_cases",
+      "list_data_products",
+      "list_independent_data_product_assets",
+      "product_explorer",
+      "read_data_product"
+    ],
+    "can_create_data_product": [
+      "create_data_product",
+      "create_ui_data_product"
+    ],
+    "can_delete_data_product": [
+      "delete_data_product"
+    ],
+    "can_manage_data_product_assets": [
+      "link_data_product_asset",
+      "unlink_data_product_asset"
+    ],
+    "can_link_data_product_business_terms": [
+      "link_data_product_business_term",
+      "restore_data_product_business_term",
+      "unlink_data_product_business_term"
+    ],
+    "can_link_data_product_use_cases": [
+      "link_data_product_use_case",
+      "unlink_data_product_use_case"
+    ],
+    "@own_ownership_tasks": [
+      "list_ownership_tasks",
+      "summarize_ownership_tasks"
+    ],
+    "@product_predecessors": [
+      "predecessor_choices"
+    ],
+    "can_read_data_product_review": [
+      "product_reviews"
+    ],
+    "can_transfer_data_product_ownership": [
+      "propose_product_owner"
+    ],
+    "can_retry_data_product_review": [
+      "retry_product_review"
+    ],
+    "can_suggest_data_product_definition": [
+      "suggest_data_product_definition"
+    ],
+    "@product_update": [
+      "update_data_product",
+      "update_ui_data_product"
+    ]
+  },
+  "app.data_quality.router": {
+    "can_create_data_quality_check": [
+      "create_check"
+    ],
+    "can_delete_data_quality_check": [
+      "delete_check"
+    ],
+    "can_ingest_data_quality_execution": [
+      "ingest_execution"
+    ],
+    "can_read_data_quality_evidence": [
+      "list_check_results",
+      "list_checks",
+      "list_dataset_owners",
+      "list_datasets",
+      "list_executions",
+      "read_asset_assessment",
+      "read_asset_assessment_history",
+      "read_asset_quality_alias",
+      "read_check",
+      "read_check_trends",
+      "read_domain_quality_overview",
+      "read_execution",
+      "read_hierarchical_quality",
+      "read_product_quality",
+      "read_quality_overview",
+      "read_quality_summary",
+      "read_quality_trend",
+      "read_result",
+      "read_score_details"
+    ],
+    "can_manage_data_quality_check": [
+      "update_check"
+    ],
+    "can_update_data_quality_execution": [
+      "update_execution"
+    ]
+  },
+  "app.data_use_contracts.revision_router": {
+    "can_read_data_use_contract_approval_scope": [
+      "approval_scope"
+    ],
+    "can_edit_data_use_contract_scope": [
+      "commit_addendum"
+    ],
+    "can_read_data_use_contract_revisions": [
+      "compare_revisions",
+      "current_odcs",
+      "current_revision",
+      "effective_revision",
+      "list_revisions",
+      "masking_catalog",
+      "read_revision",
+      "revision_odcs"
+    ],
+    "can_submit_data_use_contract_amendment": [
+      "amend_bundles",
+      "consumer_amendment"
+    ],
+    "can_capture_data_use_contract_initial_scope": [
+      "create_draft"
+    ],
+    "@contract_revision_validate": [
+      "validate_policy",
+      "validate_revision"
+    ]
+  },
+  "app.data_use_contracts.router": {
+    "can_override_data_use_contract_approval": [
+      "admin_approve_data_product"
+    ],
+    "can_decide_data_use_contract_approval": [
+      "approve_data_product",
+      "reject_data_product"
+    ],
+    "can_submit_data_use_contract": [
+      "create_data_use_contract",
+      "save_access_request"
+    ],
+    "can_delete_data_use_contract": [
+      "delete_data_use_contract"
+    ],
+    "can_read_data_use_contract_deployed_views": [
+      "list_contract_deployed_views"
+    ],
+    "can_read_data_use_contract": [
+      "list_data_use_contracts",
+      "read_data_use_contract",
+      "summarize_data_use_contracts"
+    ],
+    "can_read_data_use_contract_my_reviews": [
+      "list_my_completed_reviews",
+      "list_my_pending_reviews",
+      "summarize_my_reviews"
+    ],
+    "can_preview_data_use_contract_scope": [
+      "preview_request_scope"
+    ],
+    "can_confirm_data_use_contract_request_review": [
+      "read_access_request",
+      "submit_access_request",
+      "update_access_request"
+    ],
+    "can_retry_data_use_contract_deployment": [
+      "retry_contract_deployment"
+    ],
+    "can_update_data_use_contract": [
+      "update_data_use_contract"
+    ]
+  },
+  "app.discovery.router": {
+    "@catalogue": [
+      "all_terms",
+      "ancestors",
+      "application_domain",
+      "application_domain_custodians",
+      "application_domain_source_systems",
+      "application_domains",
+      "asset",
+      "asset_business_terms",
+      "asset_explorer",
+      "asset_relationships",
+      "asset_source_types",
+      "asset_types",
+      "assets",
+      "business_term_explorer",
+      "cde",
+      "cde_assets",
+      "cde_options",
+      "cde_permissions",
+      "cde_statistics",
+      "cdes",
+      "children",
+      "classification_batch",
+      "classification_statistics",
+      "classifications",
+      "classified_search",
+      "data_product_explorer",
+      "domain",
+      "domain_stewards",
+      "domains",
+      "entity_tags",
+      "explorer_sources",
+      "glossaries",
+      "glossary",
+      "glossary_graph",
+      "lineage",
+      "linked_term_assets",
+      "logical_explorer_attributes",
+      "logical_explorer_entities",
+      "logical_model_explorer",
+      "owner_identities",
+      "product",
+      "product_assets",
+      "product_discovery",
+      "product_terms",
+      "products",
+      "public_document_fields",
+      "public_glossary_relationships",
+      "public_relationship_types",
+      "public_source_assets",
+      "public_source_containers",
+      "public_source_detail",
+      "public_source_filters",
+      "public_source_history",
+      "public_source_overview",
+      "public_source_relationship_count",
+      "public_strategic_drivers",
+      "public_tag_overview",
+      "public_tags",
+      "public_term_relationships",
+      "public_user",
+      "public_user_owned_entities",
+      "search",
+      "search_suggestions",
+      "source_system_summary",
+      "source_systems",
+      "tag",
+      "tagged_search",
+      "term",
+      "term_graph",
+      "term_properties",
+      "terms",
+      "use_case",
+      "use_case_activities",
+      "use_case_business_values",
+      "use_case_contract_data_products",
+      "use_case_explorer",
+      "use_case_portfolio",
+      "use_cases"
+    ]
+  },
+  "app.domains.router": {
+    "can_manage_domain_stewards": [
+      "add_domain_steward",
+      "remove_domain_steward",
+      "search_domain_steward_candidates"
+    ],
+    "@domain_create": [
+      "create_domain"
+    ],
+    "can_manage_domain_record": [
+      "delete_domain"
+    ],
+    "can_read_data_domain_admin_inventory": [
+      "domain_statistics",
+      "list_managed_domains"
+    ],
+    "can_read_data_domain_stewards": [
+      "list_domain_stewards"
+    ],
+    "can_read_data_domain": [
+      "list_domains",
+      "read_domain"
+    ],
+    "can_manage_data_domain_feature_scopes": [
+      "read_all_experience_scopes",
+      "read_domain_feature_scopes",
+      "save_all_experience_scopes",
+      "save_domain_feature_scopes"
+    ],
+    "can_read_shared_data_domain_activity": [
+      "read_domain_activity"
+    ],
+    "can_read_data_domain_maturity": [
+      "read_domain_maturity",
+      "read_domain_maturity_records"
+    ],
+    "@domain_update": [
+      "update_domain"
+    ]
+  },
+  "app.external_agents.router": {
+    "can_manage_external_agent_tokens": [
+      "change_expiry",
+      "cleanup_tokens",
+      "create_token",
+      "delete_token",
+      "expire_token",
+      "list_tokens",
+      "revoke_token",
+      "rotate_token"
+    ],
+    "can_manage_external_agents": [
+      "configure_agent",
+      "list_tools"
+    ],
+    "can_read_external_agent_audit": [
+      "read_audit"
+    ]
+  },
+  "app.external_applications.router": {
+    "can_manage_external_application_tokens": [
+      "change_expiry",
+      "delete_token",
+      "expire_token",
+      "generate_token",
+      "revoke_token",
+      "rotate_token"
+    ],
+    "can_manage_external_applications": [
+      "create_application",
+      "delete_application",
+      "list_applications",
+      "permission_catalogue",
+      "read_application",
+      "update_application"
+    ]
+  },
+  "app.glossaries.ai_mapping.router": {
+    "can_manage_glossary_asset_mapping_analysis": [
+      "accept",
+      "available_assets",
+      "clear_analysis",
+      "create_analysis",
+      "decline",
+      "read_analysis"
+    ]
+  },
+  "app.glossaries.collection_mapping.router": {
+    "can_manage_collection_logical_mapping_analysis": [
+      "accept",
+      "available_models",
+      "clear_analysis",
+      "create_analysis",
+      "decline",
+      "read_analysis"
+    ]
+  },
+  "app.glossaries.excel.router": {
+    "can_import_glossary_excel": [
+      "commit_import",
+      "get_import",
+      "import_error_report",
+      "import_options",
+      "patch_import_row",
+      "upload_excel"
+    ],
+    "can_export_glossary_excel": [
+      "export_excel",
+      "template_excel"
+    ]
+  },
+  "app.glossaries.router": {
+    "can_create_glossary": [
+      "create_glossary"
+    ],
+    "can_delete_glossary": [
+      "delete_glossary"
+    ],
+    "can_read_glossary": [
+      "list_glossaries",
+      "list_glossary_ancestors",
+      "list_glossary_children",
+      "list_glossary_terms",
+      "list_relationship_target_glossaries",
+      "read_glossary"
+    ],
+    "@glossary_update": [
+      "update_glossary"
+    ]
+  },
+  "app.logical_data_models.ai_mapping.router": {
+    "can_manage_logical_data_model_mapping_analysis": [
+      "accept",
+      "available_assets",
+      "clear_analysis",
+      "create_analysis",
+      "decline",
+      "read_analysis"
+    ],
+    "@mapping_access": [
+      "access"
+    ]
+  },
+  "app.logical_data_models.router": {
+    "@logical_import": [
+      "commit_logical_import",
+      "preview_logical_import"
+    ],
+    "can_delete_logical_data_model": [
+      "delete_logical_data_model"
+    ],
+    "can_read_logical_data_model": [
+      "download_logical_data_model_dbml",
+      "get_logical_data_model_diagram",
+      "list_logical_attributes",
+      "list_logical_data_models",
+      "list_logical_entities",
+      "list_model_attributes",
+      "logical_attribute_detail",
+      "logical_entity_detail",
+      "logical_explorer"
+    ],
+    "@logical_options": [
+      "logical_import_options"
+    ],
+    "@logical_links": [
+      "logical_link_options",
+      "logical_links_editor",
+      "save_logical_links"
+    ]
+  },
+  "app.markdown.router": {
+    "@catalogue": [
+      "detail",
+      "index",
+      "llms",
+      "overview",
+      "relationships"
+    ]
+  },
+  "app.mcp.log_router": {
+    "can_read_mcp_log": [
+      "read_mcp_log"
+    ]
+  },
+  "app.relationships.router": {
+    "can_manage_glossary_relationship_types": [
+      "add_starter_relationship_types",
+      "create_relationship_type",
+      "read_starter_relationship_definitions",
+      "restore_relationship_type",
+      "retire_relationship_type",
+      "update_relationship_type"
+    ],
+    "can_manage_business_term_relationships": [
+      "cancel_term_relationship_retirement",
+      "create_term_relationship",
+      "delete_term_relationship_draft",
+      "retire_term_relationship",
+      "update_term_relationship"
+    ],
+    "can_read_glossary": [
+      "get_glossary_graph",
+      "list_glossary_relationships",
+      "list_relationship_types",
+      "read_relationship_type"
+    ],
+    "can_read_business_term": [
+      "get_term_graph",
+      "list_revision_relationships",
+      "list_term_relationships",
+      "read_term_relationship"
+    ]
+  },
+  "app.search.router": {
+    "@catalogue": [
+      "search_marketplace",
+      "search_suggestions"
+    ]
+  },
+  "app.semantic_index.administration.router": {
+    "can_manage_semantic_services": [
+      "prepare",
+      "start_embedding",
+      "start_indexing",
+      "start_ready"
+    ],
+    "can_read_semantic_service_status": [
+      "setup",
+      "status"
+    ]
+  },
+  "app.semantic_index.retrieval.router": {
+    "@catalogue": [
+      "related",
+      "search"
+    ]
+  },
+  "app.soda.router": {
+    "can_manage_soda_data_quality_mappings": [
+      "break_soda_catalog_mapping",
+      "preview_soda_catalog_mapping",
+      "save_soda_catalog_mapping",
+      "saved_soda_datasources",
+      "soda_catalog_mapping",
+      "soda_datasources",
+      "soda_import_preview",
+      "soda_target_catalogs",
+      "soda_unity_targets"
+    ],
+    "can_read_soda_data_quality_evidence": [
+      "read_asset_soda_evidence"
+    ],
+    "can_reconcile_soda_data_quality_checks": [
+      "soda_reconciliation_preview",
+      "soda_reconciliation_retire"
+    ]
+  },
+  "app.source_systems.catalog_router": {
+    "can_manage_source_system_catalog_mappings": [
+      "candidate_snapshot",
+      "editor",
+      "mutate",
+      "preview",
+      "save_editor",
+      "snapshot",
+      "worklist"
+    ]
+  },
+  "app.source_systems.filter_group_router": {
+    "can_read_source_system_filter_groups": [
+      "activity",
+      "current_decisions",
+      "get_group",
+      "list_groups",
+      "runs",
+      "workspace"
+    ],
+    "can_manage_source_system_filter_groups": [
+      "connection_group",
+      "create_group",
+      "delete_group",
+      "member_options",
+      "set_members",
+      "update_group"
+    ],
+    "can_edit_source_system_filter_rules": [
+      "containers",
+      "create_draft",
+      "discard_draft",
+      "filter_preview",
+      "impacts",
+      "preview",
+      "publish",
+      "rule_test",
+      "save_filters",
+      "update_draft"
+    ],
+    "@filter_history": [
+      "history"
+    ]
+  },
+  "app.source_systems.lineage_router": {
+    "@session": [
+      "lineage_capability"
+    ],
+    "can_manage_source_system_lineage_settings": [
+      "read_settings",
+      "write_settings"
+    ]
+  },
+  "app.source_systems.move_router": {
+    "can_move_source_system_asset_inventory": [
+      "list_items",
+      "move",
+      "preview",
+      "sources",
+      "validate"
+    ]
+  },
+  "app.source_systems.operations_router": {
+    "can_operate_source_system": [
+      "cancel_scan",
+      "list_runs",
+      "list_source_assets",
+      "list_source_containers",
+      "list_source_relationships",
+      "read_progress",
+      "read_run",
+      "read_scan_scopes",
+      "read_scan_submissions",
+      "request_sync",
+      "stream_progress"
+    ],
+    "can_manage_source_system_connection": [
+      "disable_connection",
+      "read_connection",
+      "replace_password",
+      "set_connection",
+      "test_connection",
+      "test_connection_edits",
+      "update_connection"
+    ],
+    "can_manage_source_system_schedule": [
+      "disable_schedule",
+      "read_schedule",
+      "set_schedule"
+    ],
+    "can_reconcile_source_system_assets": [
+      "read_reconciliation_impact",
+      "read_unity_reconciliation",
+      "record_reconciliation_decision"
+    ],
+    "can_manage_source_system": [
+      "save_source_setup"
+    ]
+  },
+  "app.source_systems.queue_router": {
+    "can_manage_source_system_scan_queue": [
+      "cancel_request",
+      "list_queue",
+      "list_sources"
+    ]
+  },
+  "app.source_systems.router": {
+    "can_manage_source_system": [
+      "check_source_code",
+      "create_source_system"
+    ],
+    "can_manage_source_system_connection": [
+      "check_source_host",
+      "test_draft_connection"
+    ],
+    "can_deactivate_source_system": [
+      "deactivate_source_system"
+    ],
+    "can_delete_source_system": [
+      "delete_source_system"
+    ],
+    "can_read_source_system_catalogue": [
+      "list_source_systems",
+      "read_filter_options",
+      "read_relationship_count",
+      "read_source_system",
+      "source_overview"
+    ],
+    "@source_management_options": [
+      "source_management_options"
+    ],
+    "@source_update": [
+      "update_source_system"
+    ]
+  },
+  "app.source_systems.scan_history_router": {
+    "can_read_source_system_scan_history": [
+      "export_history",
+      "export_scope_report",
+      "list_history",
+      "read_history",
+      "scope_report"
+    ]
+  },
+  "app.source_systems.scan_router": {
+    "can_override_source_system_asset_assignment": [
+      "assign_asset"
+    ],
+    "can_manage_source_system_scan_rules": [
+      "create_policy",
+      "decisions",
+      "discard_policy",
+      "impacts",
+      "live_scope_counts",
+      "policies",
+      "preview",
+      "published_source_rules",
+      "rule_matches",
+      "test_rules",
+      "update_policy"
+    ],
+    "can_discover_source_system_catalogs": [
+      "discover",
+      "discover_catalogs",
+      "discovery_job"
+    ],
+    "can_publish_source_system_scan_policy": [
+      "publish"
+    ]
+  },
+  "app.tags.router": {
+    "can_assign_tags": [
+      "assign_tag",
+      "remove_tag",
+      "update_entity_tags"
+    ],
+    "can_read_tag_assignments": [
+      "assigned_entities",
+      "entity_tags",
+      "tag_permissions",
+      "tagged_results"
+    ],
+    "can_manage_tags": [
+      "create_tag",
+      "delete_tag",
+      "update_tag"
+    ],
+    "can_read_tags": [
+      "get_tag",
+      "list_tags"
+    ],
+    "@tag_overview": [
+      "overview"
+    ]
+  },
+  "app.taxonomy.router": {
+    "can_import_glossary_taxonomy": [
+      "import_glossary_taxonomy"
+    ],
+    "can_validate_glossary_taxonomy": [
+      "validate_glossary_taxonomy"
+    ]
+  },
+  "app.unity_catalog.lineage.router": {
+    "can_manage_source_system_lineage_schedule": [
+      "extract",
+      "read_schedule",
+      "test_connection",
+      "write_schedule"
+    ]
+  },
+  "app.unity_catalog.marketplace_catalogs": {
+    "can_manage_source_system_catalog_mappings": [
+      "list_marketplace_catalogs",
+      "read_marketplace_catalogs",
+      "save_marketplace_catalogs"
+    ]
+  },
+  "app.unity_catalog.runtime_router": {
+    "can_manage_source_system_connection": [
+      "draft",
+      "edits",
+      "saved"
+    ]
+  },
+  "app.unity_catalog.sql_warehouse.router": {
+    "can_manage_source_system_connection": [
+      "audit_events",
+      "extract",
+      "test_connection"
+    ]
+  },
+  "app.use_cases.router": {
+    "can_create_use_case": [
+      "create_use_case"
+    ],
+    "can_manage_use_case_activities": [
+      "create_use_case_activity",
+      "delete_use_case_activity",
+      "update_use_case_activity"
+    ],
+    "can_read_use_case_contract_data_products": [
+      "list_contract_data_products"
+    ],
+    "can_read_use_case": [
+      "list_use_case_activities",
+      "list_use_cases",
+      "read_use_case",
+      "strategic_driver_catalogue",
+      "use_case_explorer",
+      "use_case_portfolio"
+    ],
+    "@use_case_update": [
+      "patch_use_case",
+      "update_use_case"
+    ],
+    "can_generate_use_case_context_draft": [
+      "validate_use_case_context"
+    ]
+  },
+  "app.users.router": {
+    "can_manage_users": [
+      "create_user",
+      "list_managed_users"
+    ],
+    "can_delete_user_account": [
+      "delete_user"
+    ],
+    "@profile_projection": [
+      "get_user"
+    ],
+    "@public_identity": [
+      "get_user_identities",
+      "get_user_owned_entities",
+      "list_users"
+    ],
+    "@own_account": [
+      "read_current_user",
+      "read_optional_session",
+      "save_start_page"
+    ],
+    "@owner_options": [
+      "search_user_owner_options"
+    ],
+    "can_change_user_account_status": [
+      "set_account_status"
+    ],
+    "@profile_update": [
+      "update_user"
+    ]
+  }
+}

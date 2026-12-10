@@ -1,12 +1,12 @@
 """Persistence queries for the glossary hierarchy and glossary terms."""
 
-from typing import Literal
+from typing import Literal, overload
 
 from sqlalchemy import ColumnElement, Select, and_, func, inspect, or_, select
 from sqlalchemy.orm import Session, aliased, with_loader_criteria
 
 from app.authorization import domain_scope, policy
-from app.authorization.principal import AgentPrincipal, Principal
+from app.authorization.principal import AgentPrincipal, ApplicationPrincipal, Principal
 from app.business_terms.models.term import BusinessTerm
 from app.business_terms.schemas import BusinessTermKind
 from app.core.database.expressions import escape_like_literal
@@ -23,12 +23,28 @@ def public_visibility_clause(
     return glossary.status == "public"
 
 
+@overload
 def visibility_clause(
-    user: Principal, glossary: type[Glossary] = Glossary
+    user: AgentPrincipal | ApplicationPrincipal, glossary: type[Glossary] = Glossary
+) -> ColumnElement[bool]:
+    # Machine identities always receive a public, exact-domain visibility restriction.
+    ...
+
+
+@overload
+def visibility_clause(
+    user: Principal | ApplicationPrincipal, glossary: type[Glossary] = Glossary
+) -> ColumnElement[bool] | None:
+    # Human administrators may read without a Glossary visibility restriction.
+    ...
+
+
+def visibility_clause(
+    user: Principal | ApplicationPrincipal, glossary: type[Glossary] = Glossary
 ) -> ColumnElement[bool] | None:
     """Keep private catalogue metadata within its glossary and exact-domain governance team."""
-    if isinstance(user, AgentPrincipal):
-        # Independent agents remain limited to public glossaries in their assigned domain.
+    if isinstance(user, (AgentPrincipal, ApplicationPrincipal)):
+        # Independent agents and applications remain limited to public glossaries in their assigned domain.
         return (glossary.domain_id == user.domain_id) & public_visibility_clause(
             glossary
         )
@@ -42,7 +58,8 @@ def visibility_clause(
 
 
 def reference_visibility_clause(
-    user: Principal | None, term: type[BusinessTerm] = BusinessTerm
+    user: Principal | ApplicationPrincipal | None,
+    term: type[BusinessTerm] = BusinessTerm,
 ) -> ColumnElement[bool]:
     # Importing into a public Collection never republishes a private authoritative definition.
     authoritative = BusinessTerm.__table__.alias("reference_visibility_source")

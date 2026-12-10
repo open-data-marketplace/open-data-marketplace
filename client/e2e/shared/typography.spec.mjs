@@ -38,8 +38,51 @@ test('Developer portal uses compact panel typography without changing code block
         info: { version: '1' },
         paths: {
           '/application/data-products': {
+            post: {
+              operationId: 'stage_product',
+              'x-application-reference': {
+                id: 'stage-product',
+                group: 'products',
+                group_title: 'Data Products',
+                title: 'Stage a Data Product',
+                body: { declaration: 'REPLACE_WITH_ODPS_DECLARATION', confirmed: true },
+              },
+              'x-access': {
+                alternatives: [
+                  {
+                    caller: 'external_application',
+                    domain_scope: 'Exact Data Domain.',
+                    permissions: ['data_product_create_publication_draft'],
+                  },
+                ],
+              },
+              parameters: [
+                {
+                  name: 'Idempotency-Key',
+                  in: 'header',
+                  required: true,
+                  schema: { type: 'string' },
+                },
+              ],
+              responses: { 202: { description: 'Ownership pending' } },
+            },
             get: {
               operationId: 'list_products',
+              'x-application-reference': {
+                id: 'list-products',
+                group: 'products',
+                group_title: 'Data Products',
+                title: 'List Data Products',
+              },
+              'x-access': {
+                alternatives: [
+                  {
+                    caller: 'external_application',
+                    domain_scope: 'Exact Data Domain.',
+                    permissions: ['data_product_get'],
+                  },
+                ],
+              },
               responses: {
                 200: {
                   description: 'OK',

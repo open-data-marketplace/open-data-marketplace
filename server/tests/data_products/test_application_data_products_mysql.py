@@ -415,3 +415,52 @@ def test_originating_token_loss_leaves_owner_task_pending(
         )
     )
     assert task is not None and task.status == "pending"
+
+
+def test_draft_only_application_cannot_publish_on_human_acknowledgement(
+    world, transport, independent_declaration
+):
+    # Preparing an ownership proposal never silently grants publication to a draft-only integration.
+    from app.external_agents.model import ExternalApplication
+
+    original, _table, document, token = independent_declaration
+    registration = world.db.scalars(select(ExternalApplication)).one()
+    registration.permissions = [
+        "data_product_get",
+        "data_product_create_publication_draft",
+        "data_product_publish.nominate_owner",
+    ]
+    world.db.commit()
+    headers = {"Authorization": f"Bearer {token}", "Idempotency-Key": "draft-only"}
+    created = transport.post(
+        "/application/data-products",
+        headers=headers,
+        json={"declaration": document, "confirmed": True},
+    )
+    assert created.status_code == 202, created.text
+    product_id = created.json()["data_product"]["id"]
+    login(transport, world.owner)
+    accepted = transport.post(
+        f"/data-products/{product_id}/acknowledge-ownership",
+        json={"motivation": "I accept responsibility for this draft"},
+    )
+    assert accepted.status_code == 200, accepted.text
+    product = world.db.get_one(DataProduct, product_id)
+    assert product.ownership_acknowledged and product.status == "build"
+    assert product.current_published_version is None
+    assert (
+        world.db.scalar(
+            select(DataProductRelease.id).where(
+                DataProductRelease.data_product_id == product_id
+            )
+        )
+        is None
+    )
+    assert (
+        transport.put(
+            f"/application/data-products/{product_id}",
+            headers=headers,
+            json={"declaration": document, "confirmed": True},
+        ).status_code
+        == 403
+    )

@@ -9,6 +9,7 @@ import type { ExternalApplicationRead } from '../../services/generated/external_
 vi.mock('../../services/domains', () => ({ listDomains: vi.fn() }))
 vi.mock('../../services/externalApplications', () => ({
   listExternalApplications: vi.fn(),
+  listApplicationApiPermissions: vi.fn(),
   createExternalApplication: vi.fn(),
   updateExternalApplication: vi.fn(),
   deleteExternalApplication: vi.fn(),
@@ -41,7 +42,36 @@ const token = {
   updated_at: '2026-11-01T10:00:00',
 }
 
+// A small server-shaped catalogue exercises native controls, dependencies and unavailable APIs.
+const permissions = [
+  { code: 'asset_read', label: 'Read Assets' },
+  { code: 'data_product_get', label: 'Read Data Products' },
+  { code: 'data_product_publish.nominate_owner', label: 'Nominate a Product Owner' },
+  {
+    code: 'data_product_publish',
+    label: 'Publish Product releases',
+    requires: ['data_product_get', 'data_product_publish.nominate_owner'],
+  },
+  { code: 'catalog_scan_scope_read', label: 'Read authorized catalog scope' },
+  { code: 'catalog_scan_submit', label: 'Submit catalog scans' },
+  { code: 'catalog_scan_job_read', label: 'Read own scan job status' },
+  { code: 'data_quality_scan_submit', label: 'Submit catalog quality scans' },
+  { code: 'data_quality_check_create', label: 'Create own checks' },
+  { code: 'data_quality_result_publish', label: 'Publish results for own checks' },
+  { code: 'glossary_read', label: 'Read published Terms', available: false },
+].map((item) => ({
+  action: 'read' as const,
+  description: 'Domain-scoped API access',
+  operations: [],
+  available: true,
+  requires: [],
+  ...item,
+}))
+
 beforeEach(() => {
+  vi.mocked(api.listApplicationApiPermissions).mockResolvedValue([
+    { code: 'catalogue', label: 'API permissions', permissions },
+  ])
   // Domain options come from the same catalogue used by the existing agent form.
   vi.mocked(listDomains).mockResolvedValue([
     { id: 2, name: 'Finance', description: '', functional_owner_id: 1, icon: 'network' },
@@ -54,7 +84,7 @@ it('shows an isolated empty application registry without MCP or role selectors',
   const wrapper = mount(ExternalApplicationsPanel)
   await flushPromises()
   expect(wrapper.text()).toContain('No external applications yet')
-  expect(wrapper.text()).toContain('Data Product publication API')
+  expect(wrapper.text()).toContain('New applications start with no API permissions')
   expect(wrapper.find('.mcp-permissions').exists()).toBe(false)
   expect(wrapper.find('#agent-role').exists()).toBe(false)
   await wrapper.get('form').trigger('submit')
@@ -83,7 +113,7 @@ it('retains application input after a rejected save and prevents duplicate submi
     description: 'Authored purpose',
     domain_id: 2,
     enabled: true,
-    scan_permissions: [],
+    api_permissions: [],
   })
   reject(new Error('Select an existing Data Domain'))
   await flushPromises()
@@ -97,7 +127,7 @@ it('retains application input after a rejected save and prevents duplicate submi
 it('edits scanning grants independently and preserves them in the saved registration', async () => {
   // Existing tokens gain scanning only after an administrator explicitly saves the selected operations.
   vi.mocked(api.listExternalApplications).mockResolvedValue([
-    { ...application, scan_permissions: ['catalog_scan_scope_read'] },
+    { ...application, api_permissions: ['catalog_scan_scope_read'] },
   ])
   vi.mocked(api.updateExternalApplication).mockResolvedValue(application)
   const wrapper = mount(ExternalApplicationsPanel)
@@ -129,12 +159,12 @@ it('edits scanning grants independently and preserves them in the saved registra
     description: application.description,
     domain_id: application.domain_id,
     enabled: true,
-    scan_permissions: [
+    api_permissions: [
       'catalog_scan_scope_read',
       'catalog_scan_submit',
-      'data_quality_scan_submit',
       'data_quality_check_create',
       'data_quality_result_publish',
+      'data_quality_scan_submit',
     ],
   })
 })
@@ -199,4 +229,27 @@ it('edits the stable application and confirms deletion without a tool-grant form
     .trigger('click')
   await flushPromises()
   expect(api.deleteExternalApplication).toHaveBeenCalledWith(4)
+})
+
+it('selects publication prerequisites and revokes publication when a prerequisite is removed', async () => {
+  // Read-only integration registration remains independent of publishing authority.
+  const wrapper = mount(ExternalApplicationsPanel)
+  await flushPromises()
+  await wrapper.get('input[value="asset_read"]').setValue(true)
+  expect(wrapper.get('input[value="data_product_publish"]').element).toHaveProperty(
+    'checked',
+    false,
+  )
+  expect(wrapper.get('input[value="glossary_read"]').attributes('disabled')).toBeDefined()
+  await wrapper.get('input[value="data_product_publish"]').setValue(true)
+  expect(wrapper.get('input[value="data_product_get"]').element).toHaveProperty('checked', true)
+  expect(wrapper.get('input[value="data_product_publish.nominate_owner"]').element).toHaveProperty(
+    'checked',
+    true,
+  )
+  await wrapper.get('input[value="data_product_get"]').setValue(false)
+  expect(wrapper.get('input[value="data_product_publish"]').element).toHaveProperty(
+    'checked',
+    false,
+  )
 })

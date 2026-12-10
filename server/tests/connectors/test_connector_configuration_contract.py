@@ -48,7 +48,11 @@ def test_server_authentication_requirement_agrees_with_registered_modes(
         connector_type="unity_catalog",
         host="localhost",
         port=8081,
-        connection_options_json={"protocol": "http", "authentication": authentication},
+        # Bearer cases must satisfy transport security before testing the separate credential requirement.
+        connection_options_json={
+            "protocol": "http" if authentication == "none" else "https",
+            "authentication": authentication,
+        },
     )
     if allowed:
         configuration = SourceSystemConnectionTest.model_validate(data)

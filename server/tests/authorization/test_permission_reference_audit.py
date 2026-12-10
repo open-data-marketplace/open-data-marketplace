@@ -8,6 +8,22 @@ from app.users.domain_responsibility import ROLE_LABELS
 from app.users.roles import PLATFORM_ROLE_LABELS
 
 
+def test_application_reference_does_not_require_product_grants_for_manual_assets():
+    # Source-specific maintenance must remain available to an independently authorized application.
+    actions = {
+        action.name: action
+        for item in PERMISSION_REFERENCE.experiences
+        for action in item.application_actions or []
+    }
+    assert actions["can_maintain_manual_assets_as_application"].required_grants == [
+        "manual_asset_maintenance:{source_id}"
+    ]
+    assert (
+        "not an authentication prerequisite"
+        in actions["can_use_application_data_product_publication_api"].context
+    )
+
+
 def test_permission_reference_inventory_matches_persisted_roles_and_application_grants():
     # Keep every assignable human responsibility and application grant visible in the reference.
     reference = PERMISSION_REFERENCE

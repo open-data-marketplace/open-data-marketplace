@@ -22,7 +22,8 @@ def test_offline_upgrade_contains_complete_grouped_postgresql_schema() -> None:
     config = Config(
         str(Path(__file__).resolve().parents[2] / "alembic.ini"), output_buffer=output
     )
-    command.upgrade(config, "head", sql=True)
+    # Freeze baseline counts and ordering even as later feature migrations add constraints.
+    command.upgrade(config, "pg_0005_reference_data", sql=True)
     sql = output.getvalue()
     tables = [
         name

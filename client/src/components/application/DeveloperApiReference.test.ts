@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import DeveloperApiReference from './DeveloperApiReference.vue'
 import { fetchReferenceContract, scopedOpenApi } from '../../services/developerApiReference'
+import { referenceFixture } from './developerApiReference.fixture'
 
 const schema = {
   openapi: '3.1.0',
@@ -9,6 +10,21 @@ const schema = {
   paths: {
     '/application/data-products': {
       get: {
+        'x-access': {
+          alternatives: [
+            {
+              caller: 'external_application' as const,
+              permissions: ['data_product_get'],
+              domain_scope: 'Exact accountable Data Domain.',
+            },
+          ],
+        },
+        'x-application-reference': {
+          id: 'list-products',
+          group: 'products',
+          group_title: 'Data Products',
+          title: 'List Data Products',
+        },
         operationId: 'list_products',
         parameters: [
           { name: 'offset', in: 'query', schema: { type: 'integer', default: 0 } },
@@ -42,11 +58,31 @@ const schema = {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Developer API reference', () => {
-  it('derives parameters and examples from the contract and searches titles, paths and methods', async () => {
-    // The reference presents the integration-facing metadata and ignores browser session parameters.
+  it('fulfils card navigation focus after asynchronous operation discovery', async () => {
+    // Removing the overview card must not lose keyboard focus while the contract is still loading.
+    let respond!: (response: Response) => void
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json(schema)),
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            respond = resolve
+          }),
+      ),
+    )
+    const page = mount(DeveloperApiReference, { attachTo: document.body })
+    page.vm.focusHeading()
+    respond(Response.json(referenceFixture()))
+    await flushPromises()
+    expect(document.activeElement).toBe(page.get('#developer-reference-operation').element)
+    page.unmount()
+  })
+  it('derives parameters and examples from the contract and searches titles, paths and methods', async () => {
+    // The reference presents the integration-facing metadata and ignores browser session parameters.
+    const deployed = { ...schema, paths: { ...referenceFixture().paths, ...schema.paths } }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json(deployed)),
     )
     const page = mount(DeveloperApiReference)
     await flushPromises()
@@ -96,5 +132,95 @@ describe('Developer API reference', () => {
       security: [{ applicationBearer: [] }],
       parameters: [{ name: 'offset' }],
     })
+  })
+
+  it('exports server-reviewed operations even without a frontend guide entry', async () => {
+    // Permission catalogue coverage must not depend on the hand-authored quickstart list.
+    const extended = structuredClone(schema)
+    Object.assign(extended.paths, {
+      '/data-products/{product_id}/releases': {
+        get: {
+          operationId: 'list_releases',
+          'x-application-permissions': ['data_product_list_releases'],
+          'x-access': {
+            alternatives: [
+              {
+                caller: 'external_application',
+                permissions: ['data_product_list_releases'],
+                domain_scope: 'Exact accountable Data Domain.',
+              },
+            ],
+          },
+          responses: { 200: { description: 'Release history' } },
+        },
+      },
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json(extended)),
+    )
+    const document = scopedOpenApi(await fetchReferenceContract(new AbortController().signal))
+    expect(document.paths['/data-products/{product_id}/releases']?.get).toMatchObject({
+      'x-application-permissions': ['data_product_list_releases'],
+    })
+    expect(document.paths['/admin/external-applications']).toBeUndefined()
+  })
+
+  it('discovers new backend groups and displays actual scope without inventing frontend grants', async () => {
+    // Future operations are navigable without adding any client operation entry or sample payload.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json(referenceFixture())),
+    )
+    const page = mount(DeveloperApiReference, { props: { operationId: 'new-server-operation' } })
+    await flushPromises()
+    expect(page.get('h2').text()).toBe('New supported operation')
+    expect(page.text()).toContain('Exact accountable Data Domain.')
+    expect(page.text()).toContain('fixture_read')
+    expect(page.text()).toContain('Both relationship endpoints must be readable.')
+    page.unmount()
+  })
+
+  it('excludes familiar application paths when the backend does not admit applications', async () => {
+    // A guide URL and even a legacy grant extension cannot manufacture application support.
+    const deployed = referenceFixture()
+    const entry = deployed.paths['/application/data-products'].get!
+    delete entry['x-access']
+    entry['x-application-permissions'] = ['data_product_get']
+    expect(scopedOpenApi(deployed).paths['/application/data-products']?.get).toBeUndefined()
+  })
+
+  it('exports shared operations as application-only authentication without mutating the full contract', () => {
+    // Cookie and Agent alternatives stay in full Swagger; the integration document is scoped to applications.
+    const deployed = referenceFixture()
+    const entry = deployed.paths['/future-report'].get!
+    entry.security = [{ browserSession: [] }, { applicationBearer: [] }]
+    entry['x-access']!.alternatives.push({
+      caller: 'human',
+      permissions: ['admin'],
+      domain_scope: 'Resource policy.',
+    })
+    entry['x-human-authorization'] = {
+      rule: 'human.fixture',
+      actions: [],
+      domain_scope: 'Human scope',
+      requirements: [],
+      human_approval: [],
+      enforcement: 'Human service policy',
+    }
+    entry.description = 'Shared endpoint.\n\n### Access requirements\n\nHuman-only documentation.'
+    const output = scopedOpenApi(deployed)
+    expect(output.paths['/future-report'].get?.security).toEqual([{ applicationBearer: [] }])
+    expect(output.paths['/future-report'].get?.['x-access']?.alternatives).toHaveLength(1)
+    expect(entry['x-access']!.alternatives).toHaveLength(2)
+    expect(entry.security).toHaveLength(2)
+    expect(output.paths['/future-report'].get?.['x-human-authorization']).toBeUndefined()
+    expect(output.paths['/future-report'].get?.description).not.toContain(
+      'Human-only documentation',
+    )
+    expect(output.paths['/future-report'].get?.description).toContain(
+      'Exact accountable Data Domain.',
+    )
+    expect(entry['x-human-authorization'].rule).toBe('human.fixture')
   })
 })

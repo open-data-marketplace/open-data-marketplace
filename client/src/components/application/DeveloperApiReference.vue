@@ -6,10 +6,10 @@ import {
   defaultReferenceOperation,
   fetchReferenceContract,
   jsonSchema,
-  makeRequestExample,
+  makeContractRequestExample,
   parameterDescription,
   parameterType,
-  referenceGroups,
+  applicationReferenceGroups,
   referenceParameters,
   responseExample,
   scopedOpenApi,
@@ -18,7 +18,7 @@ import {
 
 const props = defineProps<{ operationId?: string }>();
 const emit = defineEmits<{ select: [id: string] }>();
-const groups = referenceGroups;
+const groups = computed(() => applicationReferenceGroups(contract.value));
 const icons = {
   products: Layers3,
   quality: ShieldCheck,
@@ -33,33 +33,48 @@ const loading = ref(true);
 const error = ref(false);
 const clipboard = ref<{ target: 'request' | 'response'; success: boolean }>();
 let pending: AbortController | undefined;
+let headingFocusRequested = false;
 
-// Every valid deep link resolves to an allowlisted operation and opens its capability group.
+// Published guide links and method/path links resolve only against the deployed backend contract.
 const activeGroup = computed(
   () =>
-    groups.find((group) => group.operations.some(({ id }) => id === props.operationId)) ??
-    groups[0],
+    groups.value.find((group) => group.operations.some(({ id }) => id === selected.value?.id)) ??
+    groups.value[0],
 );
-const selected = computed(
-  () =>
-    activeGroup.value.operations.find(({ id }) => id === props.operationId) ??
-    groups[0].operations[0],
-);
+const selected = computed(() => {
+  const operation = props.operationId;
+  if (operation?.startsWith('group:'))
+    return groups.value.find((group) => group.id === operation.slice(6))?.operations[0];
+  const operations = groups.value.flatMap((group) => group.operations);
+  return (
+    operations.find(
+      (entry) =>
+        entry.id === (operation ?? defaultReferenceOperation) ||
+        `${entry.method}:${entry.path}` === operation,
+    ) ?? (operation ? undefined : operations[0])
+  );
+});
 watch(
   activeGroup,
   (group) => {
-    if (!openGroups.value.includes(group.id)) openGroups.value = [...openGroups.value, group.id];
+    if (group && !openGroups.value.includes(group.id))
+      openGroups.value = [...openGroups.value, group.id];
   },
   { immediate: true },
 );
-watch(selected, () => {
+watch(selected, async () => {
   clipboard.value = undefined;
+  // A card can request focus before the backend operation list has arrived.
+  if (headingFocusRequested) {
+    await nextTick();
+    focusHeading();
+  }
 });
 
 const filteredGroups = computed(() => {
   // Match words across the capability, friendly name, method and path.
   const terms = query.value.trim().toLowerCase().split(/\s+/);
-  return groups
+  return groups.value
     .map((group) => ({
       ...group,
       operations: group.operations.filter((entry) => {
@@ -69,7 +84,9 @@ const filteredGroups = computed(() => {
     }))
     .filter((group) => group.operations.length);
 });
-const definition = computed(() => contractOperation(contract.value, selected.value));
+const definition = computed(() =>
+  selected.value ? contractOperation(contract.value, selected.value) : undefined,
+);
 const parameters = computed(() => referenceParameters(definition.value));
 const parameterGroups = [
   { id: 'query', title: 'Query parameters' },
@@ -87,14 +104,16 @@ const visibleParameters = computed(() =>
 const requestSchema = computed(() => jsonSchema(contract.value, definition.value?.requestBody));
 const statuses = computed(() => Object.entries(definition.value?.responses ?? {}));
 const sampleStatus = computed(
-  () => selected.value.status ?? statuses.value.find(([code]) => code.startsWith('2'))?.[0],
+  () => selected.value?.status ?? statuses.value.find(([code]) => code.startsWith('2'))?.[0],
 );
 const responseSchema = computed(() =>
   sampleStatus.value
     ? jsonSchema(contract.value, definition.value?.responses[sampleStatus.value])
     : undefined,
 );
-const request = computed(() => makeRequestExample(selected.value, parameters.value));
+const request = computed(() =>
+  selected.value ? makeContractRequestExample(contract.value, selected.value) : '',
+);
 const response = computed(() => {
   if (!contract.value || !responseSchema.value) return '';
   return JSON.stringify(responseExample(contract.value, responseSchema.value), null, 2);
@@ -104,6 +123,24 @@ const requestTokens = computed(() => request.value.split(/(\$[A-Z_]+)/));
 const responseTokens = computed(() =>
   response.value.split(/("(?:[^"\\]|\\.)*"|\b\d+(?:\.\d+)?\b)/),
 );
+// Required grants come from the same server catalogue used by External Apps settings.
+const requiredGrants = computed(() => {
+  const codes =
+    definition.value?.['x-access']?.alternatives.find(
+      (access) => access.caller === 'external_application',
+    )?.permissions ?? [];
+  const permissions =
+    contract.value?.['x-application-permission-groups']?.flatMap((group) => group.permissions) ??
+    [];
+  return codes.map((code) => permissions.find((item) => item.code === code)?.label ?? code);
+});
+const access = computed(() => definition.value?.['x-access']?.alternatives ?? []);
+const callerLabels = {
+  anonymous: 'Anonymous',
+  human: 'Human browser session',
+  external_agent: 'External agent',
+  external_application: 'External application',
+};
 const authStatuses = [
   ['401', 'The application bearer token is missing, invalid or expired.'],
   ['403', 'The application does not have permission for this operation.'],
@@ -111,6 +148,7 @@ const authStatuses = [
 
 function focusHeading() {
   // Opening the reference from a card moves focus to the selected operation.
+  headingFocusRequested = !heading.value;
   heading.value?.focus();
 }
 
@@ -194,7 +232,7 @@ defineExpose({ focusHeading });
           :disabled="Boolean(query.trim())"
           @click="toggleGroup(group.id)"
         >
-          <component :is="icons[group.id as keyof typeof icons]" aria-hidden="true" />
+          <component :is="icons[group.id as keyof typeof icons] ?? Search" aria-hidden="true" />
           {{ group.title }}
           <ChevronDown aria-hidden="true" class="developer-reference__chevron" />
         </button>
@@ -205,7 +243,7 @@ defineExpose({ focusHeading });
           <li v-for="entry in group.operations" :key="entry.id">
             <a
               :href="`#developer-portal?section=reference&operation=${entry.id}`"
-              :aria-current="entry.id === selected.id ? 'page' : undefined"
+              :aria-current="entry.id === selected?.id ? 'page' : undefined"
               @click="selectOperation(entry.id, $event)"
               >{{ entry.title }}</a
             >
@@ -222,7 +260,11 @@ defineExpose({ focusHeading });
       </button>
     </nav>
 
-    <article class="developer-reference__panel" aria-labelledby="developer-reference-operation">
+    <article
+      v-if="selected"
+      class="developer-reference__panel"
+      aria-labelledby="developer-reference-operation"
+    >
       <h2 id="developer-reference-operation" ref="heading" tabindex="-1">{{ selected.title }}</h2>
       <div class="developer-reference__endpoint">
         <span
@@ -237,9 +279,28 @@ defineExpose({ focusHeading });
         <h3>Authentication</h3>
         <p>
           Requires an <strong>External application bearer token</strong
-          ><template v-if="selected.grant">
-            with the <code>{{ selected.grant }}</code> grant</template
+          ><template v-if="requiredGrants.length">
+            with the <code>{{ requiredGrants.join(', ') }}</code> grant</template
           >.
+        </p>
+      </section>
+      <section v-for="caller in access" :key="caller.caller" class="developer-reference__section">
+        <h3>{{ callerLabels[caller.caller] }}</h3>
+        <p>
+          <strong>Required permissions:</strong>
+          {{
+            caller.permissions?.join(', ') ||
+            'No fixed capability code; the operation conditions apply.'
+          }}
+        </p>
+        <p><strong>Data Domain:</strong> {{ caller.domain_scope }}</p>
+        <p v-for="condition in caller.conditions" :key="condition">{{ condition }}</p>
+        <p>
+          <strong>Human approval:</strong>
+          {{
+            caller.human_approval?.join(' ') ||
+            'No separate human approval is documented for this operation; resource and workflow conditions still apply.'
+          }}
         </p>
       </section>
       <p v-if="loading" role="status">Loading the API contract…</p>
@@ -328,12 +389,21 @@ defineExpose({ focusHeading });
         </section>
       </template>
     </article>
+    <section v-else class="developer-reference__panel" aria-live="polite">
+      <p v-if="loading" role="status">Loading the API contract…</p>
+      <template v-else-if="error">
+        <p role="alert">The API contract could not be loaded.</p>
+        <button class="button button-secondary" type="button" @click="loadContract">Retry</button>
+      </template>
+      <p v-else role="status">This operation is unavailable in this deployment.</p>
+    </section>
 
     <section
       class="developer-reference__panel developer-reference__examples"
       aria-labelledby="developer-reference-examples"
     >
       <h3 id="developer-reference-examples">Example</h3>
+      <p>Replace sample IDs, source codes and body values before using a request.</p>
       <template v-if="definition">
         <div class="developer-reference__code-heading">
           <h4>cURL</h4>

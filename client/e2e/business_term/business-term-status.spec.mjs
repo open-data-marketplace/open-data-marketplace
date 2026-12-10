@@ -39,6 +39,7 @@ for (const theme of ['light', 'dark']) {
         route.fulfill({
           json: {
             resource_type: 'business_term',
+            create: true,
             edit: true,
             publish: canPublish,
             manage_ownership: false,
@@ -69,6 +70,9 @@ for (const theme of ['light', 'dark']) {
         route.fulfill({ json: [] }),
       )
       await page.goto('/#business-terms/73/edit')
+      // Glossary terms retain their kind without offering a conversion to an Object or Attribute.
+      await expect(page.getByRole('heading', { name: 'Business term details' })).toBeVisible()
+      await expect(page.locator('#business-term-kind')).toHaveCount(0)
       const parent = page.locator('#business-term-parent')
       await expect(parent).toContainText('Customer type')
       await page.getByRole('button', { name: 'Clear parent' }).click()
@@ -104,6 +108,36 @@ for (const theme of ['light', 'dark']) {
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('Enter')
       await expect(status).toContainText('Published')
+
+      // Creation uses the same fixed kind and keeps the remaining fields usable at every size.
+      await page.goto('/#glossary/26/business-terms/create')
+      await page.getByRole('button', { name: 'Discard changes', exact: true }).click()
+      await expect(
+        page.getByRole('heading', { name: 'Create business term', exact: true }),
+      ).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Business term details' })).toBeVisible()
+      await expect(page.locator('#business-term-kind')).toHaveCount(0)
+      await page.locator('#business-term-name').fill('Customer category')
+      await page.locator('#business-term-definition').fill('A grouping of customers.')
+      // Publication can be chosen immediately by a publisher, while Draft remains the initial value.
+      await expect(status).toContainText('Draft')
+      await status.click()
+      await expect(published).toBeEnabled()
+      await page.screenshot({ path: testInfo.outputPath('create-status-options.png') })
+      await published.click()
+      await expect(status).toContainText('Published')
+      await status.focus()
+      await page.screenshot({ path: testInfo.outputPath('create-fixed-kind.png') })
+      // The Published choice reaches creation directly, without a separate publish action.
+      await page.route('**/api/business-terms', (route) => {
+        expect(route.request().postDataJSON().status).toBe('published')
+        return route.fulfill({ json: { ...term, kind: 'business_term' } })
+      })
+      const creation = page.waitForRequest(
+        (request) => request.url().endsWith('/api/business-terms') && request.method() === 'POST',
+      )
+      await page.getByRole('button', { name: 'Create business term', exact: true }).click()
+      await creation
     })
   }
 }

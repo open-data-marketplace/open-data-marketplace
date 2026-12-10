@@ -261,11 +261,15 @@ describe('BusinessTermDetailPage', () => {
       const wrapper = mount(BusinessTermDetailPage, { props: { termId: 30, currentUser: alice } })
       await flushPromises()
       expect(wrapper.get('.domains-hero__eyebrow').text()).toBe('Business Term')
-      expect(wrapper.get('.app-breadcrumb').text()).toContain('Business layer')
+      // Standard Terms navigate through their owning Glossary rather than the Business layer.
+      expect(wrapper.get('.app-breadcrumb a[href="#glossary"]').text()).toBe('Glossaries')
+      expect(wrapper.find('.app-breadcrumb a[href="#business-layer"]').exists()).toBe(false)
       expect(wrapper.get('.business-term-definition p').text()).toBe(term.definition)
       expect(wrapper.find('.business-definition-panel').exists()).toBe(false)
       expect(wrapper.find('.business-reference-information').exists()).toBe(false)
       const details = wrapper.get('.business-term-overview-card .business-term-overview-details')
+      expect(details.findAll('dt').map((field) => field.text())).toContain('Glossary')
+      expect(details.findAll('dt').map((field) => field.text())).not.toContain('Collection')
       expect(details.get('a[href="#glossary/20"]').text()).toBe(glossary.name)
       expect(details.get('a[href="#domains/10"]').text()).toBe(domain.name)
       expect(details.text()).toContain('Alice Example')
@@ -760,6 +764,14 @@ describe('BusinessTermDetailPage', () => {
     ).toBe(family === 'glossary' ? 'glossary' : kind)
     expect(wrapper.find('.domains-hero__description').exists()).toBe(false)
     expect(wrapper.get('.app-breadcrumb').text()).toContain(glossary.name)
+    // Objects and Attributes retain their Collection route while Terms use the Glossary route.
+    expect(
+      wrapper
+        .find(
+          `.app-breadcrumb a[href="${family === 'glossary' ? '#glossary' : '#business-layer'}"]`,
+        )
+        .exists(),
+    ).toBe(true)
   })
 
   // Every stage must ignore both late data and late errors from the previous term.

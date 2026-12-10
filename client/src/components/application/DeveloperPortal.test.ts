@@ -1,6 +1,16 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import DeveloperPortal from './DeveloperPortal.vue'
+import { referenceFixture } from './developerApiReference.fixture'
+
+beforeEach(() => {
+  // Overview destinations resolve only after loading the deployed operation catalogue.
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json(referenceFixture())),
+  )
+})
+afterEach(() => vi.unstubAllGlobals())
 
 function mountPortal() {
   // Model the Marketplace dispatcher updating its query after the portal requests navigation.
@@ -54,15 +64,18 @@ describe('Developer portal overview', () => {
     await page.get('#guides').trigger('click')
     const product = page.get('a[href$="guide=publish-product"]')
     await product.trigger('click')
+    await flushPromises()
     expect(page.get('article h2').text()).toBe('Publish a Data Product')
     expect(page.get('pre').text()).toContain('Idempotency-Key: $IDEMPOTENCY_KEY')
     expect(page.get('[aria-label="Example response"]').text()).toContain('202 Accepted')
 
     const quality = page.get('a[href$="guide=publish-quality"]')
     await quality.trigger('click')
+    await flushPromises()
     expect(page.get('a[href$="guide=publish-quality"]').attributes('aria-current')).toBe('page')
     expect(page.get('article h2').text()).toBe('Publish a Quality Result')
     expect(page.get('pre').text()).toContain('/checks/$CHECK_ID/results')
+    expect(page.get('pre').text()).toContain('backend-owned guide payload')
     expect(page.get('[aria-label="Example response"]').text()).toContain('201 Created')
     expect(page.emitted('navigate')).toContainEqual([
       'developer-portal?section=guides&guide=publish-quality',
@@ -74,11 +87,46 @@ describe('Developer portal overview', () => {
     // Each card must take the integrator to its own endpoint.
     const page = mountPortal()
     await page.get('[aria-label="View Data Quality API"]').trigger('click')
+    await flushPromises()
     expect(page.get('#developer-reference-operation').text()).toBe('List Quality Checks')
     expect(page.text()).toContain('/application/data-quality/checks')
     expect(page.emitted('navigate')).toEqual([
-      ['developer-portal?section=reference&operation=list-checks'],
+      ['developer-portal?section=reference&operation=group%3Aquality'],
     ])
+    page.unmount()
+  })
+
+  it.each([
+    ['Glossaries and Terms', 'list-glossaries', 'List Glossaries', '/application/glossaries'],
+    [
+      'Domain responsibilities',
+      'list-domain-responsibilities',
+      'List domain responsibilities',
+      '/application/domain/responsibilities',
+    ],
+  ])('opens %s discovery from its overview card', async (title, operation, heading, path) => {
+    // New read capabilities lead to their own shareable reference, without implying write access.
+    const page = mountPortal()
+    await page.get(`[aria-label="View ${title} API"]`).trigger('click')
+    await flushPromises()
+    expect(page.get('#developer-reference-operation').text()).toBe(heading)
+    expect(page.text()).toContain(path)
+    expect(page.emitted('navigate')).toContainEqual([
+      `developer-portal?section=reference&operation=${encodeURIComponent(`group:${operation === 'list-glossaries' ? 'glossaries' : 'responsibilities'}`)}`,
+    ])
+    page.unmount()
+  })
+
+  it.each([
+    ['Issues', 'List Issues'],
+    ['Lineage', 'Read persisted Asset lineage'],
+    ['Manual Asset maintenance', 'Read Manual Assets'],
+  ])('includes %s in the overview and opens its deployed API group', async (title, heading) => {
+    // Every current application API area needs an entry point, including persisted lineage and source-specific maintenance.
+    const page = mountPortal()
+    await page.get(`[aria-label="View ${title} API"]`).trigger('click')
+    await flushPromises()
+    expect(page.get('#developer-reference-operation').text()).toBe(heading)
     page.unmount()
   })
 

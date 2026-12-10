@@ -87,6 +87,25 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('Virtual reference dialog', () => {
+  it.each(['business_object', 'business_attribute', undefined] as const)(
+    'uses Collection wording for kind %s and bulk imports',
+    async (kind) => {
+      // References use Collection vocabulary in visible copy and accessible destination controls.
+      const wrapper = mount(VirtualReferenceDialog, {
+        props: { glossary, term: kind ? { ...term, kind } : undefined },
+        attachTo: document.body,
+      })
+      await flushPromises()
+      expect(wrapper.get('h3').text()).toBe('Select target Collection')
+      expect(wrapper.text()).not.toMatch(/\bglossar(?:y|ies)\b/i)
+      expect(wrapper.get('input[type="search"]').attributes('placeholder')).toBe(
+        'Search Collections by name...',
+      )
+      expect(wrapper.get('caption').text()).toBe(
+        'Eligible target Collections. Select one Collection.',
+      )
+    },
+  )
   it('imports the entire Collection with the existing dialog and a single atomic request', async () => {
     const wrapper = mount(VirtualReferenceDialog, {
       props: { glossary, domainName: 'Finance' },
@@ -141,7 +160,7 @@ describe('Virtual reference dialog', () => {
 
   it('loads authoritative context and imports exactly one selected destination', async () => {
     const wrapper = render()
-    expect(wrapper.text()).toContain('Loading eligible glossaries')
+    expect(wrapper.text()).toContain('Loading eligible Collections')
     expect(wrapper.get('.virtual-reference-import').attributes('disabled')).toBeDefined()
     await flushPromises()
     expect(wrapper.text()).toContain('Business Attribute · AMLR (Finance)')
@@ -193,7 +212,7 @@ describe('Virtual reference dialog', () => {
     resolve({ items: [], total: 0 })
     await flushPromises()
     expect(wrapper.text()).toContain('Insurance')
-    expect(wrapper.text()).not.toContain('No glossaries match')
+    expect(wrapper.text()).not.toContain('No Collections match')
   })
 
   it.each([false, true])('shows an explicit empty state (searched: %s)', async (searched) => {
@@ -206,7 +225,7 @@ describe('Virtual reference dialog', () => {
     }
     await flushPromises()
     expect(wrapper.text()).toContain(
-      searched ? 'No glossaries match your search.' : 'No eligible glossaries are available',
+      searched ? 'No Collections match your search.' : 'No eligible Collections are available',
     )
     expect(wrapper.get('.virtual-reference-import').attributes('disabled')).toBeDefined()
   })
@@ -275,5 +294,6 @@ describe('Virtual reference dialog', () => {
     expect(api.getReferenceTargets).toHaveBeenLastCalledWith(358, '', 7, expect.any(AbortSignal))
     expect(wrapper.findAll('input:checked')).toHaveLength(0)
     expect(wrapper.text()).toContain('8–8 of 8')
+    expect(wrapper.get('.tag-pagination').attributes('aria-label')).toBe('Target Collection pages')
   })
 })

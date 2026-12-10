@@ -15,6 +15,7 @@ import GlossaryEditorShell from './GlossaryEditorShell.vue';
 import GlossaryForm, { type GlossaryFormValue } from './GlossaryForm.vue';
 import GlossaryGuidanceCard from './GlossaryGuidanceCard.vue';
 import GlossaryRelatedLinks from './GlossaryRelatedLinks.vue';
+import EntityIcon from '../shared/EntityIcon.vue';
 
 const props = defineProps<{ currentUser: User; collectionContext?: boolean }>();
 const emit = defineEmits<{ created: []; cancel: [] }>();
@@ -85,13 +86,15 @@ async function loadChoices() {
       ({ capabilities }) => capabilities.manage_ownership === true,
     );
     if (loadedDomains.length > 0 && !domains.value.length) {
-      choicesError.value = 'You do not have permission to create a glossary in any domain.';
+      choicesError.value = `You do not have permission to create a ${props.collectionContext ? 'Collection' : 'glossary'} in any domain.`;
     }
     users.value = loadedUsers;
     glossaries.value = loadedGlossaries;
   } catch (caught) {
     choicesError.value =
-      caught instanceof Error ? caught.message : 'Unable to load domains, users and glossaries.';
+      caught instanceof Error
+        ? caught.message
+        : `Unable to load domains, users and ${props.collectionContext ? 'Collections' : 'glossaries'}.`;
   } finally {
     loading.value = false;
   }
@@ -107,7 +110,10 @@ async function save() {
     draftGuard.markSaved();
     emit('created');
   } catch (caught) {
-    error.value = caught instanceof Error ? caught.message : 'Unable to create glossary.';
+    error.value =
+      caught instanceof Error
+        ? caught.message
+        : `Unable to create ${props.collectionContext ? 'Collection' : 'glossary'}.`;
   } finally {
     saving.value = false;
   }
@@ -135,7 +141,7 @@ const contributions = useContributionAccess(
 
 <template>
   <GlossaryEditorShell
-    hero-family="glossary"
+    :hero-family="collectionContext ? 'business-layer' : 'glossary'"
     composition-pattern="collection"
     :eyebrow="collectionContext ? 'Create Collection' : 'Create glossary'"
     :title="collectionContext ? 'Create a new Collection' : 'Create a new glossary'"
@@ -147,8 +153,19 @@ const contributions = useContributionAccess(
     title-id="create-glossary-title"
     :breadcrumb-items="breadcrumbItems"
     @breadcrumb-navigate="navigateBreadcrumb"
-    sidebar-label="Glossary guidance and links"
+    :sidebar-label="
+      collectionContext ? 'Collection guidance and links' : 'Glossary guidance and links'
+    "
   >
+    <!-- Collections retain the green Business layer identity throughout creation. -->
+    <template #leading>
+      <EntityIcon
+        class="glossary-editor-icon entity-hero-icon"
+        :entity-type="collectionContext ? 'business_layer' : 'glossary'"
+        size="xl"
+        variant="soft"
+      />
+    </template>
     <ContributionNotice :message="contributions.message.value" />
     <GlossaryForm
       v-model="form"
@@ -173,11 +190,21 @@ const contributions = useContributionAccess(
     <template #sidebar>
       <GlossaryGuidanceCard
         title="Build a shared language"
-        :description="`A well-structured glossary helps people and applications understand and reuse business terminology consistently across ${branding.organization_short_name}.`"
+        :label="collectionContext ? 'Collection guidance' : 'Glossary guidance'"
+        :description="`A well-structured ${collectionContext ? 'Collection' : 'glossary'} helps people and applications understand and reuse business terminology consistently across ${branding.organization_short_name}.`"
         :link-label="collectionContext ? 'Browse Collections' : 'Browse glossaries'"
         :href="collectionContext ? '#business-layer' : '#glossary'"
       />
-      <GlossaryRelatedLinks />
+      <GlossaryRelatedLinks
+        :links="
+          collectionContext
+            ? [
+                { label: 'Back to Collections', href: '#business-layer' },
+                { label: 'View domains', href: '#domains' },
+              ]
+            : undefined
+        "
+      />
     </template>
   </GlossaryEditorShell>
 </template>

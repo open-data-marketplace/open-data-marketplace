@@ -351,7 +351,7 @@ def remove_reference(
         raise HTTPException(
             422, "Only imported business references can be removed here"
         )
-    service._check_version(term, expected_version)
+    service.check_version(term, expected_version)
     require_resource_contribution(db, actor, term, CA.DELETE)
     try:
         db.delete(term)
@@ -377,7 +377,7 @@ def update_definition(
     service.require_manage(db, term, actor)
     if not term.is_imported:
         raise HTTPException(422, "Only virtual references can be edited here")
-    service._check_version(term, expected_version)
+    service.check_version(term, expected_version)
     service.require_active(term)
     require_resource_contribution(db, actor, term)
     term.reference_definition = definition

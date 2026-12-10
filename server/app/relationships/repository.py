@@ -4,7 +4,7 @@ from sqlalchemy import ColumnElement, Select, and_, func, or_, select, true
 from sqlalchemy.orm import Session, aliased
 
 from app.authorization import domain_scope, policy
-from app.authorization.principal import Principal
+from app.authorization.principal import ApplicationPrincipal, Principal
 from app.business_terms.models.term import BusinessTerm
 from app.core.database.expressions import escape_like_literal
 from app.glossaries.model import Glossary
@@ -180,7 +180,9 @@ def _base_select() -> Select:
     )
 
 
-def _readable(glossary: type[Glossary], user: Principal | None) -> ColumnElement[bool]:
+def _readable(
+    glossary: type[Glossary], user: Principal | ApplicationPrincipal | None
+) -> ColumnElement[bool]:
     # Both ends must be readable; a public neighbour must never reveal a private term.
     if user is None:
         return glossary.status == "public"
@@ -221,7 +223,9 @@ def _visible(user: Principal, include_retired: bool) -> ColumnElement[bool]:
     )
 
 
-def published_visible(user: Principal | None) -> ColumnElement[bool]:
+def published_visible(
+    user: Principal | ApplicationPrincipal | None,
+) -> ColumnElement[bool]:
     """Published assertions between readable, published, non-archived terms.
 
     Drafts are excluded for every caller, managers included, so graph reads only

@@ -104,6 +104,10 @@ def test_feature_routers_register_each_operation_once() -> None:
     modules.append("app.external_applications.scan_router")
     modules.append("app.external_applications.asset_router")
     modules.append("app.external_applications.quality_router")
+    # Catalogue authoring and graph reads are independently mounted application API transports.
+    modules.append("app.external_applications.catalog_router")
+    modules.append("app.external_applications.graph_router")
+    modules.append("app.external_applications.issue_router")
     # Delegation APIs are registered independently of connection administration.
     modules.append("app.source_systems.filter_group_router")
     # Optional source lineage has its own source-admin configuration router.

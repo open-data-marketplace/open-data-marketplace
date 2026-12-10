@@ -27,7 +27,10 @@ ledger matches.
 | `pg_0004_database_protections` | Guard functions and triggers for frozen input, readiness invalidation, history immutability and release review. |
 | `pg_0005_reference_data` | 81 installation records, including text-backed Column native types and the default-enabled application experience singleton, plus synchronization of eight owned sequences. No users or demo catalogue. |
 | `pg_0006_product_data_format` | Adds the constrained `data_product.data_format` column. Existing products default to `structured`. |
+| `pg_0006_application_permissions` | Preserves legacy application Asset-read grants on its existing branch from `pg_0005_reference_data`. |
 | `pg_0007_source_tag_assignments` | Adds exact-case tag name comparison and source-owned assignment values. Existing manually managed links retain their IDs. |
+| `pg_0008_canonical_tag_names` | Consolidates Tag case variants into canonical lowercase names while preserving links. |
+| `pg_0009_merge_application_access` | Joins both retained migration branches under one head without changing their revision IDs. |
 
 Definitions are frozen SQL and never import runtime ORM models. Alembic's
 environment imports model metadata only for future autogeneration. JSON storage
@@ -125,7 +128,19 @@ populated installation with this fresh-only baseline.
 
 ## Future changes and reversal
 
-Add feature-oriented revisions after the current migration head, `pg_0007_source_tag_assignments`. Do not edit an
+`pg_0006_application_permissions` preserves every stored application grant and
+adds independent `asset_read` authority only to application identities that
+already carried `data_product_get`. Other new capabilities remain disabled;
+agent identities, credentials and IDs are unchanged. Its downgrade refuses
+retained application identities rather than reinterpreting their permissions.
+
+`pg_0009_merge_application_access` joins that independently applied permission
+revision with the Product format and Tag migration chain ending at
+`pg_0008_canonical_tag_names`. It changes no data or schema itself. Upgrading
+either retained branch to `head` applies the other branch and records one shared
+head without renaming or rewriting an applied revision.
+
+Add feature-oriented revisions after the current migration head, `pg_0009_merge_application_access`. Do not edit an
 already installed baseline or restore the removed MySQL history.
 
 Upgrading a compatible PostgreSQL catalogue from `pg_0005_reference_data` adds

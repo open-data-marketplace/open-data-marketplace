@@ -8,6 +8,8 @@ for (const [width, height, theme] of [
   test(`Application quality permissions remain separate: ${width} ${theme}`, async ({
     page,
   }, testInfo) => {
+    // Use the deployed permission catalogue while application updates remain isolated from real registrations.
+    const schema = await (await page.request.get('/api/openapi.json')).json()
     const timestamp = '2026-11-21T12:00:00'
     let application = {
       id: 10,
@@ -15,7 +17,7 @@ for (const [width, height, theme] of [
       description: 'Collect mapped quality evidence',
       domain_id: 2,
       enabled: true,
-      scan_permissions: ['catalog_scan_scope_read'],
+      api_permissions: ['catalog_scan_scope_read'],
       access: 'data_product_publication',
       tokens: [],
       created_at: timestamp,
@@ -25,6 +27,8 @@ for (const [width, height, theme] of [
     await page.route('**/api/**', async (route) => {
       const request = route.request()
       const path = new URL(request.url()).pathname
+      if (path === '/api/admin/external-applications/permissions')
+        return route.fulfill({ json: schema['x-application-permission-groups'] })
       if (path === '/api/branding/public')
         return route.fulfill({ json: { ...brandingDefaults, revision: 1 } })
       if (path === '/api/config/public')
@@ -88,20 +92,23 @@ for (const [width, height, theme] of [
       .click()
     await page.evaluate((theme) => (document.documentElement.dataset.theme = theme), theme)
     await page.getByRole('button', { name: 'Edit application', exact: true }).click()
-    const group = page.getByRole('group', { name: 'Data quality permissions', exact: true })
+    const group = page
+      .getByRole('region', { name: 'API permission matrix', exact: true })
+      .getByRole('row')
+      .filter({ has: page.getByRole('rowheader', { name: 'Data Quality', exact: true }) })
     await expect(group.getByRole('checkbox')).toHaveCount(7)
     const publish = group.getByRole('checkbox', {
-      name: 'Publish results for own checks',
+      name: 'Publish quality Results',
       exact: true,
     })
     await expect(publish).not.toBeChecked()
     await publish.check()
-    await group.getByRole('checkbox', { name: 'Create own checks', exact: true }).check()
+    await group.getByRole('checkbox', { name: 'Create quality Checks', exact: true }).check()
     await expect(
-      group.getByRole('checkbox', { name: 'Read Data Domain results', exact: true }),
+      group.getByRole('checkbox', { name: 'Read quality Results', exact: true }),
     ).not.toBeChecked()
     const submit = group.getByRole('checkbox', {
-      name: 'Submit catalog quality scans',
+      name: 'Submit quality scans',
       exact: true,
     })
     await expect(submit).not.toBeChecked()
@@ -112,15 +119,17 @@ for (const [width, height, theme] of [
     await group.screenshot({
       path: testInfo.outputPath(`quality-permissions-${width}-${theme}.png`),
     })
-    await page.getByRole('button', { name: 'Save application', exact: true }).click()
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click()
     await expect
-      .poll(() => saved?.scan_permissions)
-      .toEqual([
-        'catalog_scan_scope_read',
-        'data_quality_result_publish',
-        'data_quality_check_create',
-        'data_quality_scan_submit',
-      ])
+      .poll(() => saved?.api_permissions?.toSorted())
+      .toEqual(
+        [
+          'catalog_scan_scope_read',
+          'data_quality_result_publish',
+          'data_quality_check_create',
+          'data_quality_scan_submit',
+        ].toSorted(),
+      )
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 }

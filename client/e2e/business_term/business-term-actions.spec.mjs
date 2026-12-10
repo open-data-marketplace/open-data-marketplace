@@ -122,6 +122,25 @@ for (const width of [1440, 1920, 768, 390])
         if (apiPath === '/business-terms/261/published')
           return route.fulfill({ json: { id: 301, properties: [] } })
         if (apiPath === '/business-terms/261/revisions') return route.fulfill({ json: [] })
+        if (apiPath === '/business-terms/261/reference-availability')
+          return route.fulfill({ json: { can_create_virtual_reference: true } })
+        if (apiPath === '/business-terms/261/reference-targets')
+          return route.fulfill({
+            json: {
+              items: [
+                {
+                  id: 35,
+                  name: 'Customer concepts',
+                  domain_id: 10,
+                  domain_name: domain.name,
+                  owner_id: 1,
+                  owner_name: 'Alice Example',
+                  visibility: 'public',
+                },
+              ],
+              total: 1,
+            },
+          })
         if (apiPath === '/business-terms/261/relationships')
           return route.fulfill({
             json: [
@@ -202,6 +221,17 @@ for (const width of [1440, 1920, 768, 390])
         expect(badgesBox.y + badgesBox.height / 2).toBeCloseTo(titleBox.y + titleBox.height / 2, 0)
       }
       const overview = page.locator('.business-term-overview-card')
+      // Standard Terms belong to Glossaries, including the breadcrumb and Details label.
+      if (width === 390) await page.locator('.app-breadcrumb__overflow summary').click()
+      await expect(
+        page.locator('.app-breadcrumb').getByRole('link', { name: 'Glossaries', exact: true }),
+      ).toHaveAttribute('href', '#glossary')
+      if (width === 390) await page.locator('.app-breadcrumb__overflow summary').click()
+      await expect(page.locator('.app-breadcrumb a[href="#business-layer"]')).toHaveCount(0)
+      await expect(page.locator('.business-term-overview-details dt')).toContainText(['Glossary'])
+      await expect(
+        page.locator('.business-term-overview-details dt').filter({ hasText: /^Collection$/ }),
+      ).toHaveCount(0)
       await expect(overview.getByRole('region', { name: 'Details', exact: true })).toContainText(
         'Pension contribution',
       )
@@ -285,5 +315,44 @@ for (const width of [1440, 1920, 768, 390])
       await actions.click()
       await menu.getByRole('menuitem', { name: 'Edit business term' }).click()
       await expect(page).toHaveURL(/#business-terms\/261\/edit$/)
+      for (const kind of ['business_object', 'business_attribute']) {
+        // The shared dialog keeps both concept kinds in their Collection context.
+        term = { ...baseTerm, kind, overview: null, archived: false, working_revision_id: null }
+        await page.goto('/#business-terms/261')
+        await page.reload()
+        if (width === 390) await page.locator('.app-breadcrumb__overflow summary').click()
+        await expect(
+          page
+            .locator('.app-breadcrumb')
+            .getByRole('link', { name: 'Business layer', exact: true }),
+        ).toHaveAttribute('href', '#business-layer')
+        if (width === 390) await page.locator('.app-breadcrumb__overflow summary').click()
+        await page.getByRole('button', { name: 'Actions', exact: true }).click()
+        await page.getByRole('menuitem', { name: 'Create virtual reference', exact: true }).click()
+        const referenceDialog = page.getByRole('dialog', {
+          name: 'Create virtual reference',
+          exact: true,
+        })
+        await expect(
+          referenceDialog.getByRole('heading', { name: 'Select target Collection', exact: true }),
+        ).toBeVisible()
+        await expect(referenceDialog).not.toContainText(/\bglossar(?:y|ies)\b/i)
+        const search = referenceDialog.getByRole('searchbox', {
+          name: 'Search Collections by name',
+          exact: true,
+        })
+        await expect(search).toBeVisible()
+        await search.focus()
+        await expect(search).toBeFocused()
+        await referenceDialog
+          .getByRole('radio', { name: 'Select Customer concepts', exact: true })
+          .check()
+        await expect(
+          referenceDialog.getByRole('button', { name: 'Import', exact: true }),
+        ).toBeEnabled()
+        await page.screenshot({ path: test.info().outputPath(`virtual-reference-${kind}.png`) })
+        await page.keyboard.press('Escape')
+        await expect(referenceDialog).toBeHidden()
+      }
       expect(errors).toEqual([])
     })

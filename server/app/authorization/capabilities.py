@@ -410,6 +410,14 @@ def _permission_capabilities(
                 target_glossary is not None
                 and policy.can_create_business_term(db, target_glossary, actor)
             )
+            # Authors may publish the first revision immediately when destination governance permits it.
+            result.publish = (
+                result.create
+                and target_glossary is not None
+                and policy.can_publish_business_term_in_glossary(
+                    db, target_glossary, actor
+                )
+            )
             result.manage_ownership = policy.is_admin(actor)
             return result
         term = readable_term(db, resource_id, actor)

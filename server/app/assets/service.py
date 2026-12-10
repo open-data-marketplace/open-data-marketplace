@@ -511,26 +511,7 @@ def update_asset_business_metadata(
     asset = read_asset(asset_id, db, lock=True)
     require_asset_management(db, current_user, asset)
     require_resource_contribution(db, current_user, asset)
-    values = data.model_dump(exclude_unset=True)
-
-    stage_existing(db, asset)
-    if "data_owner_id" in values:
-        owner_id = values["data_owner_id"]
-        owner = db.get(User, owner_id) if owner_id is not None else None
-        if owner_id is not None and owner is None:
-            db.rollback()
-            raise HTTPException(status_code=404, detail="Data owner not found")
-        owner_changed = owner_id != asset.data_owner_id
-        asset.data_owner_id = owner_id
-        if owner_changed:
-            asset.data_owner_since = _utcnow() if owner_id is not None else None
-    else:
-        owner = db.get(User, asset.data_owner_id) if asset.data_owner_id else None
-
-    for field, value in values.items():
-        if field != "data_owner_id":
-            setattr(asset, field, value)
-
+    owner = stage_business_metadata_update(asset, data, db)
     saved = _commit(db, asset, "Asset could not be saved")
     return AssetBusinessMetadataRead(
         id=saved.id,
@@ -538,6 +519,28 @@ def update_asset_business_metadata(
         owner=_asset_edit_owner(owner, current_user),
         updated_at=saved.updated_at,
     )
+
+
+def stage_business_metadata_update(
+    asset: Asset, data: AssetBusinessMetadataUpdate, db: Session
+) -> User | None:
+    # Authorized callers supply a locked Asset; this shared step preserves human ownership and history rules.
+    values = data.model_dump(exclude_unset=True)
+    owner_id = data.data_owner_id if "data_owner_id" in values else asset.data_owner_id
+    owner = db.get(User, owner_id) if owner_id is not None else None
+    if owner_id is not None and owner is None:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Data owner not found")
+
+    # Capture the previous state before any field changes so both write channels produce the same evidence.
+    stage_existing(db, asset)
+    if "data_owner_id" in values:
+        if owner_id != asset.data_owner_id:
+            asset.data_owner_since = _utcnow() if owner_id is not None else None
+        asset.data_owner_id = owner_id
+    if "description" in values:
+        asset.description = data.description
+    return owner
 
 
 def _require_assignable_type(asset_type_id: int, db: Session) -> None:

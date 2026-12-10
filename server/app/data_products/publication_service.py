@@ -252,10 +252,11 @@ def require_successor_predecessor(
     actor: Principal,
     *,
     publish: bool = True,
+    draft: bool = False,
 ) -> DataProduct:
     # Every creation adapter serializes on the same family and refuses a duplicate immediate successor.
     predecessor = readable_product(product_id, db, actor)
-    require_publisher(db, actor, predecessor.domain_id, publish=publish)
+    require_publisher(db, actor, predecessor.domain_id, publish=publish, draft=draft)
     predecessor = lock_product(predecessor.id, db)
     # Authentication may have an older repeatable-read snapshot than this locked Product's current release.
     if (
@@ -316,14 +317,20 @@ def require_application_permission(
 
 
 def require_publisher(
-    db: Session, actor: Principal, domain_id: int, *, publish: bool
+    db: Session, actor: Principal, domain_id: int, *, publish: bool, draft: bool = False
 ) -> None:
     if isinstance(actor, User) and actor.is_disabled:
         raise HTTPException(401, "Not authenticated")
     if isinstance(actor, ApplicationPrincipal):
         require_application_permission(
             actor,
-            "data_product_publish" if publish else "data_product_validate_publication",
+            "data_product_create_publication_draft"
+            if draft
+            else (
+                "data_product_publish"
+                if publish
+                else "data_product_validate_publication"
+            ),
             domain_id,
         )
         return
@@ -1155,6 +1162,7 @@ def _plan_publication(
     allow_new_owner: bool = False,
     apply_description_intents: bool = True,
     programmatic: bool = True,
+    draft: bool = False,
 ) -> Plan:
     document = parse_declaration(data.declaration)
     try:
@@ -1184,7 +1192,7 @@ def _plan_publication(
         raise invalid(
             "Use a supported normal semantic version", "VERSION_PROGRESSION", "/version"
         ) from None
-    require_publisher(db, actor, root.domain_id, publish=publish)
+    require_publisher(db, actor, root.domain_id, publish=publish, draft=draft)
     domain = db.get(Domain, root.domain_id)
     if domain is None or text(document, "domain") != domain.name:
         raise invalid(
@@ -1294,7 +1302,9 @@ def _plan_publication(
         raise HTTPException(404, "Publication target not found")
     for product in (target, predecessor):
         if product is not None:
-            require_publisher(db, actor, product.domain_id, publish=publish)
+            require_publisher(
+                db, actor, product.domain_id, publish=publish, draft=draft
+            )
             if (
                 product.domain_id != root.domain_id
                 or product.environment != root.environment
@@ -1334,7 +1344,9 @@ def _plan_publication(
         None,
     )
     if receipt_product is not None:
-        require_publisher(db, actor, receipt_product.domain_id, publish=publish)
+        require_publisher(
+            db, actor, receipt_product.domain_id, publish=publish, draft=draft
+        )
         if (
             receipt_product.domain_id != root.domain_id
             or receipt_product.environment != root.environment
@@ -1474,7 +1486,9 @@ def _plan_publication(
                     "TARGET_IDENTITY",
                     "/id",
                 )
-            require_successor_predecessor(predecessor.id, db, actor, publish=publish)
+            require_successor_predecessor(
+                predecessor.id, db, actor, publish=publish, draft=draft
+            )
         elif major != 1:
             raise invalid(
                 "An independent family starts at 1.0.0",
@@ -1810,6 +1824,7 @@ def plan_publication(
     allow_new_owner: bool = False,
     apply_description_intents: bool = True,
     programmatic: bool = True,
+    draft: bool = False,
 ) -> Plan:
     # Every adapter receives the same sanitized declaration error envelope.
     try:
@@ -1821,6 +1836,7 @@ def plan_publication(
             allow_new_owner=allow_new_owner,
             apply_description_intents=apply_description_intents,
             programmatic=programmatic,
+            draft=draft,
         )
     except HTTPException as exc:
         if isinstance(exc.detail, dict):
@@ -2564,6 +2580,7 @@ def create_draft(
             actor,
             publish=True,
             allow_new_owner=True,
+            draft=isinstance(actor, ApplicationPrincipal),
         )
         # Drafts reserve family identity and create ownership work, so they require creation permission now.
         require_product_contribution(

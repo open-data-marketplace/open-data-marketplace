@@ -130,9 +130,9 @@ def create_application(
     validate_domain(db, data)
     set_audit_actor(db, actor)
     application = ExternalApplication(
-        **data.model_dump(exclude={"scan_permissions"}),
+        **data.model_dump(exclude={"scan_permissions", "api_permissions"}),
         domain_role="reader",
-        permissions=sorted(PUBLICATION_PERMISSIONS | set(data.scan_permissions)),
+        permissions=sorted(set(data.api_permissions or data.scan_permissions)),
         created_by_id=actor.id,
     )
     db.add(application)
@@ -151,10 +151,20 @@ def update_application(
     application = get_application(db, actor, application_id, lock=True)
     validate_domain(db, data)
     set_audit_actor(db, actor)
-    for key, value in data.model_dump(exclude={"scan_permissions"}).items():
+    for key, value in data.model_dump(
+        exclude={"scan_permissions", "api_permissions"}
+    ).items():
         setattr(application, key, value)
     # Older clients must not revoke grants merely by saving the existing registration fields.
-    if "scan_permissions" in data.model_fields_set:
+    if data.api_permissions is not None:
+        # Manual Source grants have their own administrator workflow and are not represented by this selection.
+        source_grants = {
+            permission
+            for permission in application.permissions
+            if permission.startswith("manual_asset_maintenance:")
+        }
+        application.permissions = sorted(source_grants | set(data.api_permissions))
+    elif "scan_permissions" in data.model_fields_set:
         application.permissions = sorted(
             (set(application.permissions) - SCAN_PERMISSIONS)
             | set(data.scan_permissions)
@@ -251,8 +261,5 @@ SCAN_PERMISSIONS: frozenset[ScanPermission] = frozenset(
 
 
 def authenticate_token(db: Session, authorization: str) -> ApplicationPrincipal:
-    # Preserve the existing publication dependency's complete capability requirement.
-    principal = authenticate_application(db, authorization)
-    if not PUBLICATION_PERMISSIONS.issubset(principal.permissions):
-        raise HTTPException(401, "Invalid or inactive application token")
-    return principal
+    # Authentication establishes identity; each operation checks its own grants.
+    return authenticate_application(db, authorization)

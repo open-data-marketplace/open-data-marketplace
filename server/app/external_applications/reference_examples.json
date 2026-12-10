@@ -1,0 +1,543 @@
+{
+  "GET /application/data-products": {
+    "id": "list-products",
+    "title": "List Data Products",
+    "description": "Search published Data Product names and descriptions in the application\u2019s Data Domain."
+  },
+  "GET /application/data-products/{product_id}": {
+    "id": "get-product",
+    "title": "Get a Data Product",
+    "description": "Read a Data Product by its Marketplace ID, including its release and Asset memberships."
+  },
+  "POST /application/data-products": {
+    "id": "stage-product",
+    "title": "Stage a Data Product",
+    "description": "Stage a new Data Product. The Data Product Owner must acknowledge ownership in Marketplace before publication. Reuse the same Idempotency-Key when retrying the same declaration.",
+    "status": "202",
+    "body": {
+      "declaration": {
+        "apiVersion": "v1.1.0",
+        "kind": "DataProduct",
+        "name": "Account register",
+        "version": "1.0.0",
+        "domain": "REPLACE_WITH_DATA_DOMAIN",
+        "type": "subject-oriented",
+        "status": "active",
+        "description": {
+          "purpose": "Make the account register discoverable for governed use."
+        },
+        "customProperties": [
+          {
+            "property": "marketplace",
+            "vendor": "marketplace",
+            "value": {
+              "profile": "marketplace-publishing-v1",
+              "environment": "catalog",
+              "owner_reference_kind": "REPLACE_WITH_OWNER_USERNAME",
+              "update_frequency": "daily"
+            }
+          }
+        ],
+        "outputPorts": [
+          {
+            "name": "account_register",
+            "customProperties": [
+              {
+                "property": "marketplace",
+                "vendor": "marketplace",
+                "value": {
+                  "elements": [
+                    {
+                      "logical_name": "account_register",
+                      "kind": "table",
+                      "qualified_name": "REPLACE_WITH_TABLE_QUALIFIED_NAME"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "confirmed": true
+    }
+  },
+  "POST /application/data-products/{product_id}/validate": {
+    "id": "validate-product",
+    "title": "Validate a declaration",
+    "description": "Check a release declaration and its compatibility before publishing.",
+    "body": {
+      "declaration": {
+        "apiVersion": "v1.1.0",
+        "kind": "DataProduct",
+        "name": "Account register",
+        "version": "1.0.1",
+        "domain": "REPLACE_WITH_DATA_DOMAIN",
+        "type": "subject-oriented",
+        "status": "active",
+        "description": {
+          "purpose": "Make the account register discoverable for governed use."
+        },
+        "customProperties": [
+          {
+            "property": "marketplace",
+            "vendor": "marketplace",
+            "value": {
+              "profile": "marketplace-publishing-v1",
+              "environment": "catalog",
+              "owner_reference_kind": "REPLACE_WITH_OWNER_USERNAME",
+              "update_frequency": "daily"
+            }
+          }
+        ],
+        "outputPorts": [
+          {
+            "name": "account_register",
+            "customProperties": [
+              {
+                "property": "marketplace",
+                "vendor": "marketplace",
+                "value": {
+                  "elements": [
+                    {
+                      "logical_name": "account_register",
+                      "kind": "table",
+                      "qualified_name": "REPLACE_WITH_TABLE_QUALIFIED_NAME"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected_current_version": "1.0.0"
+    }
+  },
+  "PUT /application/data-products/{product_id}": {
+    "id": "publish-product",
+    "title": "Publish a release",
+    "description": "Publish a patch or minor release on an acknowledged Data Product, or stage a new major version for ownership acknowledgement.",
+    "body": {
+      "declaration": {
+        "apiVersion": "v1.1.0",
+        "kind": "DataProduct",
+        "name": "Account register",
+        "version": "1.0.1",
+        "domain": "REPLACE_WITH_DATA_DOMAIN",
+        "type": "subject-oriented",
+        "status": "active",
+        "description": {
+          "purpose": "Make the account register discoverable for governed use."
+        },
+        "customProperties": [
+          {
+            "property": "marketplace",
+            "vendor": "marketplace",
+            "value": {
+              "profile": "marketplace-publishing-v1",
+              "environment": "catalog",
+              "owner_reference_kind": "REPLACE_WITH_OWNER_USERNAME",
+              "update_frequency": "daily"
+            }
+          }
+        ],
+        "outputPorts": [
+          {
+            "name": "account_register",
+            "customProperties": [
+              {
+                "property": "marketplace",
+                "vendor": "marketplace",
+                "value": {
+                  "elements": [
+                    {
+                      "logical_name": "account_register",
+                      "kind": "table",
+                      "qualified_name": "REPLACE_WITH_TABLE_QUALIFIED_NAME"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected_current_version": "1.0.0",
+      "confirmed": true
+    }
+  },
+  "GET /application/glossaries": {
+    "id": "list-glossaries",
+    "title": "List Glossaries",
+    "description": "Search public Glossaries in the application\u2019s exact Data Domain."
+  },
+  "GET /application/glossaries/{glossary_id}": {
+    "id": "get-glossary",
+    "title": "Get a Glossary",
+    "description": "Read a public Glossary by its Marketplace ID."
+  },
+  "GET /application/business-terms": {
+    "id": "list-terms",
+    "title": "List Business Terms",
+    "description": "Search published Business Term names and definitions, optionally within one Glossary."
+  },
+  "GET /application/business-terms/{term_id}": {
+    "id": "get-term",
+    "title": "Get a Business Term",
+    "description": "Read canonical published meaning without exposing a separate working draft."
+  },
+  "POST /application/glossaries": {
+    "id": "create-glossary",
+    "title": "Create a Glossary",
+    "description": "Create a public Glossary in the application\u2019s exact Data Domain with an explicit human owner.",
+    "status": "201",
+    "body": {
+      "name": "Account vocabulary",
+      "description": "Shared definitions for accounts.",
+      "glossary_owner_id": 123
+    }
+  },
+  "PUT /application/glossaries/{glossary_id}": {
+    "id": "edit-glossary",
+    "title": "Edit a Glossary",
+    "description": "Replace a public Glossary\u2019s name and description. Both fields are required; privacy, hierarchy, domain and ownership remain unchanged.",
+    "body": {
+      "name": "Account vocabulary",
+      "description": "Updated shared definitions for accounts."
+    }
+  },
+  "POST /application/business-terms": {
+    "id": "create-draft-term",
+    "title": "Create a draft Business Term",
+    "description": "Create a first draft with a human owner and application creator attribution. Published discovery remains published-only; draft reads and application publication require separate explicit grants, or review can use the human workflow.",
+    "status": "201",
+    "body": {
+      "glossary_id": 123,
+      "name": "Account",
+      "definition": "A business account.",
+      "business_term_owner_id": 123,
+      "status": "draft"
+    }
+  },
+  "GET /application/business-terms/{term_id}/relationships": {
+    "id": "list-term-relationships",
+    "title": "List published Term relationships",
+    "description": "Read direct published assertions between canonical published Business Terms in readable public Glossaries in the application\u2019s exact Data Domain."
+  },
+  "GET /application/glossaries/{glossary_id}/relationship-types": {
+    "id": "list-relationship-types",
+    "title": "List Glossary relationship types",
+    "description": "Search bounded public Glossary vocabulary. Optional retired types explain retained assertions without granting maintenance rights."
+  },
+  "GET /application/domain/responsibilities": {
+    "id": "list-domain-responsibilities",
+    "title": "List domain responsibilities",
+    "description": "Find the Data Domain Owner, Lead Data Stewards and Stewards by User ID and display name. Responsibility membership does not establish ownership eligibility."
+  },
+  "GET /application/data-quality/checks": {
+    "id": "list-checks",
+    "title": "List Quality Checks",
+    "description": "List Checks in the application\u2019s Data Domain."
+  },
+  "GET /application/data-quality/checks/{check_id}": {
+    "id": "get-check",
+    "title": "Get a Quality Check",
+    "description": "Read a Check by its Marketplace ID."
+  },
+  "POST /application/data-quality/checks": {
+    "id": "register-check",
+    "title": "Register a Quality Check",
+    "description": "Register a Check on an Asset in the application\u2019s Data Domain.",
+    "status": "201",
+    "body": {
+      "asset_id": 123,
+      "external_check_id": "account-id-required",
+      "name": "Account identifier is required"
+    }
+  },
+  "GET /application/data-quality/checks/{check_id}/results": {
+    "id": "list-results",
+    "title": "List Quality Results",
+    "description": "Read the Result history of a Check."
+  },
+  "POST /application/data-quality/checks/{check_id}/results": {
+    "id": "publish-result",
+    "title": "Publish a Quality Result",
+    "description": "Publish an immutable Result for a Check owned by the application.",
+    "status": "201",
+    "body": {
+      "external_result_id": "pipeline-run-001",
+      "outcome": "pass",
+      "executed_at": "2026-11-21T14:00:00Z"
+    }
+  },
+  "GET /application/data-quality/mappings": {
+    "id": "list-quality-mappings",
+    "title": "List Quality mappings",
+    "description": "Find catalog mappings available for Soda evidence collection."
+  },
+  "POST /application/data-quality/scan-jobs": {
+    "id": "queue-quality-scan",
+    "title": "Queue a Quality scan",
+    "description": "Queue Soda evidence collection for one eligible catalog. Poll the job URL returned in the response.",
+    "status": "202",
+    "body": {
+      "catalog_name": "example_catalog"
+    }
+  },
+  "GET /application/data-quality/scan-jobs/{run_id}": {
+    "id": "get-quality-scan",
+    "title": "Get a Quality scan job",
+    "description": "Read the status and metrics of a job submitted by this application."
+  },
+  "GET /application/assets": {
+    "id": "list-assets",
+    "title": "List Assets",
+    "description": "List discoverable Assets in the application\u2019s Data Domain, with their Data Product usage."
+  },
+  "GET /application/assets/{asset_id}": {
+    "id": "get-asset",
+    "title": "Get an Asset",
+    "description": "Read one discoverable Asset and its Data Product usage."
+  },
+  "PATCH /application/assets/{asset_id}/description": {
+    "id": "update-asset-description",
+    "title": "Update an Asset description",
+    "description": "Set or clear the description of a readable Asset in the application\u2019s Data Domain. Ownership and technical fields are not changed.",
+    "body": {
+      "description": "Business meaning of this Asset."
+    }
+  },
+  "PATCH /application/assets/{asset_id}/ownership": {
+    "id": "update-asset-ownership",
+    "title": "Assign an Asset Data Owner",
+    "description": "Assign or replace the explicit Data Owner by User ID. Send null to clear the assignment and restore normal inheritance. Domain responsibility membership is not required by the existing Asset ownership policy.",
+    "body": {
+      "data_owner_id": 123
+    }
+  },
+  "GET /application/assets/{asset_id}/relationships": {
+    "id": "list-asset-relationships",
+    "title": "List Asset relationships",
+    "description": "Read direct typed relationships whose two Assets are readable in the application\u2019s Data Domain. Provider metadata and hidden endpoint identities are omitted."
+  },
+  "GET /application/assets/{asset_id}/lineage": {
+    "id": "get-asset-lineage",
+    "title": "Read persisted Asset lineage",
+    "description": "Read bounded stored table/column data flow in the application\u2019s exact Data Domain. Traversal stops at unreadable Assets; scope and truncation are explicit. No live provider calls or scans run."
+  },
+  "GET /manual-sources/{source_code}/assets": {
+    "id": "read_assets_manual_sources__source_code__assets_get",
+    "title": "Read Assets",
+    "description": "List Manual Assets using after_id and next_after_id, or supply global_asset_name for one exact current locator. Applications require the separate per-source maintenance grant and exact Source/Asset Data Domain. Keep the opaque version for mutations."
+  },
+  "POST /manual-sources/{source_code}/assets": {
+    "id": "create_asset_manual_sources__source_code__assets_post",
+    "title": "Create Asset",
+    "description": "Create a Table, View or Column on an explicitly granted Manual Source. Replace the illustrative Source code in both the URL and the canonical global name. Columns additionally require their parent locator. Duplicate names remain reserved, including archived Assets.",
+    "status": "201",
+    "body": {
+      "global_asset_name": "legacy_claims::manual://legacy_claims/Policies",
+      "asset_type": "table",
+      "description": "Policy records maintained by the legacy system."
+    }
+  },
+  "PATCH /manual-sources/{source_code}/assets": {
+    "id": "update_asset_manual_sources__source_code__assets_patch",
+    "title": "Update Asset",
+    "description": "Supply the exact current global_asset_name and opaque version from the last read. Omitted metadata is preserved; explicit null clears an optional field. A stale version returns 409. This is a per-source Manual maintenance workflow.",
+    "body": {
+      "global_asset_name": "legacy_claims::manual://legacy_claims/Policies",
+      "version": "REPLACE_WITH_CURRENT_VERSION",
+      "description": "Updated policy metadata."
+    }
+  },
+  "POST /manual-sources/{source_code}/assets/relocate": {
+    "id": "relocate_asset_manual_sources__source_code__assets_relocate_post",
+    "title": "Relocate Asset",
+    "description": "Rename or move a Manual Asset using its current locator and version. A Column also requires the intended parent locator. Table/View renames update child locators atomically and preserve Asset IDs.",
+    "body": {
+      "global_asset_name": "legacy_claims::manual://legacy_claims/Policies",
+      "version": "REPLACE_WITH_CURRENT_VERSION",
+      "new_global_asset_name": "legacy_claims::manual://legacy_claims/ArchivedPolicies"
+    }
+  },
+  "GET /application/scan-scope": {
+    "id": "list-scan-scope",
+    "title": "List catalog scan scope",
+    "description": "Find catalogs this application can scan and the scope revision to send with a submission."
+  },
+  "POST /application/catalog-scan-jobs": {
+    "id": "queue-catalog-scan",
+    "title": "Queue a catalog scan",
+    "description": "Queue a metadata scan for one authorized catalog. Reuse the same Idempotency-Key and body when retrying a submission.",
+    "status": "202",
+    "body": {
+      "source_system_id": 7,
+      "catalog_id": 318,
+      "expected_scope_revision": "REPLACE_WITH_SCOPE_REVISION"
+    }
+  },
+  "GET /application/business-terms/{term_id}/working": {
+    "id": "get-term-workspace",
+    "title": "Read a Term draft workspace",
+    "description": "Read the current draft or published baseline with an authoring grant. Save the returned ETag as ETAG before editing or publishing. Published discovery remains published-only."
+  },
+  "PUT /application/business-terms/{term_id}/working": {
+    "id": "edit-term-draft",
+    "title": "Edit a Term draft",
+    "description": "Save an immutable content draft using the current If-Match ETag. Preserve ownership and hierarchy. A published definition remains served until a separately authorized publication.",
+    "body": {
+      "name": "Account",
+      "definition": "A business account.",
+      "properties": [
+        {
+          "name": "Source",
+          "value": "Finance integration"
+        }
+      ],
+      "change_reason": "Clarify the account definition"
+    }
+  },
+  "POST /application/business-terms/{term_id}/working/publish": {
+    "id": "publish-term",
+    "title": "Publish Term content",
+    "description": "The explicit publication grant authorizes this exact current draft without a separate human approval. Supply its revision_id and current If-Match ETag. Drafts with pending relationship or Product-link proposals require the human workflow.",
+    "body": {
+      "revision_id": 123
+    }
+  },
+  "GET /application/catalog-scan-jobs/{job_id}": {
+    "id": "get-catalog-scan",
+    "title": "Get a catalog scan job",
+    "description": "Poll the job URL to read scan progress and metadata readiness."
+  },
+  "GET /application/issues": {
+    "id": "list-issues",
+    "title": "List Issues",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only."
+  },
+  "GET /application/issues/{issue_id}": {
+    "id": "get-issue",
+    "title": "Get an Issue",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only."
+  },
+  "POST /application/issues": {
+    "id": "create-issue",
+    "title": "Create an Issue",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only.",
+    "body": {
+      "title": "Incorrect account total",
+      "description": "The retained totals differ from the expected account balance.",
+      "severity": "medium",
+      "priority": "medium"
+    },
+    "status": "201"
+  },
+  "PATCH /application/issues/{issue_id}": {
+    "id": "edit-issue",
+    "title": "Update Issue progress",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only.",
+    "body": {
+      "expected_version": 1,
+      "resolution_summary": "The source correction is ready for human verification."
+    }
+  },
+  "PATCH /application/issues/{issue_id}/planning": {
+    "id": "edit-issue-planning",
+    "title": "Update Issue priority and timing",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only.",
+    "body": {
+      "expected_version": 1,
+      "priority": "high"
+    }
+  },
+  "GET /application/issues/{issue_id}/evidence": {
+    "id": "list-issue-evidence",
+    "title": "List Issue evidence",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only."
+  },
+  "POST /application/issues/{issue_id}/evidence": {
+    "id": "add-issue-evidence",
+    "title": "Add Issue evidence",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only.",
+    "body": {
+      "expected_version": 1,
+      "evidence_type": "INVESTIGATION",
+      "explanation": "Reconciliation identified a missing source record."
+    },
+    "status": "201"
+  },
+  "GET /application/issues/{issue_id}/evidence/{evidence_id}/attachment": {
+    "id": "download-issue-evidence",
+    "title": "Download Issue evidence",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only."
+  },
+  "POST /application/issues/{issue_id}/start-triage": {
+    "id": "start-triage-issue",
+    "title": "Start Issue triage",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only.",
+    "body": {
+      "expected_version": 1
+    }
+  },
+  "POST /application/issues/{issue_id}/start": {
+    "id": "start-issue",
+    "title": "Start planned Issue work",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only.",
+    "body": {
+      "expected_version": 1,
+      "reason": "Recorded integration progress update."
+    }
+  },
+  "POST /application/issues/{issue_id}/block": {
+    "id": "block-issue",
+    "title": "Block Issue work",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only.",
+    "body": {
+      "expected_version": 1,
+      "reason": "Recorded integration progress update."
+    }
+  },
+  "POST /application/issues/{issue_id}/unblock": {
+    "id": "unblock-issue",
+    "title": "Resume Issue work",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only.",
+    "body": {
+      "expected_version": 1,
+      "reason": "Recorded integration progress update."
+    }
+  },
+  "PUT /application/lineage/edges": {
+    "id": "write-lineage",
+    "title": "Connect application lineage",
+    "description": "Create or update this application's own directed Data Flow edge. Resolve source and target independently by Asset ID or exact Qualified Name, optionally qualified by source_system_id. Both endpoints must have this exact effective domain, or be unassigned with an unambiguous effective Data Owner on the domain roster. Explicit foreign assignments cannot be overridden. Existing human/provider edges cannot be adopted. General Asset discovery and graph reads keep their existing exact-domain visibility; own-edge receipts support the validated owner fallback.",
+    "body": {
+      "source": { "asset_id": 123 },
+      "target": { "qualified_name": "finance.reporting.accounts", "source_system_id": 7 },
+      "description": "Account data contributes to the reporting table.",
+      "transformation": { "type": "copy", "description": "Refresh account reporting data." }
+    }
+  },
+  "GET /application/lineage/edges/{edge_id}": {
+    "id": "get-owned-lineage",
+    "title": "Read application lineage receipt",
+    "description": "Read a retained edge owned by this application. Current endpoint scope is revalidated, including the unassigned-owner fallback. Hidden, missing and other producers' receipts return 404."
+  },
+  "DELETE /application/lineage/edges/{edge_id}": {
+    "id": "delete-owned-lineage",
+    "title": "Retract application lineage",
+    "description": "Delete only this application's own edge after current endpoint, grant and contribution checks. Retained provider observations return 409. This never deletes Assets or another producer's evidence.",
+    "status": "204"
+  },
+  "POST /application/issues/{issue_id}/submit-for-verification": {
+    "id": "submit-for-verification-issue",
+    "title": "Submit Issue for human verification",
+    "description": "Exact-domain application Issue access; approval decisions remain human-only.",
+    "body": {
+      "expected_version": 1,
+      "reason": "Recorded integration progress update."
+    }
+  }
+}

@@ -18,6 +18,12 @@ def test_single_head_extends_the_grouped_baseline() -> None:
         "pg_0005_reference_data": "pg_0004_database_protections",
         "pg_0006_product_data_format": "pg_0005_reference_data",
         "pg_0007_source_tag_assignments": "pg_0006_product_data_format",
+        "pg_0008_canonical_tag_names": "pg_0007_source_tag_assignments",
+        "pg_0006_application_permissions": "pg_0005_reference_data",
+        "pg_0009_merge_application_access": (
+            "pg_0008_canonical_tag_names",
+            "pg_0006_application_permissions",
+        ),
     }
     revisions = list(scripts.walk_revisions())
     assert {
@@ -28,5 +34,5 @@ def test_single_head_extends_the_grouped_baseline() -> None:
         for revision in revisions
     )
     assert scripts.get_bases() == ["pg_0001_core_schema"]
-    assert scripts.get_heads() == ["pg_0007_source_tag_assignments"]
+    assert scripts.get_heads() == ["pg_0009_merge_application_access"]
     assert len(list((root / "migrations" / "versions").glob("*.py"))) == len(expected)

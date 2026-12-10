@@ -27,7 +27,7 @@ from app.users.model import User
 
 def principal() -> ApplicationPrincipal:
     # Discovery uses an application's own registered domain and read capability, not its token issuer.
-    return ApplicationPrincipal(1, 2, "Pipeline", 10, frozenset({"data_product_get"}))
+    return ApplicationPrincipal(1, 2, "Pipeline", 10, frozenset({"asset_read"}))
 
 
 def values(**changes: object) -> dict[str, object]:
@@ -80,7 +80,7 @@ def database() -> MagicMock:
         name="Pipeline",
         domain_id=10,
         enabled=True,
-        permissions=["data_product_get"],
+        permissions=["asset_read"],
         deleted_at=None,
     )
     credential = ExternalAgentToken(id=2, agent_id=1, revoked_at=None, expires_at=None)

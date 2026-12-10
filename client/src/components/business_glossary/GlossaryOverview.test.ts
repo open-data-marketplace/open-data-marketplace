@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import GlossaryOverview from './GlossaryOverview.vue'
+import CreateGlossaryPage from './CreateGlossaryPage.vue'
 import { chooseSelectOption } from '../../testUtils'
 
 const currentUser = {
@@ -67,6 +68,62 @@ function stubGlossaryData(
 afterEach(() => vi.unstubAllGlobals())
 
 describe('GlossaryOverview', () => {
+  it.each([false, true])(
+    'preserves the creation identity for collection context %s',
+    async (collectionContext) => {
+      // Collections stay green in the shared editor; ordinary Glossaries retain their purple identity.
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([])))
+      const wrapper = mount(CreateGlossaryPage, {
+        props: { currentUser, collectionContext },
+        attachTo: document.body,
+      })
+      await flushPromises()
+      expect(wrapper.get('.entity-hero--bleed').attributes('data-hero-family')).toBe(
+        collectionContext ? 'business-layer' : 'glossary',
+      )
+      expect(wrapper.get('.entity-hero-icon').attributes('data-entity-type')).toBe(
+        collectionContext ? 'business_layer' : 'glossary',
+      )
+      // Creation copy and accessible guidance consistently use the selected container's language.
+      const container = collectionContext ? 'Collection' : 'glossary'
+      expect(wrapper.text()).toContain(`Parent ${container} (optional)`)
+      expect(wrapper.text()).toContain(
+        `Relationships with other ${collectionContext ? 'Collections' : 'glossaries'}`,
+      )
+      expect(wrapper.text()).not.toMatch(
+        collectionContext ? /\bglossar(?:y|ies)\b/i : /\bcollections?\b/i,
+      )
+      expect(wrapper.get('.glossary-guidance').attributes('aria-label')).toBe(
+        collectionContext ? 'Collection guidance' : 'Glossary guidance',
+      )
+      expect(wrapper.get('.glossary-related-links a').attributes('href')).toBe(
+        collectionContext ? '#business-layer' : '#glossary',
+      )
+      await wrapper.get('#glossary-status').trigger('click')
+      expect(document.querySelector('#glossary-status-listbox')?.textContent).toContain(
+        `Restricted ${container} access.`,
+      )
+      wrapper.unmount()
+    },
+  )
+  it('uses Collection wording while loading and after a choice-loading failure', async () => {
+    // Transient states must use the same terminology as the rendered Collection form.
+    let rejectChoices: ((reason: unknown) => void) | undefined
+    const choices = new Promise<Response>((_resolve, reject) => {
+      rejectChoices = reject
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => choices),
+    )
+    const wrapper = mount(CreateGlossaryPage, { props: { currentUser, collectionContext: true } })
+    expect(wrapper.get('[role="status"]').text()).toBe('Loading domains, users and Collections...')
+    rejectChoices?.(null)
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('Collections')
+    expect(wrapper.text()).not.toMatch(/\bglossar(?:y|ies)\b/i)
+    wrapper.unmount()
+  })
   it('announces embedded creation and preserves catalogue filters when the editor cancels', async () => {
     // The parent follows the editor's frame ownership while the catalogue keeps its existing state.
     stubGlossaryData(4)

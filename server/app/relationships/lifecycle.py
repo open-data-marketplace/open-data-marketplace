@@ -17,7 +17,29 @@ from app.data_products.contributions import require_product_contribution
 from app.data_products.model import DataProduct, DataProductBusinessTerm
 from app.data_products.term_membership import require_term_domain
 from app.relationships import repository
+from app.relationships.models.relationship import BusinessTermRelationship
 from app.users.model import User
+
+
+def require_content_only_publication(db: Session, term: BusinessTerm) -> None:
+    # A content-only application grant cannot activate or retire relationship and Product-link proposals.
+    for model, column in (
+        (BusinessTermRelationship, BusinessTermRelationship.subject_term_id),
+        (DataProductBusinessTerm, DataProductBusinessTerm.business_term_id),
+    ):
+        pending = db.scalar(
+            select(model.id)
+            .where(
+                column == term.id,
+                or_(model.state == "draft", model.pending_retirement.is_(True)),
+            )
+            .limit(1)
+        )
+        if pending is not None:
+            raise HTTPException(
+                409,
+                "Draft has pending relationship or Product-link changes; publish it through the human workflow",
+            )
 
 
 def require_product_link_contributions(

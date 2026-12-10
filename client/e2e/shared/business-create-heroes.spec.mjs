@@ -81,6 +81,16 @@ test.beforeEach(async ({ page }) => {
           items: [{ resource_id: 20, capabilities: { edit: true, delete: true } }],
         },
       })
+    if (path === '/authorization/capabilities/domains')
+      // Creation choices retain the fixture's domain authority while exercising the real editor.
+      return route.fulfill({
+        json: {
+          resource_type: url.searchParams.get('resource_type'),
+          items: [
+            { resource_id: domain.id, capabilities: { create: true, manage_ownership: true } },
+          ],
+        },
+      })
     if (path === '/authorization/capabilities')
       return route.fulfill({
         json: {
@@ -390,6 +400,9 @@ test('Business Rules filters preserve visible focus across search and selectors'
 test('Business layer opens Collections first and scopes creation to the active tab', async ({
   page,
 }, testInfo) => {
+  test.setTimeout(120000)
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
   // The first tab is the entry view; keyboard navigation and reload retain predictable catalogue behavior.
   for (const theme of ['light', 'dark']) {
     for (const width of [1440, 1920, 768, 390, 320]) {
@@ -434,6 +447,49 @@ test('Business layer opens Collections first and scopes creation to the active t
         path: testInfo.outputPath(`collections-${width}-${theme}.png`),
         fullPage: true,
       })
+      // Creating a Collection keeps the catalogue's green identity instead of switching to Glossary purple.
+      const overviewIdentity = await heroGeometry(page)
+      await collectionAction.click()
+      await expect(
+        page.getByRole('heading', { name: 'Create a new Collection', exact: true }),
+      ).toBeVisible()
+      await expect(page.locator('.entity-hero--bleed')).toHaveAttribute(
+        'data-hero-family',
+        'business-layer',
+      )
+      await expect(page.locator('form.glossary-edit-card')).toBeVisible()
+      await expect(page.getByRole('alert')).toHaveCount(0)
+      // Collection labels, guidance and relationship help never fall back to Glossary wording.
+      await expect(page.locator('.glossary-editor-page')).not.toContainText(/\bglossar(?:y|ies)\b/i)
+      await expect(
+        page.getByRole('combobox', { name: 'Parent Collection (optional)', exact: true }),
+      ).toBeVisible()
+      await expect(
+        page.getByRole('link', { name: 'Back to Collections', exact: true }),
+      ).toHaveAttribute('href', '#business-layer')
+      const creationIdentity = await heroGeometry(page)
+      expect(creationIdentity.icon).toBe(overviewIdentity.icon)
+      expect(creationIdentity.iconColor).toBe(overviewIdentity.iconColor)
+      expect(creationIdentity.iconBackground).toBe(overviewIdentity.iconBackground)
+      expect(creationIdentity.background).not.toContain('url(')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      )
+      await page.screenshot({
+        path: testInfo.outputPath(`create-collection-${width}-${theme}.png`),
+      })
+      // Check the status description and longer relationship help where the old wording appeared.
+      await page.locator('#glossary-status').click()
+      await expect(page.getByRole('option', { name: /Private/ })).toContainText(
+        'Restricted Collection access.',
+      )
+      await page.keyboard.press('Escape')
+      await page.locator('.glossary-relationship-settings').scrollIntoViewIfNeeded()
+      await page.screenshot({
+        path: testInfo.outputPath(`collection-relationships-${width}-${theme}.png`),
+      })
+      await page.locator('.entity-hero--bleed a[href="#business-layer"]').click()
+      await expect(collectionAction).toBeVisible()
       await collections.focus()
       await page.keyboard.press('ArrowRight')
       await expect(items).toBeFocused()
@@ -449,6 +505,36 @@ test('Business layer opens Collections first and scopes creation to the active t
       await items.click()
       await page.reload()
       await expect(collections).toHaveAttribute('aria-selected', 'true')
+    }
+  }
+  expect(errors).toEqual([])
+})
+
+test('Glossary creation retains its purple identity', async ({ page }, testInfo) => {
+  // The shared editor still distinguishes Glossaries from green Business layer Collections.
+  for (const theme of ['light', 'dark']) {
+    for (const [width, height] of [
+      [1920, 1080],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await page.goto('/#glossary')
+      await page.evaluate((value) => localStorage.setItem('marketplace-appearance', value), theme)
+      await page.reload()
+      const overviewIdentity = await heroGeometry(page)
+      await page.getByRole('button', { name: 'Create Glossary', exact: true }).click()
+      await expect(
+        page.getByRole('heading', { name: 'Create a new glossary', exact: true }),
+      ).toBeVisible()
+      await expect(page.locator('.entity-hero--bleed')).toHaveAttribute(
+        'data-hero-family',
+        'glossary',
+      )
+      const creationIdentity = await heroGeometry(page)
+      expect(creationIdentity.icon).toBe('book-open')
+      expect(creationIdentity.iconColor).toBe(overviewIdentity.iconColor)
+      await expect(page.getByRole('alert')).toHaveCount(0)
+      await page.screenshot({ path: testInfo.outputPath(`create-glossary-${width}-${theme}.png`) })
     }
   }
 })

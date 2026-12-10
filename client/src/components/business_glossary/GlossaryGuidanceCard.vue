@@ -2,13 +2,20 @@
 import MarketplaceIcon from '../shared/MarketplaceIcon.vue';
 
 withDefaults(
-  defineProps<{ title: string; description: string; linkLabel: string; href?: string }>(),
-  { href: '#glossary' },
+  // Shared guidance names its surrounding workflow for assistive technology.
+  defineProps<{
+    title: string;
+    description: string;
+    linkLabel: string;
+    href?: string;
+    label?: string;
+  }>(),
+  { href: '#glossary', label: 'Glossary guidance' },
 );
 </script>
 
 <template>
-  <section class="glossary-guidance" aria-label="Glossary guidance">
+  <section class="glossary-guidance" :aria-label="label">
     <span class="glossary-guidance__icon"><MarketplaceIcon name="leaf" /></span>
     <div>
       <h2>{{ title }}</h2>

@@ -12,7 +12,8 @@ defineProps<{ term: BusinessTerm; overview: BusinessTermOverview }>();
     <div class="business-term-overview-details__columns">
       <dl>
         <div>
-          <dt>Collection</dt>
+          <!-- Business Terms identify their owning container as a Glossary. -->
+          <dt>Glossary</dt>
           <dd>
             <a :href="`#glossary/${overview.collection.id}`">{{ overview.collection.name }}</a>
           </dd>

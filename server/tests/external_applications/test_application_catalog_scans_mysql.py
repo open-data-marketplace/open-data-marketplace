@@ -76,7 +76,9 @@ def scan_world(world):
                 name="Scan pipeline " + uuid4().hex,
                 description="Isolated scan acceptance",
                 domain_id=domains[0].id,
-                scan_permissions=sorted(applications.SCAN_PERMISSIONS),
+                api_permissions=sorted(
+                    applications.PUBLICATION_PERMISSIONS | applications.SCAN_PERMISSIONS
+                ),
             ),
         )
         token, secret = applications.issue_token(
@@ -458,7 +460,9 @@ def test_stale_conflict_and_queued_requests_keep_other_application_private(scan_
             name=uuid4().hex,
             description="Same domain",
             domain_id=actor.domain_id,
-            scan_permissions=sorted(applications.SCAN_PERMISSIONS),
+            api_permissions=sorted(
+                applications.PUBLICATION_PERMISSIONS | applications.SCAN_PERMISSIONS
+            ),
         ),
     )
     _, secret = applications.issue_token(
@@ -1049,7 +1053,7 @@ def test_empty_or_disabled_groups_preserve_source_scope(scan_world, active):
     }
 
 
-def test_older_admin_update_preserves_grants_and_new_registrations_default_to_publication_only(
+def test_older_admin_update_preserves_grants_and_new_registrations_default_to_no_access(
     scan_world,
 ):
     # Compatibility is explicit: omission preserves configured grants, an empty selection revokes them.
@@ -1075,7 +1079,7 @@ def test_older_admin_update_preserves_grants_and_new_registrations_default_to_pu
     created = applications.create_application(
         world[0], world[2], data.model_copy(update={"name": uuid4().hex})
     )
-    assert created.scan_permissions == []
+    assert created.scan_permissions == [] and created.api_permissions == []
 
 
 def test_connected_group_needs_no_application_membership(scan_world):

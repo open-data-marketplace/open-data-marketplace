@@ -1,19 +1,183 @@
 # External Applications
 
-Applications can also use [read-only Asset discovery](application-asset-discovery.md)
+Applications with the **Read Assets** permission can use [read-only Asset discovery](application-asset-discovery.md)
 to find retained catalog Assets in their token's Data Domain and inspect compact
 direct Data Product usage, including draft reservations. These reads use the
-existing Product-read capability and do not enable scanning or source management.
+independent `asset_read` capability and do not enable scanning or source management.
+
+Separate `asset_metadata_write` and `asset_ownership_write` grants enable
+[Asset description and explicit Data Owner updates](application-asset-discovery.md#update-descriptions-and-data-ownership).
+They start disabled and require `asset_read`. They grant no technical metadata,
+publication, domain reassignment or User-management authority.
 
 Applications may also receive explicit [catalog scanning permissions](application-catalog-scanning.md).
 These start disabled and are managed independently of publication; they grant no
 source configuration or MCP access.
+
+Independent [relationship and persisted lineage read permissions](application-relationship-lineage-api.md)
+expose direct Asset relationships, published Business Term assertions, Glossary
+relationship vocabulary and bounded technical data flow. Both endpoints of an
+edge must be readable in the application's exact domain. These grants start
+disabled and do not enable graph writes, live provider requests or scans.
+
+The separate `lineage_write` grant enables [application-owned lineage maintenance](application-relationship-lineage-api.md#connect-and-maintain-application-lineage).
+Source and target independently accept Asset IDs or exact Qualified Names. Both
+endpoints must have the application's exact effective Data Domain; only unassigned
+Assets may use an unambiguous effective Data Owner on its domain roster as a
+fallback. Explicit foreign assignments remain forbidden. Existing human/provider
+edges and retained provider observations are protected. The grant starts disabled
+and requires `lineage_read` and `asset_read`; existing presets are unchanged.
 
 The separately granted [Data Quality API](application-data-quality-api.md) reads
 domain-owned Checks, Results and catalog mappings, creates application-owned Checks,
 publishes their Results, and collects Soda evidence for one exact Unity Catalog
 name. Its quality permissions do not enable physical metadata scanning or writes
 to another provider's Checks.
+
+Applications with `glossary_read` can [search public Glossaries and read published
+Business Terms](application-catalogue-read-api.md). The independently selected
+`domain_responsibility_read` grant lists domain owners and stewards by User ID
+and display name. Both grants start disabled, including for existing applications;
+administrators must explicitly select them. Neither grants write or publication
+rights.
+
+Separately selected `glossary_write` and `business_term_create_draft` grants enable
+[public Glossary authoring and first-draft Business Term creation](application-catalogue-read-api.md#glossary-authoring-and-draft-term-creation).
+They require `glossary_read` and start disabled. Writes preserve contribution
+pauses, exact-domain scope, human ownership and application audit attribution;
+they do not authorize Term publication or ownership transfers.
+
+Separate `business_term_read_draft` and `business_term_write` grants enable
+[editing existing Term content](application-catalogue-read-api.md#term-editing-and-publication).
+The independent `glossary_publish` grant authorizes publication of an exact
+current Term content draft without a separate human approval. These grants start
+disabled. Glossaries themselves retain their public/private visibility model;
+they do not have a draft/publication lifecycle. Ownership, hierarchy and pending
+relationship or Product-link proposals remain outside these content APIs.
+
+## Practical developer guides
+
+Open **Developer portal → Guides** for walkthroughs with selectable, copyable
+requests generated from the deployed backend OpenAPI. The page never executes
+an example. Existing Quickstart, Product publication and Quality Result guides
+remain available.
+
+| Guide | Walkthrough |
+| --- | --- |
+| Update Asset descriptions | Select `asset_read` and `asset_metadata_write`, discover the Asset, review its current description, set or clear it, and verify/reconcile uncertain responses. See the [description contract](application-asset-discovery.md#update-descriptions-and-data-ownership). |
+| Scan an authorized catalog | Select current persisted scope and revision, queue one catalog with a retained retry key, poll the owned job and assess metadata readiness separately from publication. See the [scan contract](application-catalog-scanning.md). |
+| Maintain Manual Assets | Obtain an explicit per-source grant, list or look up canonical global names, create a Table/View, apply version-guarded edits and rename while preserving IDs. See [Manual Asset maintenance](#maintain-assets-in-a-manual-source-system). |
+| Update Asset ownership | Enable `asset_read`, `asset_ownership_write` and `domain_responsibility_read`; find an Asset ID, look up a human `user_id`, assign the explicit owner and read back the saved assignment. Clearing ownership restores inheritance. See the [Asset contract](application-asset-discovery.md#update-descriptions-and-data-ownership). |
+| Create a Glossary and Term | Enable `glossary_read`, `glossary_write`, `business_term_create_draft` and the responsibility lookup; choose human owners, check for an existing public Glossary, create the container and retain the draft Term receipt. Optional draft reading and publication have separate grants. See the [authoring contract](application-catalogue-read-api.md#glossary-authoring-and-draft-term-creation). |
+| Edit and publish a Term | Read the workspace and ETag, replace the content, then publish its exact current revision with the separately granted `glossary_publish` permission. Refresh after conflicts and use the human workflow for pending relationship/Product-link proposals. See the [Term contract](application-catalogue-read-api.md#term-editing-and-publication). |
+| Report Issues and progress | Create with a durable UUID request key, append evidence, start human-planned work and submit for verification. Refresh the Issue version after every write; assignment and approval decisions remain human-only. See the [Issue contract](application-issue-api.md). |
+| Read relationships and lineage | Find retained Asset and published Term IDs, read direct relationships and Glossary type vocabulary, then inspect bounded persisted technical lineage. Required graph grants are independent; containment is structural context and an untruncated graph is still only the readable domain subset. See the [graph contract](application-relationship-lineage-api.md). |
+
+Stable guide destinations use `#developer-portal?section=guides&guide=` with
+`asset-description`, `catalog-scanning`, `manual-assets`, `asset-ownership`, `create-glossary-term`, `edit-publish-term`, `issue-progress`
+or `relationships-lineage`. Set
+`BASE_URL` and `APPLICATION_TOKEN`; save selected IDs in the named shell
+variables. Replace numeric IDs and locator/version placeholders inside JSON before
+running: quoted heredocs do not expand shell variables. Each request step explains
+expected results, pagination, error responses and scope restrictions. Asset
+description/ownership and Glossary/Term creation have no ETag or idempotency-key
+contract; reconcile uncertain writes before retrying. Term workspace edits/publication retain their separate ETag
+and exact-revision guards. Issue creation requires a UUID `Idempotency-Key`;
+evidence/progress updates use the current `expected_version`, not that request key.
+Catalog scans use the selected scope revision and a retained submission retry key;
+Manual Asset edits use the opaque `version` from the last read.
+
+Human and shared operations in full Swagger describe their separate role,
+record-ownership and workflow boundaries. See [human API authorization](human-api-authorization.md)
+for interpreting role-grant and conditional alternatives; an administrator is
+not automatically the assigned Product Owner or copied Contract approver.
+
+## API permissions
+
+Separately granted [Issue APIs](application-issue-api.md) support scoped discovery,
+intake, evidence and progress updates. `issue_read`, `issue_create`,
+`issue_evidence_write` and `issue_workflow_write` start disabled. Writes require
+Issue contribution availability and current versions; creation uses a UUID retry
+key. Ownership, plan approval, verification approval, closure and risk acceptance
+remain human decisions. Applications retain their own timeline and audit identity.
+
+Settings → External apps uses the server-owned application API permission catalogue.
+Administrators choose explicit read, write and publication operations within one
+accountable Data Domain. New registrations start with **no API permissions**;
+creating a credential grants no additional authority. Product discovery, Asset
+reads, draft creation, declaration validation and publication are separately
+selectable. Required supporting grants are selected together in Settings.
+
+The catalogue groups Assets, Data Products, Glossaries and Terms, Lineage,
+Data Quality, Issues, Domain responsibilities and Catalog scanning. Unsupported application APIs appear
+as **Not available yet** and cannot be granted. Manual Source grants remain
+separate per-source authorizations and are not replaced by a global permission.
+
+The compact registration form presents each capability independently in a business-area
+matrix. Search and **Selected only** filter the display without changing grants.
+**View affected APIs** opens the complete area's current descriptions, prerequisites
+and HTTP operations without leaving the form. The Developer portal link opens in a
+separate tab so unsaved edits remain available.
+
+**Custom** keeps the current selection. **Catalogue reader**, **Product publisher**
+and **Quality provider** replace it with explicit, reviewed capability lists in
+`client/src/services/applicationPermissionSelection.ts`. Presets are conveniences,
+not stored roles or authorization policies. They include only available capabilities
+and their explicitly listed prerequisites; new capabilities never enter them
+automatically. Manual checkbox changes return the form to Custom. Opening an existing
+application never reapplies a preset or changes its saved grants.
+
+`GET /admin/external-applications/permissions` returns the reviewed catalogue to
+human administrators. Registration inputs accept `api_permissions` as the complete
+selection; `[]` revokes the API catalogue permissions. Omitting it on update preserves the
+saved selection. Separately managed per-source Manual Asset grants are preserved
+when this selection is saved or cleared. Disable the application or revoke its
+credentials to stop all of its access. The legacy `scan_permissions` input still updates only scanning
+and quality grants; do not combine it with `api_permissions` in one request.
+All credentials for a registration share its current grants. Revocation applies
+to the next request without rotating credentials. Existing ownership, workflow,
+provider ownership and exact-domain restrictions continue to apply.
+
+OpenAPI operations carry `x-application-permissions` and `x-application-scope`;
+the root `x-application-permission-groups` contains the same catalogue used by
+Settings. Every documented HTTP operation also carries `x-access`, with separate
+alternatives for Human browser sessions, External agents, External applications
+and anonymous access where supported. Each alternative describes permissions,
+Data Domain scope, conditions and human approval steps. Contextual human rights
+depend on platform roles, domain responsibilities and resource ownership; they
+are evaluated through `/authorization/capabilities`, rather than represented as
+application grants. Anonymous catalogue reads still require sign-in in private
+access mode.
+
+Swagger uses operation-specific `browserSession`, `agentBearer` and
+`applicationBearer` security alternatives. Its operation descriptions render the
+same access metadata, including the human ownership acknowledgement required for
+publication. Bearer permission codes are extension metadata, not OAuth scopes.
+Documentation never bypasses the authentication dependencies or business services.
+
+The Developer portal discovers application-supported operations from `x-access`
+in the deployed OpenAPI document. `x-application-reference` provides grouping,
+stable guide identifiers and optional illustrative examples. Backend presentation
+examples never admit an operation: a new operation must have its reviewed
+permission mapping or the explicit per-source Manual Asset maintenance boundary.
+There is no frontend reference-operation allowlist. Publishing guides also load
+their request examples from the deployed contract; unsupported operations offer no
+stale copyable request. Operations without curated examples derive required write
+fields from their request models. Sample IDs, source codes and body values must be
+replaced before use. Shared publication APIs and
+Manual Source APIs appear alongside `/application` routes.
+
+The application OpenAPI download selects the same operations, keeps their reachable
+request/response schemas, removes browser credential parameters and restricts
+authentication/access alternatives to the application caller. It preserves the
+full contract in memory. Existing guide URLs remain supported; Settings API-details
+links resolve a method/path directly against the deployed contract.
+
+Migration `pg_0006_application_permissions` preserves every stored grant and adds
+`asset_read` only to existing application identities carrying `data_product_get`,
+which previously authorized those Asset reads. Agents are untouched. No new
+Glossary, Lineage or Issue access is enabled. Downgrade refuses existing
+application identities because older code cannot represent selective authority.
 
 ## Registration and credential flow
 
@@ -50,8 +214,8 @@ The administrator API is:
 | DELETE             | `/admin/external-applications/{id}/tokens/{token_id}`        | Revoke                                 |
 | DELETE             | `/admin/external-applications/{id}/tokens/{token_id}/entry`  | Remove credential entry                |
 
-Configuration inputs forbid extra fields, including client type, role, arbitrary
-permissions and capabilities. Publication grants remain server-defined. The optional
+Configuration inputs forbid client type, role and arbitrary internal grants.
+Only available, reviewed API permissions can be selected. The optional
 `scan_permissions` field accepts the three metadata scanning grants and seven
 independent Data Quality grants; older
 clients omitting it preserve existing optional API permissions on update. An immutable
@@ -61,7 +225,10 @@ token routes, and agent IDs cannot be used in application routes.
 
 ## Publication API boundary
 
-Only the following REST operations admit ApplicationPrincipal:
+The legacy publication operations below also admit ApplicationPrincipal under their
+individual grants. The path-based Data Product, Asset, scanning and quality APIs
+are documented in their linked guides; general catalogue and administrator
+endpoints remain outside this application boundary:
 
 | Method | Path                                             | Purpose                                       |
 | ------ | ------------------------------------------------ | --------------------------------------------- |
@@ -100,9 +267,8 @@ that actor kind in Settings → Audit log. Publication channel remains the trust
 
 Use a valid ODPS declaration from the [existing programmatic publication guide](try-programmatic-publication.md).
 Its family, Product, owner, Data Domain and Qualified Names must identify actual
-records authorized for this application's assigned domain. Applications intentionally
-do not gain catalogue-discovery APIs to find these values. Supply them from an
-already authorized publishing configuration. For an existing acknowledged Product,
+records authorized for this application's assigned domain. Use separately granted application Asset and Product discovery to find these
+values, or supply them from an already authorized publishing configuration. For an existing acknowledged Product,
 create a validation envelope and submit it to the actual backend endpoint:
 
 ```bash
@@ -161,23 +327,22 @@ changed content/version/concurrency is revalidated rather than silently overwrit
 
 ## Migration and downgrade
 
-`0101_external_applications` follows `0100_protected_memberships` and adds one head.
-It retains the physical `external_agent` / `external_agent_token` names and all
-existing IDs, relationships and hashes. Existing identities default/backfill to
-`external_agent`. New attribution has a separate application foreign key and a
-three-way exactly-one-actor constraint. Database triggers preserve identity type
-and prevent an application being stored in an agent publication actor column.
-No startup schema mutation or production reset is used.
-
-Downgrade to `0100_protected_memberships` is supported before application identities
-or application attribution exist. It refuses otherwise, including tombstoned
-registrations, rather than erase types or reinterpret historical publishers. Restore
-a compatible backup/deploy the matching release for a lossless rollback once those
-records exist. Existing agent-only data survives the supported downgrade/upgrade.
+The frozen PostgreSQL baseline retains shared `external_agent` and
+`external_agent_token` storage, immutable client discriminators and typed
+application attribution. Migration `pg_0006_application_permissions` preserves
+existing selected grants and the previously implicit Asset-read access without
+changing credentials, identity IDs or publication history. New registrations
+receive no implicit publication rights. Downgrade refuses existing application
+identities because older code cannot represent their selective API authority.
 
 ## Optional Asset description intents
 
-Application publication remains publication-only. An omitted mapped description preserves the catalog value and requires no extra grant. Explicit set/clear requests require independent Asset metadata authority, which applications currently do not have; they receive structured HTTP 403 rather than silently ignored changes. See [the shared publication description contract](data-product-asset-descriptions.md).
+Application publication remains restricted to its selected capabilities. An omitted
+mapped description preserves the catalog value and requires no extra grant.
+Explicit publication set/clear intents still receive structured HTTP 403 rather
+than silently ignored changes. The new description grant authorizes only the
+dedicated Asset PATCH endpoint; it does not expand publication APIs. See
+[the shared publication description contract](data-product-asset-descriptions.md).
 
 ## Maintain Assets in a Manual Source system
 

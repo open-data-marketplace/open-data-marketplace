@@ -1,3 +1,4 @@
+import type { ApplicationApiPermissionGroup } from './generated/application_api_permission_group'
 import { request } from './auth'
 import type { ExternalApplicationConfiguration } from './generated/external_application_configuration'
 import type { ExternalApplicationRead } from './generated/external_application_read'
@@ -7,6 +8,8 @@ import type { ExternalApplicationTokenRead } from './generated/external_applicat
 
 // Application routes share credential lifecycle rules while remaining isolated from MCP agent administration.
 const path = '/admin/external-applications'
+export const listApplicationApiPermissions = () =>
+  request<ApplicationApiPermissionGroup[]>(`${path}/permissions`, 'GET')
 export const listExternalApplications = () => request<ExternalApplicationRead[]>(path, 'GET')
 export const createExternalApplication = (data: ExternalApplicationConfiguration) =>
   request<ExternalApplicationRead>(path, 'POST', data)
