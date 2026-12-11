@@ -17,11 +17,16 @@ from app.audit.context import AuditContext, bind_audit_context
 from app.core.database.session import SessionLocal
 from app.core.security import hash_password
 from app.users.model import User
+from app.users.oidc_settings import auth_settings
 from app.users.password_policy import PASSWORD_REQUIREMENTS, LocalPassword
 
 
 def reset_password(db: Session, username: str, password: str) -> None:
     # Recovery follows the same credential policy as normal account updates.
+    if auth_settings().auth_mode == "oidc":
+        raise ValueError(
+            "Local authentication is disabled; reset passwords with the identity provider."
+        )
     password = TypeAdapter(LocalPassword).validate_python(password)
     user = db.scalar(
         select(User).where(User.username == username).with_for_update(of=User)

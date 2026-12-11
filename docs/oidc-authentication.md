@@ -122,10 +122,39 @@ values into Vite variables, source, tests, logs or screenshots. `.env` is ignore
 | `SESSION_COOKIE_SECURE`                | Accepts case-insensitive `true`/`false` or `1`/`0`, optionally quoted; empty defaults to false. Must be enabled for HTTPS OIDC deployments. |
 | `ENCRYPTION_KEY`                       | Existing shared application encryption/signing key                         |
 
-Local mode requires no OIDC configuration. Enterprise-only mode disables both
-password login and self-registration. Hybrid retains both, but external accounts
+Local mode requires no OIDC configuration. OIDC-only mode disables password login,
+self-registration, administrator creation of password-backed accounts (`POST /users`),
+and local password changes or administrator resets (`PUT /users/{user_id}` with a
+non-null `password`). These valid requests return HTTP 403 with
+`Local authentication is disabled`, including through their `/api` aliases.
+The operator `scripts.reset_password` command also refuses password resets in this mode.
+Profile edits with an omitted or null password, role and responsibility administration,
+and account suspension remain available under their existing authorization rules.
+The profile editor hides password controls using `GET /auth/providers`'s `local` flag;
+the API enforces the same policy independently of the browser.
+Hybrid retains local authentication, but external accounts
 cannot sign in through the password endpoint. Configuration is validated at API
 startup; failures report no credential values.
+
+### Switching an existing deployment to OIDC-only
+
+Changing `AUTH_MODE` to `oidc` with `OIDC_ENABLED=true` does not delete accounts,
+clear password hashes, link identities, or advance session generations. Existing
+password-backed accounts keep their Marketplace profiles, ownership and responsibilities,
+but cannot start a new password session or set/change a local password. Existing
+valid sessions remain usable until the usual expiry or explicit revocation (logout,
+suspension, or another existing revocation action). Switching mode is not a session
+revocation operation; plan any required access cutoff separately.
+
+Verify provider sign-in and administrator access before switching, and apply the
+same policy configuration to every API process. OIDC provisioning still creates
+Marketplace Guest profiles when `OIDC_AUTO_PROVISION=true` and resolves returning
+users by stable provider identity. A matching email never links an existing local
+account or transfers its permissions; arrange administrator access for the intended
+OIDC profile through existing authorized administration. With auto-provisioning
+disabled, the existing provider-identity provisioning requirements still apply.
+Returning to local or hybrid mode makes retained local hashes eligible again under
+the existing account and password rules. No database migration is needed for this policy.
 
 Run the normal Vite development server (port 8080) and FastAPI development server
 (port 8000). The frontend calls `/api`; Vite proxies to the backend. The backend

@@ -700,6 +700,8 @@ The recoverable work after a Unity Catalog generation has been applied: authorit
 
 ## Accounts, permissions and audit
 
+* **OIDC-only authentication**: Deployment policy selected by `AUTH_MODE=oidc` and `OIDC_ENABLED=true`. New sign-ins and profile provisioning use the configured identity provider; local login, self-registration, administrator password-account creation and local password replacement are refused. Marketplace profiles, role administration, saved password hashes and existing valid sessions are retained. Email equality does not link local and provider identities.
+
 * **User record**: A username, first and last names, email address, password hash, platform role, and zero or more domain responsibilities managed by the CRUD API. Platform roles are `guest`, `central_data_steward` and `admin`. Users default to `guest`. Users can edit their own basic details, while admins manage other users, platform roles, and domain responsibilities. The Manage users page and its `/admin/users` API are restricted to admins; the shared `/users` directory remains available for owner metadata and selection in other pages.
 
 * **Referenced User identities**: A bounded display projection for explicitly requested User IDs, including retained disabled owners, without email, account state or domain responsibilities. Catalogue screens request only their referenced people; new owner choices come from bounded enabled-user searches rather than a full directory download.

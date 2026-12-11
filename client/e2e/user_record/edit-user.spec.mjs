@@ -25,6 +25,75 @@ const user = {
   ],
 }
 
+for (const policy of ['oidc', 'unavailable']) {
+  test(`keeps profile administration available with ${policy} password policy`, async ({
+    page,
+  }, testInfo) => {
+    // Unknown or OIDC-only policy must never expose local password controls to an administrator.
+    const writes = []
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.route('**/api/**', async (route) => {
+      const { pathname } = new URL(route.request().url())
+      if (pathname === '/api/auth/providers')
+        return route.fulfill(
+          policy === 'oidc'
+            ? { json: { local: false, microsoft: true, google: false } }
+            : { status: 503, json: { detail: 'Unavailable' } },
+        )
+      if (pathname === '/api/auth/session')
+        return route.fulfill({ json: { ...user, role: 'admin' } })
+      if (pathname === '/api/authorization/capabilities')
+        return route.fulfill({ json: { resource_type: 'user', edit: true } })
+      if (pathname === '/api/admin/users')
+        return route.fulfill({
+          json: { items: [user], total: 1, catalogue_total: 1, offset: 0, limit: 25 },
+        })
+      if (pathname === '/api/domains' || pathname === '/api/admin/domains')
+        return route.fulfill({ json: domains })
+      if (pathname === '/api/users/1' && route.request().method() === 'PUT') {
+        const payload = route.request().postDataJSON()
+        writes.push(payload)
+        return route.fulfill({ json: { ...user, ...payload, roles_and_responsibilities: [] } })
+      }
+      return route.fulfill({ json: [] })
+    })
+    await privateAccessMode(page)
+    await page.goto('/#users')
+    await page.getByRole('button', { name: 'Edit alex.owner' }).click()
+    await expect(page.locator('#edit-firstname')).toBeVisible()
+    await expect(page.locator('#edit-password')).toHaveCount(0)
+    await expect(page.locator('#edit-current-password')).toHaveCount(0)
+    await expect(page.locator('#edit-confirmation')).toHaveCount(0)
+    await expect(page.locator('#edit-role')).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Add role' }).first()).toBeEnabled()
+    for (const theme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: theme })
+      for (const width of [1440, 1024, 390]) {
+        await page.setViewportSize({ width, height: 1000 })
+        await expect
+          .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+          .toBe(true)
+        await page.screenshot({
+          path: testInfo.outputPath(`${policy}-${theme}-${width}.png`),
+          fullPage: true,
+        })
+      }
+    }
+    // A profile save remains keyboard-operable and omits credentials entirely.
+    await page.locator('#edit-firstname').fill('Updated')
+    await page.locator('#edit-firstname').focus()
+    await page.keyboard.press('Tab')
+    await expect(page.locator('#edit-lastname')).toBeFocused()
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click()
+    await expect.poll(() => writes.length).toBe(1)
+    expect(writes[0].firstname).toBe('Updated')
+    expect(writes[0]).not.toHaveProperty('password')
+    expect(writes[0]).not.toHaveProperty('current_password')
+    expect(errors).toEqual([])
+  })
+}
+
 test('edits domain responsibilities and preserves the staged save flow', async ({
   page,
 }, testInfo) => {
@@ -42,6 +111,8 @@ test('edits domain responsibilities and preserves the staged save flow', async (
     if (pathname === '/api/authorization/capabilities')
       return route.fulfill({ json: { resource_type: 'user', edit: true } })
     if (pathname === '/api/auth/session') return route.fulfill({ json: { ...user, role: 'admin' } })
+    if (pathname === '/api/auth/providers')
+      return route.fulfill({ json: { local: true, microsoft: false, google: false } })
     if (pathname === '/api/admin/users')
       return route.fulfill({
         json: { items: [user], total: 1, catalogue_total: 1, offset: 0, limit: 25 },

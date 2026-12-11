@@ -6,15 +6,16 @@ import type { UserUpdate } from '../../services/generated/user_update'
 import EditUserPage from './EditUserPage.vue'
 import { chooseSelectOption } from '../../testUtils'
 
-const { listDomains, updateUser } = vi.hoisted(() => ({
+const { listDomains, updateUser, getAuthProviders } = vi.hoisted(() => ({
   listDomains: vi.fn(),
   updateUser: vi.fn(),
+  getAuthProviders: vi.fn(),
 }))
 
 vi.mock('../../services/domains', () => ({ listDomains }))
 vi.mock('../../services/auth', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/auth')>()
-  return { ...actual, updateUser }
+  return { ...actual, updateUser, getAuthProviders }
 })
 
 const user: User = {
@@ -66,6 +67,7 @@ const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototyp
 
 beforeEach(() => {
   vi.clearAllMocks()
+  getAuthProviders.mockResolvedValue({ local: true, microsoft: false, google: false })
   listDomains.mockResolvedValue(domains)
   updateUser.mockImplementation(async (_id: number, data: UserUpdate) => ({
     ...user,
@@ -112,6 +114,28 @@ afterEach(() => {
 })
 
 describe('EditUserPage domain responsibilities', () => {
+  it.each(['oidc', 'unavailable'])(
+    'hides local password controls when policy is %s',
+    async (policy) => {
+      // Profile and role administration must remain usable without offering a local credential bypass.
+      if (policy === 'oidc') getAuthProviders.mockResolvedValue({ local: false, microsoft: true })
+      else getAuthProviders.mockRejectedValue(new Error('Unavailable'))
+      const wrapper = mountPage()
+      expect(wrapper.find('#edit-password').exists()).toBe(false)
+      await flushPromises()
+      expect(wrapper.find('#edit-password').exists()).toBe(false)
+      expect(wrapper.find('#edit-current-password').exists()).toBe(false)
+      await wrapper.get('#edit-firstname').setValue('Updated')
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(updateUser).toHaveBeenCalledOnce()
+      expect(updateUser.mock.calls[0][1]).toMatchObject({ firstname: 'Updated', role: 'guest' })
+      expect(updateUser.mock.calls[0][1]).not.toHaveProperty('password')
+      expect(updateUser.mock.calls[0][1]).not.toHaveProperty('current_password')
+      wrapper.unmount()
+    },
+  )
+
   it('requires the callers password before submitting a replacement', async () => {
     // Normal users must prove their existing credential before replacing it.
     const wrapper = mountPage(user, false)

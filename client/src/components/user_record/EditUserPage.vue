@@ -12,6 +12,7 @@ import { listDomains, type Domain } from '../../services/domains';
 import {
   DOMAIN_RESPONSIBILITY_DESCRIPTIONS,
   DOMAIN_RESPONSIBILITY_LABELS,
+  getAuthProviders,
   updateUser,
   type User,
   type UserDomainResponsibility,
@@ -106,6 +107,8 @@ const canAddResponsibility = computed(
     !duplicateResponsibility.value,
 );
 const password = ref('');
+// Credential controls stay unavailable until the server confirms local authentication is allowed.
+const localPasswordEnabled = ref(false);
 const confirmation = ref('');
 const currentPassword = ref('');
 const currentPasswordInput = ref<HTMLInputElement | null>(null);
@@ -161,7 +164,7 @@ async function save() {
             })),
           }
         : {}),
-      ...(password.value
+      ...(localPasswordEnabled.value && password.value
         ? {
             password: password.value,
             ...(!props.canEditRole ? { current_password: currentPassword.value } : {}),
@@ -243,6 +246,14 @@ function isProtectedOwner(assignment: ResponsibilityDraft): boolean {
 }
 
 onMounted(async () => {
+  // Provider policy is independent of directory loading, so profile administration survives configuration errors.
+  void getAuthProviders()
+    .then((providers) => {
+      localPasswordEnabled.value = providers.local === true;
+    })
+    .catch(() => {
+      localPasswordEnabled.value = false;
+    });
   try {
     domains.value = await listDomains();
     domainsLoaded.value = true;
@@ -370,14 +381,14 @@ const draftGuard = useUnsavedChanges(
             <section class="user-edit-card" aria-labelledby="account-settings-title">
               <header class="user-edit-card__header">
                 <h2 id="account-settings-title">Account settings</h2>
-                <p>
+                <p v-if="localPasswordEnabled">
                   <template v-if="canEditRole"
                     >As an administrator, enter and confirm a new password to reset this local
                     account. </template
                   >Leave password fields blank to keep the current password.
                 </p>
               </header>
-              <div class="user-form-grid">
+              <div v-if="localPasswordEnabled" class="user-form-grid">
                 <!-- Only self-service changes require the existing password. -->
                 <div v-if="password && !canEditRole" class="form-field">
                   <label for="edit-current-password">Your current password</label>

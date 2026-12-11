@@ -58,6 +58,7 @@ from app.users.domain_responsibility import (
     UserDomainResponsibility,
 )
 from app.users.model import User
+from app.users.oidc_settings import auth_settings
 from app.users.roles import PLATFORM_ROLE_LABELS, PlatformRole
 from app.users.schemas import (
     DBModel,
@@ -115,8 +116,15 @@ def revoke_sessions(cookie: str | None, db: Session) -> None:
         ) from None
 
 
+def require_local_auth() -> None:
+    # OIDC-only deployments delegate credential creation and recovery to the identity provider.
+    if auth_settings().auth_mode == "oidc":
+        raise HTTPException(403, "Local authentication is disabled")
+
+
 def register(data: RegisterRequest, db: Session) -> User:
     # Reject direct registration requests before checking or writing any account data.
+    require_local_auth()
     if not registration_enabled():
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -147,6 +155,8 @@ def register(data: RegisterRequest, db: Session) -> User:
 
 
 def login(data: LoginRequest, db: Session) -> User:
+    # Apply deployment policy even when authentication is called outside the HTTP router.
+    require_local_auth()
     user = db.scalar(select(User).where(User.username == data.username))
     # Only enabled local accounts can use their saved hash.
     eligible_hash = (
@@ -187,6 +197,7 @@ def create_user(user_data: DBModel, db: Session, current_user: User) -> User:
     # Attribute this change before any helper writes or commits.
     set_audit_actor(db, current_user)
     policy.require_admin(current_user, "Only admins can create users")
+    require_local_auth()
     user = User(
         username=user_data.username,
         firstname=user_data.firstname,
@@ -1129,6 +1140,9 @@ def update_user(
         raise HTTPException(403, "Only admins can change account status")
     # Password and access changes share lock order; refresh the locked credential before proof checks.
     password_requested = user_data.password is not None
+    if password_requested:
+        # Reject the entire update before locks or writes; ordinary profile and role edits remain available.
+        require_local_auth()
     access_requested = (
         status_requested or user_data.role is not None or password_requested
     )

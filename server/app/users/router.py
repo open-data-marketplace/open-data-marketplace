@@ -26,7 +26,6 @@ from app.core.security import (
 )
 from app.users import service
 from app.users.model import User
-from app.users.oidc_settings import auth_settings
 from app.users.roles import PlatformRole
 from app.users.schemas import (
     AuthenticatedUser,
@@ -48,12 +47,6 @@ from app.users.schemas import (
 router = APIRouter()
 
 
-def require_local_auth() -> None:
-    # Enterprise-only deployments cannot bypass SSO through registration or passwords.
-    if auth_settings().auth_mode == "oidc":
-        raise HTTPException(403, "Local authentication is disabled")
-
-
 def set_session_cookie(response: Response, user: User) -> None:
     # Issue cookies only for the saved session generation of this account.
     response.set_cookie(
@@ -73,7 +66,6 @@ def set_session_cookie(response: Response, user: User) -> None:
     status_code=status.HTTP_201_CREATED,
 )
 def register(data: RegisterRequest, response: Response, db: DatabaseSession) -> User:
-    require_local_auth()
     user = service.register(data, db)
     set_session_cookie(response, user)
     return user
@@ -81,7 +73,6 @@ def register(data: RegisterRequest, response: Response, db: DatabaseSession) -> 
 
 @router.post("/auth/login", response_model=AuthenticatedUser)
 def login(data: LoginRequest, response: Response, db: DatabaseSession) -> User:
-    require_local_auth()
     user = service.login(data, db)
     set_session_cookie(response, user)
     return user
