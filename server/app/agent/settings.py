@@ -41,6 +41,9 @@ class AgentSettings(Contract):
     max_tool_result_bytes: int = Field(default=65536, ge=1000, le=100000)
     max_concurrent_per_user: int = Field(default=2, ge=1, le=256)
     max_concurrent_global: int = Field(default=8, ge=1, le=1024)
+    # Durable Product reviews cannot accumulate provider work without a deployment bound.
+    max_queued_reviews_per_principal: int = Field(default=32, ge=1, le=100)
+    max_queued_reviews_global: int = Field(default=64, ge=1, le=1000)
     evidence_ttl_hours: int = Field(default=24, ge=1, le=168)
 
     @model_validator(mode="after")

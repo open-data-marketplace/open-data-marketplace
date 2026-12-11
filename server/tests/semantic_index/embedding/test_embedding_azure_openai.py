@@ -139,3 +139,18 @@ def test_hosted_model_registration_is_idempotent_and_mismatch_safe() -> None:
         row.embedding_dimensions = 99
         with pytest.raises(script.ModelError):
             script.register_hosted_model(MagicMock(), info)
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "http://gateway.example",
+        "https://user:password@gateway.example",
+        "https://gateway.example?key=value",
+        "https://gateway.example#fragment",
+    ],
+)
+def test_hosted_embedding_endpoint_requires_safe_https(endpoint):
+    # Credentials and catalogue content may only leave through a validated HTTPS endpoint.
+    with pytest.raises(EmbeddingServiceError):
+        azure_embedding_settings({**ENV, "EMBEDDING_AZURE_ENDPOINT": endpoint})

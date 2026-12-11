@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Generator
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import httpx2 as httpx
 import pytest
@@ -44,12 +44,13 @@ def context(
     )
     db.scalar.return_value = None
     provider = MagicMock()
+    provider.responses.create = AsyncMock()
     provider.responses.create.return_value = MagicMock(
         status="completed", output_text=" A customer uses an insurance product. "
     )
     factory = MagicMock()
-    factory.return_value.__enter__.return_value = provider
-    monkeypatch.setattr(providers, "OpenAI", factory)
+    factory.return_value.__aenter__.return_value = provider
+    monkeypatch.setattr(providers, "AsyncOpenAI", factory)
     monkeypatch.setattr(
         definition_generation,
         "agent_settings",

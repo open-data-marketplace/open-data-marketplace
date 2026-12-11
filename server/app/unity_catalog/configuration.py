@@ -5,6 +5,10 @@ from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
 
+from app.connectors.egress import (
+    SourceTransportDenied,
+    require_authenticated_source_tls,
+)
 from app.source_systems.connection_options import _RedactedConnectionModel
 
 
@@ -78,6 +82,12 @@ class UnityCatalogConnectionOptions(_RedactedConnectionModel):
 
 
 def validate_runtime_host(host: str, options: UnityCatalogConnectionOptions) -> None:
+    # Anonymous discovery carries protected metadata too and shares the production transport policy.
+    try:
+        require_authenticated_source_tls(verified=options.protocol == "https")
+    except SourceTransportDenied as error:
+        # Configuration errors must remain a deliberate 422 response in Pydantic-backed HTTP forms.
+        raise ValueError(error.user_message) from None
     if options.authentication == "bearer" and options.protocol != "https":
         raise ValueError("Unity Catalog bearer authentication requires HTTPS")
     # Standalone/OSS registrations cannot opt into the Databricks-only system table adapter.

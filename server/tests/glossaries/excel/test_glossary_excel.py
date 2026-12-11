@@ -217,3 +217,21 @@ def test_large_but_bounded_workbook_round_trips():
         for index in range(1000)
     ]
     assert len(parse_workbook(build_workbook(7, rows), 7, ExcelSettings())) == 1000
+
+
+def test_resolved_cell_budget_counts_repeated_values():
+    # Repeated definitions must consume the resolved-data budget even when workbook compression is effective.
+    content = build_workbook(
+        7,
+        [
+            workbook_row(definition="x" * 900),
+            workbook_row(term_id="13", definition="x" * 900),
+        ],
+    )
+    with pytest.raises(HTTPException) as error:
+        parse_workbook(content, 7, ExcelSettings(max_resolved_bytes=1024))
+    assert error.value.status_code == 413
+    assert error.value.detail == {
+        "code": "resolved_file_limit",
+        "message": "Workbook exceeds the configured resolved text limit.",
+    }

@@ -49,5 +49,5 @@ def suggest_definition(
     if data.existing_definition:
         context["existing_definition"] = data.existing_definition
     return DataProductDefinitionSuggestionResponse(
-        definition=generate_definition(INSTRUCTIONS, context)
+        definition=generate_definition(INSTRUCTIONS, context, actor.id)
     )

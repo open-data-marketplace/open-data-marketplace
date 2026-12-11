@@ -124,3 +124,15 @@ def test_import_rejects_missing_or_invalid_domain_links(domains):
         LogicalImportRequest(
             name="Customer", filename="c.dbml", content="Table c { id int }", **domains
         )
+
+
+def test_column_ceiling_is_enforced_before_parsing_later_columns(monkeypatch):
+    # A small deployment budget proves early rejection without constructing a large import.
+    from app.logical_data_models import dbml_import_parser as parser
+
+    monkeypatch.setattr(parser, "MAX_IMPORT_COLUMNS", 2)
+    with pytest.raises(HTTPException) as error:
+        parser.parse_dbml(
+            "Table a { first int\nsecond int\nthird int [unsupported: syntax] }"
+        )
+    assert "10,000 columns" in error.value.detail

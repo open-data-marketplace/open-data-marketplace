@@ -1,7 +1,7 @@
 """Context drafting is author-only, bounded, and separate from Use Case persistence."""
 
 import json
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import httpx2 as httpx
 import pytest
@@ -41,12 +41,13 @@ def context(monkeypatch):
     db = MagicMock()
     db.scalar.return_value = None
     provider = MagicMock()
+    provider.responses.parse = AsyncMock()
     provider.responses.parse.return_value = MagicMock(
         status="completed", output_parsed=UseCaseContextDraft(**DRAFT)
     )
     factory = MagicMock()
-    factory.return_value.__enter__.return_value = provider
-    monkeypatch.setattr(providers, "OpenAI", factory)
+    factory.return_value.__aenter__.return_value = provider
+    monkeypatch.setattr(providers, "AsyncOpenAI", factory)
     monkeypatch.setattr(
         suggestions,
         "agent_settings",

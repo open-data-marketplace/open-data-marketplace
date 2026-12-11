@@ -21,7 +21,7 @@ def service(monkeypatch):
     monkeypatch.setattr(
         background,
         "vector_store_settings",
-        lambda: QdrantSettings(url="http://fixture:6333"),
+        lambda: QdrantSettings(url="https://fixture:6333"),
     )
     monkeypatch.setattr(background, "ConfiguredVectorStores", lambda _: stores)
     monkeypatch.setattr(background, "health", AsyncMock())

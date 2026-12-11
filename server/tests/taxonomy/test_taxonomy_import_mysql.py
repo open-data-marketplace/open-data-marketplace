@@ -868,3 +868,42 @@ def test_reimport_preserves_pending_and_completed_reviewed_retirements(
     )
     assert retired_kind.status_code == 200
     assert preview_and_import(import_world).status_code == 200
+
+
+def test_acyclic_import_inspects_each_adjacency_once(
+    import_world: ImportWorld, monkeypatch
+):
+    # A small ordinary hierarchy must be validated in bounded graph work, regardless of how many paths share a node.
+    from collections import defaultdict
+
+    from app.taxonomy import validator
+
+    iterations = []
+
+    class CountedEdges(list):
+        # Count graph visits rather than relying on machine-dependent wall-clock timing.
+        def __iter__(self):
+            self.visits = getattr(self, "visits", 0) + 1
+            iterations.append(self.visits)
+            return super().__iter__()
+
+    class ObservedGraph(defaultdict):
+        # Preserve normal parser behavior while observing adjacency lists allocated by validation.
+        def __missing__(self, key):
+            if self.default_factory is list:
+                self[key] = value = CountedEdges()
+                return value
+            return super().__missing__(key)
+
+    monkeypatch.setattr(validator, "defaultdict", ObservedGraph)
+    content = "@prefix ex: <https://example.test/> . @prefix owl: <http://www.w3.org/2002/07/owl#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+    for number in range(6):
+        content += f'ex:N{number} a owl:Class ; rdfs:label "N{number}" .\n'
+        for parent in range(number):
+            content += f"ex:N{number} rdfs:subClassOf ex:N{parent} .\n"
+    response = client.post(
+        f"/glossaries/{import_world.glossary_id}/taxonomy-import/validate",
+        files=upload(content.encode()),
+    )
+    assert response.status_code == 200 and response.json()["success"], response.text
+    assert iterations and max(iterations) <= 2

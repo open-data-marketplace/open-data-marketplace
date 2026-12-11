@@ -1,5 +1,6 @@
-from collections import defaultdict, deque
+from collections import defaultdict
 from dataclasses import dataclass, replace
+from graphlib import CycleError, TopologicalSorter
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -63,29 +64,6 @@ class TaxonomyImportPlan:
     response: TaxonomyImportValidationResponse
     owner_id: int | None
     source_mappings: dict[str, TaxonomySourceMapping]
-
-
-def _cycle_path(
-    adjacency: dict[TermReference, list[TermReference]],
-    start: TermReference,
-    goal: TermReference,
-) -> list[TermReference] | None:
-    queue: deque[TermReference] = deque([start])
-    parent: dict[TermReference, TermReference | None] = {start: None}
-    while queue:
-        node = queue.popleft()
-        if node == goal:
-            path: list[TermReference] = []
-            current: TermReference | None = node
-            while current is not None:
-                path.append(current)
-                current = parent[current]
-            return list(reversed(path))
-        for neighbour in adjacency[node]:
-            if neighbour not in parent:
-                parent[neighbour] = node
-                queue.append(neighbour)
-    return None
 
 
 def _label_for_reference(
@@ -701,26 +679,29 @@ class TaxonomyImportValidator:
                         adjacency[existing.subject_term_id].append(
                             existing.object_term_id
                         )
+            # Validate the combined hierarchy once; repeated reachability walks make dense imports quadratic.
             for edge in edges:
-                cycle = _cycle_path(adjacency, edge.object, edge.subject)
-                if cycle is not None:
-                    labels = [
-                        _label_for_reference(item, source_terms, terms_by_id)
-                        for item in [edge.subject, *cycle]
-                    ]
-                    errors.append(
-                        TaxonomyImportIssue(
-                            message="Hierarchical relationships would create a cycle: "
-                            + " → ".join(labels),
-                            resource=edge.source_subject_uri,
-                            subject=edge.source_subject_uri,
-                            predicate=edge.predicate_uri,
-                            object=edge.source_object_uri,
-                            resolution="Remove or redirect the cyclic subclass assertion and validate again.",
-                        )
-                    )
-                    continue
                 adjacency[edge.subject].append(edge.object)
+            try:
+                tuple(TopologicalSorter[TermReference](adjacency).static_order())
+            except CycleError as error:
+                cycle = list(reversed(error.args[1]))
+                labels = [
+                    _label_for_reference(item, source_terms, terms_by_id)
+                    for item in cycle
+                ]
+                edge = next((item for item in edges if item.subject in cycle), edges[0])
+                errors.append(
+                    TaxonomyImportIssue(
+                        message="Hierarchical relationships would create a cycle: "
+                        + " → ".join(labels),
+                        resource=edge.source_subject_uri,
+                        subject=edge.source_subject_uri,
+                        predicate=edge.predicate_uri,
+                        object=edge.source_object_uri,
+                        resolution="Remove or redirect the cyclic subclass assertion and validate again.",
+                    )
+                )
 
         preview = TaxonomyImportPreview(
             terms=[

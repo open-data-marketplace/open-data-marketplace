@@ -7,6 +7,7 @@ from openai import APIError, APITimeoutError, RateLimitError
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from app.agent.admission import synchronous_generation
 from app.agent.providers import IncompleteGenerationError, generation_provider
 from app.agent.settings import agent_settings
 from app.authorization.capabilities import effective_capabilities
@@ -58,13 +59,15 @@ def validate_context(
         )
     try:
         # Shared strategic validation rejects unsupported drivers and unjustified High/Critical suggestions.
-        return generation_provider(settings).generate_structured(
-            instructions=INSTRUCTIONS,
-            input=json.dumps(context),
-            text_format=UseCaseContextDraft,
-            max_output_tokens=4096,
-        )
-    except APITimeoutError:
+        with synchronous_generation(actor.id, settings):
+            return generation_provider(settings).generate_structured_with_timeout(
+                timeout_seconds=settings.timeout_seconds,
+                instructions=INSTRUCTIONS,
+                input=json.dumps(context),
+                text_format=UseCaseContextDraft,
+                max_output_tokens=4096,
+            )
+    except (APITimeoutError, TimeoutError):
         raise HTTPException(
             status_code=504, detail="Context validation timed out. Please try again."
         ) from None

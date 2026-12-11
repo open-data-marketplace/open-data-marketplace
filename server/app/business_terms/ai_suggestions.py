@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.agent.admission import synchronous_generation
 from app.agent.providers import IncompleteGenerationError, generation_provider
 from app.agent.settings import agent_settings
 from app.authorization import policy
@@ -220,21 +221,23 @@ def suggest_business_terms(
     }
 
     try:
-        generated = generation_provider(settings).generate_structured(
-            instructions=(
-                BUSINESS_LAYER_INSTRUCTIONS
-                if data.scope == "business_layer"
-                else INSTRUCTIONS
-            ),
-            input=json.dumps(request_context, ensure_ascii=False),
-            text_format=(
-                AiBusinessLayerCandidateBatch
-                if data.scope == "business_layer"
-                else AiBusinessTermCandidateBatch
-            ),
-            max_output_tokens=8_000,
-        )
-    except APITimeoutError:
+        with synchronous_generation(actor.id, settings):
+            generated = generation_provider(settings).generate_structured_with_timeout(
+                timeout_seconds=settings.timeout_seconds,
+                instructions=(
+                    BUSINESS_LAYER_INSTRUCTIONS
+                    if data.scope == "business_layer"
+                    else INSTRUCTIONS
+                ),
+                input=json.dumps(request_context, ensure_ascii=False),
+                text_format=(
+                    AiBusinessLayerCandidateBatch
+                    if data.scope == "business_layer"
+                    else AiBusinessTermCandidateBatch
+                ),
+                max_output_tokens=8_000,
+            )
+    except (APITimeoutError, TimeoutError):
         raise HTTPException(
             status_code=504,
             detail="AI Business Term analysis timed out. Please try again.",

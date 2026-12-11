@@ -326,7 +326,7 @@ def test_foreign_or_unassigned_table_is_rejected_with_domain_error(domain):
         )
     detail = error_detail(error.value)
     assert isinstance(detail, dict)
-    assert detail["code"] == "ASSET_DOMAIN"
+    assert detail["code"] == "QUALIFIED_NAME"
     assert detail["issues"][0]["path"] == ELEMENT_PATH + "/qualified_name"
     db.commit.assert_not_called()
 

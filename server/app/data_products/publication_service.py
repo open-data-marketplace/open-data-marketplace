@@ -490,14 +490,17 @@ def resolve_asset(
     db: Session, actor: Principal, root: RootProfile, mapping: OutputElement
 ) -> Asset:
     # Binary equality is deliberate: the catalog's broader collation is not declaration identity.
-    assets = list(
-        db.scalars(
-            select(Asset)
-            .where(Asset.external_qualified_name.collate("C") == mapping.qualified_name)
-            .order_by(Asset.id)
-        )
+    statement = select(Asset).where(
+        Asset.external_qualified_name.collate("C") == mapping.qualified_name
     )
-    if len(assets) != 1:
+    if isinstance(actor, AgentPrincipal | ApplicationPrincipal):
+        # Foreign and missing Qualified Names have the same resolution result for scoped credentials.
+        statement = statement.where(Asset.effective_domain_id == actor.domain_id)
+    assets = list(db.scalars(statement.order_by(Asset.id)))
+    if len(assets) != 1 or (
+        isinstance(actor, AgentPrincipal | ApplicationPrincipal)
+        and assets[0].effective_domain_id != actor.domain_id
+    ):
         raise invalid(
             "The Qualified Name was not found or is ambiguous in the catalog. Copy the exact Qualified Name from an existing, available Asset.",
             "QUALIFIED_NAME",
@@ -1300,6 +1303,18 @@ def _plan_publication(
         or ((target or data.family_id) and family is None)
     ):
         raise HTTPException(404, "Publication target not found")
+    if isinstance(actor, AgentPrincipal | ApplicationPrincipal):
+        # Do not distinguish a foreign Product, predecessor or Family from a nonexistent identity.
+        if any(
+            product is not None and product.domain_id != actor.domain_id
+            for product in (target, predecessor)
+        ) or (
+            family is not None
+            and not any(
+                product.domain_id == actor.domain_id for product in family_products
+            )
+        ):
+            raise HTTPException(404, "Publication target not found")
     for product in (target, predecessor):
         if product is not None:
             require_publisher(

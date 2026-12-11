@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agent.admission import synchronous_generation
 from app.agent.providers import IncompleteGenerationError, generation_provider
 from app.agent.settings import agent_settings
 from app.assets.model import Asset, AssetType
@@ -208,21 +209,23 @@ def validate_context(
     }
     try:
         # Structured output limits generated values to the editable intake contract.
-        suggestion = generation_provider(settings).generate_structured(
-            instructions=" ".join(
-                [
-                    BASE_INSTRUCTIONS,
-                    SUBJECT_GUIDANCE[data.subject.subject_type],
-                    ISSUE_TYPE_GUIDANCE.get(
-                        data.category or "",
-                        "Use the notes to identify the issue type, or leave it unclassified when uncertain.",
-                    ),
-                ]
-            ),
-            input=json.dumps(prompt_data),
-            text_format=IssueContextSuggestion,
-            max_output_tokens=4096,
-        )
+        with synchronous_generation(actor.id, settings):
+            suggestion = generation_provider(settings).generate_structured_with_timeout(
+                timeout_seconds=settings.timeout_seconds,
+                instructions=" ".join(
+                    [
+                        BASE_INSTRUCTIONS,
+                        SUBJECT_GUIDANCE[data.subject.subject_type],
+                        ISSUE_TYPE_GUIDANCE.get(
+                            data.category or "",
+                            "Use the notes to identify the issue type, or leave it unclassified when uncertain.",
+                        ),
+                    ]
+                ),
+                input=json.dumps(prompt_data),
+                text_format=IssueContextSuggestion,
+                max_output_tokens=4096,
+            )
         # A generated person ID is only usable when it matches the checked roster.
         assignee = next(
             (
@@ -244,7 +247,7 @@ def validate_context(
             **suggestion.model_dump(),
             suggested_assignee_name=assignee.name if assignee else None,
         )
-    except APITimeoutError:
+    except (APITimeoutError, TimeoutError):
         raise HTTPException(
             504, "Context validation timed out. Please try again."
         ) from None

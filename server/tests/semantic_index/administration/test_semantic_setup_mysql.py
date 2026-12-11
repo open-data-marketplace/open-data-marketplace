@@ -84,7 +84,7 @@ def configured(monkeypatch):
     monkeypatch.setattr(
         setup,
         "vector_store_settings",
-        lambda: QdrantSettings(url="http://qdrant.invalid"),
+        lambda: QdrantSettings(url="https://qdrant.invalid"),
     )
     manager = MagicMock(spec=EmbeddingModelManager)
     manager.is_loaded.return_value = False

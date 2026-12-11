@@ -17,6 +17,12 @@ class ExcelSettings(BaseModel):
         default=64 * 1024 * 1024, ge=1024, le=256 * 1024 * 1024
     )
     max_rows: int = Field(default=5000, ge=1, le=20000)
+    # Resolved text counts repeated shared strings once per cell, before staging duplicates the payload.
+    max_resolved_bytes: int = Field(
+        default=8 * 1024 * 1024, ge=1024, le=32 * 1024 * 1024
+    )
+    max_sessions_per_user: int = Field(default=4, ge=1, le=10)
+    max_sessions_global: int = Field(default=16, ge=1, le=64)
     session_hours: int = Field(default=24, ge=1, le=168)
 
 

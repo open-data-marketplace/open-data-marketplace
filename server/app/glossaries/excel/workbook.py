@@ -314,6 +314,7 @@ def parse_workbook(
                     for label in labels
                 ]
                 scanned = 0
+                resolved_bytes = 0
                 for number, row in enumerate(iterator, start=2):
                     scanned += 1
                     if scanned > settings.max_rows:
@@ -339,6 +340,14 @@ def parse_workbook(
                             fail(
                                 "excel_cell_limit",
                                 "A cell exceeds Excel's supported text limit.",
+                            )
+                        # Shared strings are cheap in XLSX but become separate staged cell values.
+                        resolved_bytes += len(value.encode("utf-8")) if value else 0
+                        if resolved_bytes > settings.max_resolved_bytes:
+                            fail(
+                                "resolved_file_limit",
+                                "Workbook exceeds the configured resolved text limit.",
+                                413,
                             )
                         values[key] = value
                     if any(value not in (None, "") for value in values.values()):

@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import httpx2 as httpx
 import pytest
@@ -368,3 +368,68 @@ def test_azure_structured_failures_are_normalized(monkeypatch, finish_reason):
                 text_format=Draft,
                 max_output_tokens=100,
             )
+
+
+@pytest.mark.parametrize("provider_name", ["openai", "azure_openai"])
+def test_bounded_text_generation_uses_the_selected_async_protocol(
+    monkeypatch, provider_name
+):
+    # Deadline-bound editor drafts preserve each provider's established protocol without any network access.
+    settings = (
+        azure_settings()
+        if provider_name == "azure_openai"
+        else AgentSettings(api_key=SecretStr("test"))
+    )
+    adapter = providers.generation_provider(settings)
+    client = MagicMock()
+    client.responses.create = AsyncMock(
+        return_value=MagicMock(status="completed", output_text="Public draft")
+    )
+    choice = MagicMock(finish_reason="stop")
+    choice.message.content = "Azure draft"
+    client.chat.completions.create = AsyncMock(return_value=MagicMock(choices=[choice]))
+    manager = MagicMock()
+    manager.__aenter__.return_value = client
+    monkeypatch.setattr(adapter, "async_client", lambda: manager)
+    text = adapter.generate_text_with_timeout(
+        timeout_seconds=1,
+        instructions="Draft",
+        input="Business context",
+        max_output_tokens=20,
+    )
+    assert text == (
+        "Azure draft" if provider_name == "azure_openai" else "Public draft"
+    )
+    if provider_name == "azure_openai":
+        client.chat.completions.create.assert_awaited_once()
+        client.responses.create.assert_not_awaited()
+    else:
+        client.responses.create.assert_awaited_once()
+        client.chat.completions.create.assert_not_awaited()
+
+
+def test_text_generation_deadline_cancels_the_provider(monkeypatch):
+    # The shared lease cannot expire while a slow provider call continues in the background.
+    cancelled = []
+
+    async def delayed(**kwargs):
+        # A local future models a stalled provider without creating network traffic.
+        try:
+            await asyncio.Future()
+        finally:
+            cancelled.append(True)
+
+    client = MagicMock()
+    client.responses.create = delayed
+    manager = MagicMock()
+    manager.__aenter__.return_value = client
+    adapter = providers.OpenAIAdapter(AgentSettings(api_key=SecretStr("test")))
+    monkeypatch.setattr(adapter, "async_client", lambda: manager)
+    with pytest.raises(TimeoutError):
+        adapter.generate_text_with_timeout(
+            timeout_seconds=0.01,
+            instructions="Draft",
+            input="Business context",
+            max_output_tokens=20,
+        )
+    assert cancelled == [True]

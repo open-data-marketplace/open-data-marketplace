@@ -1,7 +1,8 @@
 """Reserve bounded generation capacity across conversations and API workers."""
 
 import math
-from collections.abc import AsyncGenerator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from datetime import timedelta
 from time import monotonic
 from typing import Annotated
@@ -126,3 +127,16 @@ async def generation_admission() -> AsyncGenerator[GenerationAdmission, None]:
 GenerationAdmissionDependency = Annotated[
     GenerationAdmission, Depends(generation_admission, scope="request")
 ]
+
+
+@contextmanager
+def synchronous_generation(
+    principal_id: int, settings: AgentSettings
+) -> Iterator[None]:
+    # Drafts and durable reviews consume the same cross-worker capacity as Marketplace AI conversations.
+    identifier = str(uuid4())
+    reserve(identifier, principal_id, settings)
+    try:
+        yield
+    finally:
+        release(identifier)

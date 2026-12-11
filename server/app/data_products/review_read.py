@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, defer
 
 from app.data_products.model import DataProduct
 from app.data_products.review import RUBRIC_VERSION, can_retry_data_product_review
+from app.data_products.review_evidence import review_glossary_visibility
 from app.data_products.review_model import DataProductReview
 from app.users.model import User
 
@@ -116,7 +117,9 @@ def summarize(review: DataProductReview | None) -> ProductReviewSummary | None:
     )
 
 
-def summarize_history(review: DataProductReview) -> ProductReviewHistoryRow:
+def summarize_history(
+    review: DataProductReview, *, narratives_visible: bool = True
+) -> ProductReviewHistoryRow:
     # Expose only recorded scores and motivations; older findings remain independent of current evidence.
     summary = summarize(review)
     assert summary is not None
@@ -125,7 +128,9 @@ def summarize_history(review: DataProductReview) -> ProductReviewHistoryRow:
         scores={
             dimension: ProductReviewHistoryScore.model_validate(item)
             for item in review.results
-            if isinstance(item, dict)
+            if narratives_visible
+            and review.rubric_version == RUBRIC_VERSION
+            and isinstance(item, dict)
             and isinstance(dimension := item.get("dimension"), str)
         },
     )
@@ -186,12 +191,13 @@ def read_reviews(
             dimensions=[],
             can_retry=False,
         )
+
     latest = db.scalar(ordered.limit(1))
     completed = db.scalar(
         ordered.where(DataProductReview.status == "completed").limit(1)
     )
     selected = None
-    history: list[ProductReviewHistoryRow] = []
+    history_rows: list[DataProductReview] = []
     total = 0
     if not summary_only:
         selected = completed or latest
@@ -203,16 +209,40 @@ def read_reviews(
             db.scalar(select(func.count()).select_from(DataProductReview).where(scope))
             or 0
         )
-        history = [
-            summarize_history(item)
-            for item in db.scalars(ordered.offset(offset).limit(limit))
-        ]
+        history_rows = list(db.scalars(ordered.offset(offset).limit(limit)))
+    # Fetch only policy references, not whole frozen documents, and share one visibility query across this page.
+    current_ids = {
+        item.id
+        for item in [*history_rows, *([selected] if selected else [])]
+        if item.rubric_version == RUBRIC_VERSION
+    }
+    references = (
+        list(
+            db.execute(
+                select(
+                    DataProductReview.id,
+                    DataProductReview.evidence["public_glossary_ids"],
+                ).where(DataProductReview.id.in_(current_ids))
+            )
+        )
+        if current_ids
+        else []
+    )
+    visibility = review_glossary_visibility(
+        db, [identities for _, identities in references]
+    )
+    visible_ids = {
+        row[0] for row, visible in zip(references, visibility, strict=True) if visible
+    }
     return ProductReviewPage(
         product_name=product.name,
         product_revision=product.last_updated,
         latest_submission=summarize(latest),
         latest_completed=summarize(completed),
-        history=history,
+        history=[
+            summarize_history(item, narratives_visible=item.id in visible_ids)
+            for item in history_rows
+        ],
         total=total,
         can_retry=(
             selected is not None
@@ -227,6 +257,6 @@ def read_reviews(
         dimensions=[
             ProductReviewDimension.model_validate(item) for item in selected.results
         ]
-        if selected
+        if selected and selected.id in visible_ids
         else [],
     )

@@ -13,6 +13,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.config import application_environment
 from app.core.environment import environment_value
 
 from .errors import VectorErrorCode, VectorStoreError
@@ -69,6 +70,17 @@ class QdrantSettings(BaseModel):
             or (port is not None and port < 1)
         ):
             raise ValueError("use an HTTP(S) endpoint without credentials or a path")
+        # Anonymous HTTP is a loopback-only development convenience, never a production transport.
+        production = application_environment() == "PRODUCTION"
+        loopback = url.hostname in {"localhost", "127.0.0.1", "::1"}
+        if url.scheme != "https" and (production or not loopback):
+            raise ValueError("Remote and production Qdrant endpoints require HTTPS")
+        if (
+            production
+            and not loopback
+            and not (self.api_key and self.api_key.get_secret_value().strip())
+        ):
+            raise ValueError("Remote production Qdrant requires an API key")
         if self.api_key and url.scheme != "https":
             raise ValueError("API keys require HTTPS")
         if not self.verify_tls or self.enable_destructive_admin_operations:

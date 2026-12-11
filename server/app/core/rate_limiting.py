@@ -144,7 +144,19 @@ class RateLimitMiddleware:
             for mount in (self.mcp_path, self.canonical_mcp_path)
         ):
             return "mcp"
-        if (method == "GET" and path in {"/search", "/public/search"}) or (
+        if (
+            method == "GET"
+            and (
+                path
+                in {
+                    "/search",
+                    "/public/search",
+                    "/search/suggestions",
+                    "/public/search/suggestions",
+                }
+                or path.startswith("/markdown/")
+            )
+        ) or (
             method == "POST"
             and (
                 path == "/semantic-search"
@@ -180,7 +192,16 @@ class RateLimitMiddleware:
             if scope["type"] == "http"
             else None
         )
-        if category:
+        # Negotiated Markdown uses ordinary catalogue URLs but performs the same database work as document routes.
+        if (
+            category is None
+            and scope["type"] == "http"
+            and scope["method"] == "GET"
+            and b"text/markdown" in dict(scope["headers"]).get(b"accept", b"").lower()
+        ):
+            category = "expensive"
+        # Every HTTP request consumes the global budget; ordinary navigation keeps its separate allowance.
+        if scope["type"] == "http":
             limiter = request_throttle()
             settings = limiter.settings
             request = Request(scope)
@@ -193,11 +214,10 @@ class RateLimitMiddleware:
                 if category in {"expensive", "catalog_submit"}
                 else settings.requests_per_minute
             )
-            limits = [
-                ("global", settings.global_requests_per_minute),
-                (f"{category}:ip:{address}", maximum),
-            ]
-            if category != "auth":
+            limits = [("global", settings.global_requests_per_minute)]
+            if category is not None:
+                limits.append((f"{category}:ip:{address}", maximum))
+            if category is not None and category != "auth":
                 # Cookie-only APIs ignore Authorization, so that header must never replace their user budget.
                 cookie = request.cookies.get(SESSION_COOKIE)
                 claims = read_session_claims(cookie) if cookie else None

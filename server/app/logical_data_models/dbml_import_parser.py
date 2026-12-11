@@ -9,6 +9,9 @@ from dataclasses import dataclass, field
 
 from fastapi import HTTPException
 
+# Reject excess logical Attributes during parsing, before duplicate detection or relationship resolution.
+MAX_IMPORT_COLUMNS = 10000
+
 
 @dataclass
 class Column:
@@ -84,6 +87,7 @@ class Parser:
         self.index = 0
         self.document = Document()
         self.aliases: dict[str, str] = {}
+        self.column_count = 0
 
     def fail(self, message: str, line: int | None = None):
         # Validation names the source line without exposing server exception details.
@@ -242,6 +246,7 @@ class Parser:
         self.lines()
         self.take("{")
         self.lines()
+        column_names: set[str] = set()
         while self.peek() and self.peek() != "}":
             if self.peek().lower() == "note":
                 self.take()
@@ -250,10 +255,14 @@ class Parser:
                 self.indexes(entity)
             else:
                 column = Column(self.name(), self.qualified())
-                if any(
-                    c.name.casefold() == column.name.casefold() for c in entity.columns
-                ):
+                # Check duplicates once per name and reject excess columns before parsing their remaining settings.
+                normalized = column.name.casefold()
+                if normalized in column_names:
                     self.fail(f"Duplicate column: {name}.{column.name}.")
+                column_names.add(normalized)
+                self.column_count += 1
+                if self.column_count > MAX_IMPORT_COLUMNS:
+                    self.fail("Import at most 10,000 columns and 2,000 relationships.")
                 if self.peek() == "(":
                     self.take()
                     parameters = [self.take()]
@@ -376,7 +385,8 @@ class Parser:
         if not self.document.entities or len(self.document.entities) > 500:
             self.fail("Import between 1 and 500 Tables.")
         if (
-            sum(len(e.columns) for e in self.document.entities.values()) > 10000
+            sum(len(e.columns) for e in self.document.entities.values())
+            > MAX_IMPORT_COLUMNS
             or len(self.document.references) > 2000
         ):
             self.fail("Import at most 10,000 columns and 2,000 relationships.")

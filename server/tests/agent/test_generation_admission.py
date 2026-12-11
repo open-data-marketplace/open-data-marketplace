@@ -110,3 +110,33 @@ def test_cancellation_during_reservation_drains_sql_before_release(monkeypatch):
         assert released == identifiers and len(released) == 1
 
     asyncio.run(scenario())
+
+
+def test_synchronous_generation_releases_its_lease_after_failure(monkeypatch):
+    # Failed drafts must return their shared slot just like disconnected conversational responses.
+    reserved, released = [], []
+    monkeypatch.setattr(
+        admission,
+        "reserve",
+        lambda identity, principal, settings: reserved.append((identity, principal)),
+    )
+    monkeypatch.setattr(admission, "release", released.append)
+    with pytest.raises(ValueError):
+        with admission.synchronous_generation(7, AgentSettings()):
+            raise ValueError("provider failure")
+    assert reserved == [(released[0], 7)]
+
+
+def test_synchronous_capacity_refusal_does_not_run_provider(monkeypatch):
+    # Saturation must fail before any provider work starts or another request's lease is released.
+    def refuse(*args):
+        # Model the existing shared ledger's admission refusal.
+        raise HTTPException(429, "busy")
+
+    monkeypatch.setattr(admission, "reserve", refuse)
+    release = MagicMock()
+    monkeypatch.setattr(admission, "release", release)
+    with pytest.raises(HTTPException):
+        with admission.synchronous_generation(7, AgentSettings()):
+            pytest.fail("Generation must not start")
+    release.assert_not_called()

@@ -2340,9 +2340,11 @@ def seed(
 def verify_api(db: Session) -> dict[str, object]:
     """Exercise the real FastAPI projections without starting workers or making outbound requests."""
     from fastapi.testclient import TestClient
+    from httpx2 import Response
 
     from app.core.database.session import get_db
     from app.core.dependencies import get_current_user
+    from app.core.http_retry import read_with_retry_after
     from app.main import app
 
     stored = manifests(db)
@@ -2365,6 +2367,11 @@ def verify_api(db: Session) -> dict[str, object]:
     try:
         # No lifespan context: these in-process reads do not launch workers, notify people or contact connectors.
         client = TestClient(app)
+
+        def read(path: str, *, params: dict[str, int | str] | None = None) -> Response:
+            # Large offline verification cohorts must obey the same global HTTP budget as real consumers.
+            return read_with_retry_after(lambda: client.get(path, params=params))
+
         for item in inventory.values():
             actor[0] = item.verifier
             expected = {
@@ -2377,7 +2384,7 @@ def verify_api(db: Session) -> dict[str, object]:
             offset = 0
             total = 1
             while offset < total:
-                response = client.get(
+                response = read(
                     "/data-issues",
                     params={
                         "data_domain_id": item.domain.id,
@@ -2401,7 +2408,7 @@ def verify_api(db: Session) -> dict[str, object]:
                 expected <= visible,
                 f"{item.domain.name}: seeded records are missing from real paginated APIs",
             )
-            response = client.get(
+            response = read(
                 "/data-issues/summary", params={"data_domain_id": item.domain.id}
             )
             require(
@@ -2411,7 +2418,7 @@ def verify_api(db: Session) -> dict[str, object]:
             for identity in sorted(expected):
                 issue = db.get(DataIssue, identity)
                 assert issue is not None
-                response = client.get(f"/data-issues/{identity}")
+                response = read(f"/data-issues/{identity}")
                 require(
                     response.status_code == 200
                     and response.json()["primary_subject"] is not None,
@@ -2427,22 +2434,20 @@ def verify_api(db: Session) -> dict[str, object]:
                         "CLOSED",
                     )
                     for stage in lifecycle[: lifecycle.index(issue.status)]:
-                        response = client.get(
-                            f"/data-issues/{identity}/lifecycle/{stage}"
-                        )
+                        response = read(f"/data-issues/{identity}/lifecycle/{stage}")
                         require(
                             response.status_code == 200
                             and response.json()["history"] is not None,
                             f"{issue.reference}: historical {stage} snapshot is unavailable",
                         )
                         checked_stages += 1
-                    response = client.get(f"/data-issues/{identity}/revisions")
+                    response = read(f"/data-issues/{identity}/revisions")
                     require(
                         response.status_code == 200 and bool(response.json()),
                         f"{issue.reference}: revision list is unavailable",
                     )
                     for revision in response.json()[:2]:
-                        details_response = client.get(
+                        details_response = read(
                             f"/data-issues/{identity}/revisions/{revision['id']}"
                         )
                         require(
@@ -2457,7 +2462,7 @@ def verify_api(db: Session) -> dict[str, object]:
                     if actor[0].is_disabled:
                         disabled_owners += 1
                     else:
-                        response = client.get(
+                        response = read(
                             "/data-issues",
                             params={
                                 "owner_id": issue.owner_id,
@@ -2478,7 +2483,7 @@ def verify_api(db: Session) -> dict[str, object]:
                     if actor[0].is_disabled:
                         disabled_reporters += 1
                     else:
-                        response = client.get(
+                        response = read(
                             "/data-issues",
                             params={
                                 "reported_by_me": "true",

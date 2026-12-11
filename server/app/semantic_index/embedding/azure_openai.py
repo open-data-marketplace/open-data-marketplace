@@ -6,7 +6,16 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 
 from openai import AzureOpenAI, DefaultHttpxClient, OpenAIError, omit
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    SecretStr,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+)
 
 from app.core.outbound_http import outbound_tls_verification
 
@@ -25,7 +34,7 @@ MODEL_MAX_INPUT_TOKENS = 8191
 class AzureEmbeddingSettings(BaseModel):
     """Connection and model choice for hosted embeddings, supplied by environment variables."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
 
     endpoint: str = Field(min_length=1, max_length=2048)
     api_key: SecretStr
@@ -39,6 +48,23 @@ class AzureEmbeddingSettings(BaseModel):
     dimensions: int = Field(default=1536, ge=1, le=3072)
     timeout_seconds: float = Field(default=30, gt=0, le=300)
     max_retries: int = Field(default=2, ge=0, le=5)
+
+    @field_validator("endpoint")
+    @classmethod
+    def secure_endpoint(cls, value: str) -> str:
+        # Hosted embeddings always transmit a reusable key and catalogue text, including in development.
+        endpoint = TypeAdapter(HttpUrl).validate_python(value)
+        if (
+            endpoint.scheme != "https"
+            or endpoint.username
+            or endpoint.password
+            or endpoint.query
+            or endpoint.fragment
+        ):
+            raise ValueError(
+                "Azure embeddings require a credential-free HTTPS endpoint"
+            )
+        return str(endpoint)
 
 
 def azure_embedding_settings(

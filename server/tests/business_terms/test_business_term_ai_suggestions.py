@@ -89,14 +89,16 @@ def ai_context(
     db.scalar.side_effect = scalar
     db.scalars.side_effect = scalars
     provider = MagicMock()
-    provider.generate_structured.return_value = AiBusinessTermCandidateBatch(
-        suggestions=[
-            AiBusinessTermCandidate(
-                term="Digital Channel",
-                definition="A channel used to access customer services.",
-                source_excerpt="Customers use a digital channel",
-            )
-        ]
+    provider.generate_structured_with_timeout.return_value = (
+        AiBusinessTermCandidateBatch(
+            suggestions=[
+                AiBusinessTermCandidate(
+                    term="Digital Channel",
+                    definition="A channel used to access customer services.",
+                    source_excerpt="Customers use a digital channel",
+                )
+            ]
+        )
     )
     monkeypatch.setattr(
         ai_suggestions, "generation_provider", lambda _settings: provider
@@ -169,7 +171,9 @@ def test_existing_term_context_boundary(
     )
 
     assert response.status_code == 200
-    context = json.loads(provider.generate_structured.call_args.kwargs["input"])
+    context = json.loads(
+        provider.generate_structured_with_timeout.call_args.kwargs["input"]
+    )
     assert context["domain_name"] == "Customer services"
     assert context["domain_description"] == "Products and services for customers."
     assert context["glossary_name"] == "Customer glossary"
@@ -206,7 +210,7 @@ def test_suggestions_remove_normalized_duplicates_and_mark_existing_terms(
         1 if "count(" in str(statement).lower() else None
     )
     db.scalars.side_effect = lambda _statement: _result(terms)
-    provider.generate_structured.return_value = SimpleNamespace(
+    provider.generate_structured_with_timeout.return_value = SimpleNamespace(
         suggestions=[
             AiBusinessTermCandidate(term="digital channel", definition="A route."),
             AiBusinessTermCandidate(
@@ -227,7 +231,7 @@ def test_suggestions_remove_normalized_duplicates_and_mark_existing_terms(
 
 def test_service_caps_provider_results_at_25(ai_context) -> None:
     _actor, _db, provider = ai_context
-    provider.generate_structured.return_value = SimpleNamespace(
+    provider.generate_structured_with_timeout.return_value = SimpleNamespace(
         suggestions=[
             AiBusinessTermCandidate(term=f"Term {index}", definition="A concept.")
             for index in range(30)
@@ -248,19 +252,21 @@ def test_business_layer_suggestions_use_typed_collection_context(ai_context) -> 
     _actor, db, provider = ai_context
     terms = _set_existing_terms(db, 1)
     terms[0].kind = "business_object"
-    provider.generate_structured.return_value = AiBusinessLayerCandidateBatch(
-        suggestions=[
-            AiBusinessLayerCandidate(
-                term="Insurance Policy",
-                definition="An agreement defining insurance coverage.",
-                kind="business_object",
-            ),
-            AiBusinessLayerCandidate(
-                term="Policy effective date",
-                definition="The date on which coverage under a policy starts.",
-                kind="business_attribute",
-            ),
-        ]
+    provider.generate_structured_with_timeout.return_value = (
+        AiBusinessLayerCandidateBatch(
+            suggestions=[
+                AiBusinessLayerCandidate(
+                    term="Insurance Policy",
+                    definition="An agreement defining insurance coverage.",
+                    kind="business_object",
+                ),
+                AiBusinessLayerCandidate(
+                    term="Policy effective date",
+                    definition="The date on which coverage under a policy starts.",
+                    kind="business_attribute",
+                ),
+            ]
+        )
     )
 
     response = client.post(
@@ -273,7 +279,7 @@ def test_business_layer_suggestions_use_typed_collection_context(ai_context) -> 
         "business_object",
         "business_attribute",
     ]
-    call = provider.generate_structured.call_args.kwargs
+    call = provider.generate_structured_with_timeout.call_args.kwargs
     assert call["text_format"] is AiBusinessLayerCandidateBatch
     assert "real-world business entity" in call["instructions"]
     assert "quality, trait or characteristic" in call["instructions"]
@@ -300,7 +306,7 @@ def test_malformed_provider_results_are_sanitized(ai_context) -> None:
         AiBusinessTermCandidateBatch.model_validate(
             {"suggestions": [{"term": "", "definition": "A definition."}]}
         )
-    provider.generate_structured.side_effect = malformed.value
+    provider.generate_structured_with_timeout.side_effect = malformed.value
 
     response = client.post(
         f"/glossaries/{GLOSSARY_ID}/business-terms/ai-suggestions",
@@ -320,7 +326,7 @@ def test_invalid_source_text_is_rejected(ai_context, source_text: str) -> None:
     )
 
     assert response.status_code == 422
-    provider.generate_structured.assert_not_called()
+    provider.generate_structured_with_timeout.assert_not_called()
 
 
 @pytest.mark.parametrize("scope", ["glossary", "business_layer"])
@@ -334,7 +340,7 @@ def test_analysis_requires_term_creation_authority(ai_context, scope: str) -> No
     )
 
     assert response.status_code == 403
-    provider.generate_structured.assert_not_called()
+    provider.generate_structured_with_timeout.assert_not_called()
 
 
 @pytest.mark.parametrize(

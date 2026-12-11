@@ -56,6 +56,7 @@ from app.core.logging import (
 from app.core.outbound_http import initialize_outbound_tls
 from app.core.public_config import router as public_config_router
 from app.core.rate_limiting import RateLimitMiddleware, request_throttle
+from app.core.request_body import RequestBodyLimitMiddleware
 from app.core.request_logging import (
     REQUEST_ID,
     RequestLoggingMiddleware,
@@ -300,6 +301,7 @@ app.include_router(users_router)
 app.include_router(oidc_router)
 app.add_middleware(CsrfMiddleware)
 app.add_middleware(RateLimitMiddleware, mcp_path=mcp_settings.path)
+app.add_middleware(RequestBodyLimitMiddleware)
 # Guard MCP aliases and slash redirects too, before routing or any session/protocol processing.
 app.add_middleware(
     McpOriginProtection,

@@ -65,7 +65,9 @@ def context(monkeypatch):
     )
     actor = User(id=7, role="admin", is_disabled=False)
     provider = MagicMock()
-    provider.generate_structured.return_value = IssueContextSuggestion(**DRAFT)
+    provider.generate_structured_with_timeout.return_value = IssueContextSuggestion(
+        **DRAFT
+    )
     monkeypatch.setattr(
         context_suggestions, "generation_provider", lambda settings: provider
     )
@@ -102,7 +104,7 @@ def test_issue_context_uses_current_catalogue_and_option_values(context):
     )
     assert response.status_code == 200
     assert response.json() == {**DRAFT, "suggested_assignee_name": "Alex Example"}
-    arguments = provider.generate_structured.call_args.kwargs
+    arguments = provider.generate_structured_with_timeout.call_args.kwargs
     assert json.loads(arguments["input"]) == {
         "context": "Renewal notes",
         "data_domain": {"name": "Customer", "description": "Customer relationships"},
@@ -134,7 +136,7 @@ def test_issue_context_uses_current_catalogue_and_option_values(context):
 )
 def test_invalid_context_cannot_reach_provider(context, payload):
     assert TestClient(app).post(PATH, json=payload).status_code == 422
-    context[2].generate_structured.assert_not_called()
+    context[2].generate_structured_with_timeout.assert_not_called()
 
 
 def test_disabled_quality_contributions_cannot_generate_issue_drafts(context):
@@ -146,18 +148,18 @@ def test_disabled_quality_contributions_cannot_generate_issue_drafts(context):
     response = TestClient(app).post(PATH, json=REQUEST)
     assert response.status_code == 403
     assert response.json()["detail"]["code"] == "DOMAIN_CONTRIBUTION_DISABLED"
-    provider.generate_structured.assert_not_called()
+    provider.generate_structured_with_timeout.assert_not_called()
 
 
 def test_disabled_reporter_cannot_generate(context):
     context[0].is_disabled = True
     assert TestClient(app).post(PATH, json=REQUEST).status_code == 403
-    context[2].generate_structured.assert_not_called()
+    context[2].generate_structured_with_timeout.assert_not_called()
 
 
 def test_generated_assignee_must_be_on_current_product_roster(context):
     # A model-supplied identity cannot become a suggestion unless the server offered it.
-    context[2].generate_structured.return_value = IssueContextSuggestion(
+    context[2].generate_structured_with_timeout.return_value = IssueContextSuggestion(
         **{**DRAFT, "suggested_assignee_id": 999}
     )
     response = TestClient(app).post(PATH, json=REQUEST)
@@ -203,7 +205,7 @@ def test_generation_failures_explain_the_reason_without_private_details(
         "schema": ValidationError.from_exception_data("private details", []),
         "api": APIError("private details", request=request, body=None),
     }
-    context[2].generate_structured.side_effect = failures[kind]
+    context[2].generate_structured_with_timeout.side_effect = failures[kind]
     response = TestClient(app).post(PATH, json=REQUEST)
     assert response.status_code == status
     assert response.json()["detail"] == detail
@@ -257,7 +259,7 @@ def test_provider_rejections_have_safe_actionable_reasons(
 ):
     # Only known error codes and HTTP statuses inform the message, never provider text.
     request = httpx.Request("POST", "https://ai.example.test")
-    context[2].generate_structured.side_effect = APIStatusError(
+    context[2].generate_structured_with_timeout.side_effect = APIStatusError(
         "private details",
         response=httpx.Response(provider_status, request=request),
         body={"code": code, "message": "private details"},
@@ -331,7 +333,7 @@ def test_subject_metadata_and_guidance_are_specific(
         },
     )
     assert response.status_code == 200
-    arguments = context[2].generate_structured.call_args.kwargs
+    arguments = context[2].generate_structured_with_timeout.call_args.kwargs
     prompt = json.loads(arguments["input"])
     assert prompt["subject"]["type"] == kind
     assert prompt["subject"][expected_field] == expected_value
@@ -372,7 +374,7 @@ def test_quality_category_adds_asset_checks_and_preserves_reporter_choice(
     )
     assert response.status_code == 200
     assert response.json()["category"] == "QUALITY"
-    arguments = context[2].generate_structured.call_args.kwargs
+    arguments = context[2].generate_structured_with_timeout.call_args.kwargs
     prompt = json.loads(arguments["input"])
     assert prompt["selected_issue_type"] == "QUALITY"
     assert prompt["subject"]["quality_checks"] == [
@@ -399,7 +401,7 @@ def test_wrong_domain_and_unsupported_subject_do_not_generate(context):
         ).status_code
         == 422
     )
-    context[2].generate_structured.assert_not_called()
+    context[2].generate_structured_with_timeout.assert_not_called()
 
 
 def test_asset_requires_a_responsible_domain_before_generation(context, monkeypatch):
@@ -416,7 +418,7 @@ def test_asset_requires_a_responsible_domain_before_generation(context, monkeypa
         },
     )
     assert response.status_code == 422
-    context[2].generate_structured.assert_not_called()
+    context[2].generate_structured_with_timeout.assert_not_called()
 
 
 def test_issue_context_uses_expensive_request_budget():

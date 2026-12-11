@@ -35,6 +35,7 @@ from tests.core.logging_test_helpers import (
     metadata_fixture_arguments,
     production_tls_environment,
 )
+from tests.core.test_outbound_tls import make_test_tls_context
 
 pytestmark = pytest.mark.skipif(
     not (engine.url.database or "").endswith("_test"),
@@ -88,16 +89,16 @@ def test_api_startup_consumes_an_authorized_scan_in_a_separate_process(
             # Provider request output is unnecessary for this controlled integration check.
             pass
 
+    # Production workers discover metadata through a real, trusted HTTPS fixture.
+    tls, root_ca = make_test_tls_context(tmp_path)
+    monkeypatch.setenv("EXTRA_CA_CERTS", str(root_ca))
     server = ThreadingHTTPServer(("127.0.0.1", 0), CatalogFixture)
+    server.socket = tls.wrap_socket(server.socket, server_side=True)
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    # The disposable anonymous loopback server returns complete, unfiltered fixture listings.
-    monkeypatch.setenv(
-        "UNITY_CATALOG_HTTP_AUTHORITATIVE_OSS_PORT", str(server.server_port)
-    )
     # Approve only the disposable provider endpoint for the production-mode worker.
     monkeypatch.setenv(
-        "SOURCE_EGRESS_ALLOWLIST", json.dumps([f"127.0.0.1:{server.server_port}"])
+        "SOURCE_EGRESS_ALLOWLIST", json.dumps([f"localhost:{server.server_port}"])
     )
     with factory() as db, db.begin():
         actor = User(
@@ -117,11 +118,11 @@ def test_api_startup_consumes_an_authorized_scan_in_a_separate_process(
             SourceSystemConnection(
                 source_system_id=source.id,
                 connector_type="unity_catalog",
-                host="127.0.0.1",
+                host="localhost",
                 port=server.server_port,
                 username="metadata_reader",
                 connection_options_json={
-                    "protocol": "http",
+                    "protocol": "https",
                     "authentication": "none",
                     "scan_all_catalogs": True,
                 },

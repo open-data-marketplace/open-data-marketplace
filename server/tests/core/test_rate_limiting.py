@@ -376,3 +376,56 @@ def test_branding_aliases_share_the_existing_expensive_budget(guarded):
     assert response.status_code == 429
     assert "Retry-After" in response.headers
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/search/suggestions",
+        "/public/search/suggestions",
+        "/markdown/index.md",
+        "/api/markdown/data-products.md",
+    ],
+)
+def test_catalogue_projections_share_expensive_budget(guarded, path):
+    # Anonymous projections consume the same bounded database allowance as full catalogue search.
+    application, _, calls = guarded
+    client = TestClient(application)
+    assert [client.get(path).status_code for _ in range(3)] == [200, 200, 429]
+    assert len(calls) == 2
+
+
+def test_global_budget_covers_uncategorized_routes(guarded):
+    # Choosing an ordinary URL cannot evade the process-wide request ceiling.
+    application, limiter, _ = guarded
+    limiter.settings = limiter.settings.model_copy(
+        update={"global_requests_per_minute": 2}
+    )
+    statuses = [
+        TestClient(application, client=(str(i), 1)).get("/users").status_code
+        for i in range(3)
+    ]
+    assert statuses == [200, 200, 429]
+
+
+def test_negotiated_markdown_uses_the_document_budget(guarded):
+    # Accept negotiation cannot obtain an unmetered alternate spelling of a Markdown document.
+    application, _, _ = guarded
+    client = TestClient(application)
+    assert [
+        client.get("/data-products/1", headers={"Accept": "text/markdown"}).status_code
+        for _ in range(3)
+    ] == [200, 200, 429]
+
+
+def test_markdown_accept_does_not_replace_authentication_budget(guarded):
+    # Content negotiation cannot move an OIDC login into the more permissive catalogue allowance.
+    application, limiter, _ = guarded
+    limiter.settings = limiter.settings.model_copy(
+        update={"expensive_requests_per_minute": 10}
+    )
+    client = TestClient(application)
+    assert [
+        client.get("/auth/oidc/login", headers={"Accept": "text/markdown"}).status_code
+        for _ in range(3)
+    ] == [200, 200, 429]

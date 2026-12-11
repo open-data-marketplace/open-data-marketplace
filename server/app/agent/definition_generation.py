@@ -5,11 +5,14 @@ import json
 from fastapi import HTTPException
 from openai import APIError, APITimeoutError, RateLimitError
 
+from app.agent.admission import synchronous_generation
 from app.agent.providers import IncompleteGenerationError, generation_provider
 from app.agent.settings import agent_settings
 
 
-def generate_definition(instructions: str, context: dict[str, str]) -> str:
+def generate_definition(
+    instructions: str, context: dict[str, str], principal_id: int
+) -> str:
     # Keep provider availability, error handling and output limits consistent across editors.
     settings = agent_settings()
     if not settings.ready or settings.api_key is None:
@@ -19,12 +22,14 @@ def generate_definition(instructions: str, context: dict[str, str]) -> str:
 
     # Draft generation shares the configured provider with Marketplace AI.
     try:
-        definition = generation_provider(settings).generate_text(
-            instructions=instructions,
-            input=json.dumps(context),
-            max_output_tokens=2048,
-        )
-    except APITimeoutError:
+        with synchronous_generation(principal_id, settings):
+            definition = generation_provider(settings).generate_text_with_timeout(
+                timeout_seconds=settings.timeout_seconds,
+                instructions=instructions,
+                input=json.dumps(context),
+                max_output_tokens=2048,
+            )
+    except (APITimeoutError, TimeoutError):
         raise HTTPException(
             status_code=504,
             detail="AI definition suggestion timed out. Please try again.",

@@ -63,6 +63,18 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(autouse=True)
+def verification_request_budget(monkeypatch: pytest.MonkeyPatch):
+    # These cases verify whole-catalogue content; dedicated throttle tests exercise refusal and Retry-After at normal limits.
+    from app.core.rate_limiting import request_throttle
+
+    monkeypatch.setenv("EXPENSIVE_RATE_LIMIT_REQUESTS_PER_MINUTE", "60000")
+    monkeypatch.setenv("GLOBAL_RATE_LIMIT_REQUESTS_PER_MINUTE", "600000")
+    request_throttle.cache_clear()
+    yield
+    request_throttle.cache_clear()
+
+
 @pytest.fixture
 def publication(
     monkeypatch: pytest.MonkeyPatch,
@@ -949,3 +961,15 @@ def test_restricted_categories_use_session_and_issue_visibility(publication) -> 
         "Participant-only issue"
         not in client.get(f"/markdown/domains/{ids['domain']}.md").text
     )
+
+
+def test_real_markdown_documents_enforce_the_expensive_budget(publication, monkeypatch):
+    # Broad content fixtures must not obscure the real application's production-default refusal path.
+    from app.core.rate_limiting import request_throttle
+
+    _, client, _ = publication
+    monkeypatch.setenv("EXPENSIVE_RATE_LIMIT_REQUESTS_PER_MINUTE", "1")
+    request_throttle.cache_clear()
+    assert client.get("/markdown/index.md").status_code == 200
+    response = client.get("/markdown/index.md")
+    assert response.status_code == 429 and "Retry-After" in response.headers

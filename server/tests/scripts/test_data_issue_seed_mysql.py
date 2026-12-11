@@ -241,6 +241,18 @@ def seed_catalogue(db: Session, at: datetime) -> None:
         recalculate_asset_assessments(db, quality_assets, commit=False, now=at)
 
 
+@pytest.fixture(autouse=True)
+def verification_request_budget(monkeypatch: pytest.MonkeyPatch):
+    # These cases verify whole-catalogue content; dedicated throttle tests exercise refusal and Retry-After at normal limits.
+    from app.core.rate_limiting import request_throttle
+
+    monkeypatch.setenv("EXPENSIVE_RATE_LIMIT_REQUESTS_PER_MINUTE", "60000")
+    monkeypatch.setenv("GLOBAL_RATE_LIMIT_REQUESTS_PER_MINUTE", "600000")
+    request_throttle.cache_clear()
+    yield
+    request_throttle.cache_clear()
+
+
 @pytest.fixture
 def world(mysql_catalogue) -> Generator[tuple[Session, datetime], None, None]:
     # Keep ordinary tests rollback-only; committed visibility is exercised explicitly below.

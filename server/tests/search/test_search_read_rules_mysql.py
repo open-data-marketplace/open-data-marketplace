@@ -28,6 +28,17 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(autouse=True)
+def search_matrix_budget(monkeypatch):
+    # Authorization matrices exercise search and suggestions together; dedicated throttle tests verify refusal behavior.
+    from app.core.rate_limiting import request_throttle
+
+    monkeypatch.setenv("EXPENSIVE_RATE_LIMIT_REQUESTS_PER_MINUTE", "100")
+    request_throttle.cache_clear()
+    yield
+    request_throttle.cache_clear()
+
+
 @pytest.fixture
 def domain_models(world: World):
     # Equal numeric IDs deliberately identify different records in the two domain families.

@@ -163,6 +163,21 @@ Sensitive APIs return HTTP `429` with `Retry-After` seconds and `Cache-Control:
 no-store` before body parsing or business work. Direct URLs and `/api` aliases
 share their allowance even behind a configured ASGI path prefix. Failed requests also
 count in the rolling 60-second window.
+Request bodies are limited before parsing: JSON input is bounded to 8 MiB,
+other writes to 32 MiB, with an aggregate per-process memory budget equivalent
+to four maximum-size bodies. Received bytes consume that budget until the
+request finishes; small bodies share capacity and slow clients cannot reserve
+unused memory through advertised lengths. Declared and streamed lengths share the limit.
+Oversized input receives `413`; exhausted body capacity receives `429`.
+Individual upload routes retain their own authentication and smaller limits.
+
+Glossary workbook staging additionally limits resolved cell text, independently
+of XLSX ZIP expansion: `GLOSSARY_EXCEL_MAX_RESOLVED_BYTES` defaults to 8 MiB
+(range 1 KiB–32 MiB). Remediation shares that limit. Unexpired import sessions
+are bounded by `GLOSSARY_EXCEL_MAX_SESSIONS_PER_USER` (default 4, range 1–10)
+and `GLOSSARY_EXCEL_MAX_SESSIONS_GLOBAL` (default 16, range 1–64). Admissions
+are serialized in PostgreSQL and saturation returns `429`.
+
 Configured MCP mounts use the same path normalization, including `MCP_PATH=/api/partner-mcp`;
 trailing slashes, child routes and `/api` aliases share the MCP budget.
 
@@ -170,8 +185,8 @@ trailing slashes, child routes and `/api` aliases share the MCP budget.
 | --- | --- | --- |
 | `RATE_LIMIT_REQUESTS_PER_MINUTE` | 60 | MCP HTTP POST requests, including a configured `MCP_PATH` |
 | `AUTH_RATE_LIMIT_REQUESTS_PER_MINUTE` | 10 | Combined password login, registration and OIDC initiation per address |
-| `EXPENSIVE_RATE_LIMIT_REQUESTS_PER_MINUTE` | 20 | Combined generation, semantic search, signed-in or public catalogue search, source connection tests and scan enqueueing |
-| `GLOBAL_RATE_LIMIT_REQUESTS_PER_MINUTE` | 600 | All protected requests across clients |
+| `EXPENSIVE_RATE_LIMIT_REQUESTS_PER_MINUTE` | 20 | Combined generation, semantic search, catalogue search and suggestions, Markdown documents, source connection tests and scan enqueueing |
+| `GLOBAL_RATE_LIMIT_REQUESTS_PER_MINUTE` | 600 | All HTTP requests across clients |
 
 Use positive integers, at most 60,000 for the first three settings and 600,000
 for the global setting. Without category overrides, reducing the base setting
@@ -613,7 +628,9 @@ endpoint. The repository has no Docker/Compose deployment to extend. Run a pinne
 application processes. For local unauthenticated development, use `http://127.0.0.1:6333`.
 For production, use HTTPS, provision a Qdrant API key through the environment/secret
 manager, restrict network access and configure the platform's trusted CA store.
-TLS verification cannot be disabled, and an API key requires HTTPS.
+TLS verification cannot be disabled, and an API key requires HTTPS. Remote HTTP
+endpoints are rejected; anonymous HTTP is restricted to loopback in development.
+Remote production endpoints require a nonblank API key.
 The URL determines HTTPS; no conflicting `QDRANT_HTTPS` switch is needed.
 
 An absent `QDRANT_URL` leaves this optional capability unconfigured. An explicitly
@@ -3504,7 +3521,7 @@ The SDK performs `MARKETPLACE_AGENT_MAX_RETRIES` retries (default two, range 0�
 after the first attempt for 429, connection failures, 408/409 and 5xx responses.
 It respects retry headers and otherwise applies exponential backoff with jitter.
 Chat and business-benefit calls remain bounded by their outer execution deadlines.
-Synchronous draft timeouts apply per attempt, so retries can extend total latency.
+Synchronous draft deadlines include transport retries and cancel outstanding provider work.
 Errors remain sanitized after exhaustion. Size concurrency for the provider
 quota available to the configured credential, including any other clients
 sharing it.
@@ -3514,12 +3531,23 @@ Generation admission is separate from per-minute HTTP throttling. Apply
 the shared admission lock and expiring generation leases. Set
 `MARKETPLACE_AGENT_MAX_CONCURRENT_PER_USER` (default `2`, range `1–256`) and
 `MARKETPLACE_AGENT_MAX_CONCURRENT_GLOBAL` (default `8`, range `1–1024`) consistently
-on every API worker using the same PostgreSQL database. These limits span conversations
+on every API worker using the same PostgreSQL database. These limits span conversations, synchronous editor drafts, Product review dimensions
 and server processes. Busy requests receive `429` with `Retry-After: 5` before
 creating a running turn or calling the provider; capacity-store failures return `503`.
 
-Slots are released after SSE completion, failure, disconnect or setup rejection.
-No database connection stays open during generation. Leases survive deletion of a
+Product review queue admission is also bounded across workers:
+`MARKETPLACE_AGENT_MAX_QUEUED_REVIEWS_PER_PRINCIPAL` defaults to 32 (range 1–100),
+and `MARKETPLACE_AGENT_MAX_QUEUED_REVIEWS_GLOBAL` defaults to 64 (range 1–1000).
+A saturated queue returns `429` before evidence capture or publication commit.
+Machine identities retain their own shared capacity budget independently of their issuers.
+
+Review Term evidence includes only published, non-archived Terms in public Glossaries and public authoritative
+Glossaries behind Collection references. Machine publishers are also restricted to their exact Data Domain. Queued work and saved narratives recheck
+current privacy. Earlier evidence-policy narratives are withheld; stored scores
+remain available without those explanations.
+
+Slots are released after completion, failure, disconnect or setup rejection.
+Conversational generation holds no database connection while calling the provider. Leases survive deletion of a
 User or conversation, so deleting history cannot free still-active work. Crashed
 worker leases expire after the configured generation timeout plus 30 seconds;
 setup consumes the provider's remaining timeout budget. Subsequent admissions reclaim

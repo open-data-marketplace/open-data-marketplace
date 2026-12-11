@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from typing import Protocol
 from urllib.parse import urljoin, urlsplit
 
+from app.core.http_retry import read_with_retry_after
+
 LINK = re.compile(r"\[[^\]\n]*\]\(([^)\s]+)\)")
 ENTITY = re.compile(r"/markdown/([^/]+)/(\d+)\.md$")
 
@@ -48,7 +50,7 @@ def crawl(client: CrawlClient) -> CrawlResult:
         if path in visited:
             continue
         visited.add(path)
-        response = client.get(path)
+        response = read_with_retry_after(lambda target=path: client.get(target))
         assert response.status_code == 200, (
             path,
             response.status_code,

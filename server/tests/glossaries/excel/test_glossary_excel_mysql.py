@@ -879,3 +879,15 @@ def test_committed_session_returns_durable_receipt(world: CreationWorld):
     reviewed = world.client.get(f"{path(world)}/excel-imports/{staged.json()['id']}")
     assert reviewed.json()["commit_result"] == result.json()
     assert count_terms(world) == 1
+
+
+def test_staging_sessions_share_a_per_user_capacity(world: CreationWorld, monkeypatch):
+    # A second otherwise valid upload cannot allocate more temporary storage after the user's quota is full.
+    monkeypatch.setenv("GLOSSARY_EXCEL_MAX_SESSIONS_PER_USER", "1")
+    content = build_workbook(world.glossary.id, [new_row(world, name="First")])
+    endpoint = f"{path(world)}/excel-imports"
+    first = world.client.post(endpoint, files={"file": ("terms.xlsx", content, MIME)})
+    assert first.status_code == 201, first.text
+    second = world.client.post(endpoint, files={"file": ("terms.xlsx", content, MIME)})
+    assert second.status_code == 429
+    assert world.db.scalar(select(func.count()).select_from(ExcelImport)) == 1

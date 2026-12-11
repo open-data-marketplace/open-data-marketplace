@@ -13,6 +13,7 @@ from openai import (
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from app.agent.admission import synchronous_generation
 from app.agent.providers import IncompleteGenerationError, generation_provider
 from app.agent.settings import agent_settings
 from app.data_issues import service
@@ -106,12 +107,16 @@ def suggest_remediation(
     if not settings.ready or settings.api_key is None:
         raise HTTPException(503, "AI action suggestions are unavailable.")
     try:
-        suggestions = generation_provider(settings).generate_structured(
-            instructions=INSTRUCTIONS,
-            input=context.model_dump_json(),
-            text_format=RemediationSuggestions,
-            max_output_tokens=2048,
-        )
+        with synchronous_generation(actor.id, settings):
+            suggestions = generation_provider(
+                settings
+            ).generate_structured_with_timeout(
+                timeout_seconds=settings.timeout_seconds,
+                instructions=INSTRUCTIONS,
+                input=context.model_dump_json(),
+                text_format=RemediationSuggestions,
+                max_output_tokens=2048,
+            )
         suggestions = RemediationSuggestions.model_validate(suggestions.model_dump())
         eligible = {row.id: row for row in candidates}
         if any(
@@ -136,7 +141,7 @@ def suggest_remediation(
                 for action in suggestions.actions
             ]
         )
-    except APITimeoutError:
+    except (APITimeoutError, TimeoutError):
         raise HTTPException(
             504, "Action generation timed out. Please try again."
         ) from None

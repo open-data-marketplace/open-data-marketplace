@@ -2,6 +2,7 @@
 
 import logging
 from collections import defaultdict
+from contextlib import contextmanager
 from threading import get_ident
 from time import monotonic, sleep
 from typing import cast
@@ -32,6 +33,7 @@ from tests.core.logging_test_helpers import (
     metadata_fixture_arguments,
     production_tls_environment,
 )
+from tests.core.test_outbound_tls import make_test_tls_context
 from tests.source_systems.test_scan_policy_mysql import pytestmark as pytestmark
 from tests.source_systems.test_scan_policy_mysql import world as world
 from tests.source_systems.test_unity_concurrency import run_workers
@@ -77,7 +79,8 @@ def children_ready(world, requested_scope=None):
     run_id = run.id
     db.commit()
     for _ in range(10):
-        run_source_system_sync(run_id, session_factory=factory)
+        result = run_source_system_sync(run_id, session_factory=factory)
+        assert result.status != "failed", (result.error_code, result.error_message)
         db.rollback()
         ready = db.scalar(
             select(func.count())
@@ -645,8 +648,50 @@ def test_quantum_limits_are_pinned_until_the_next_run(world, monkeypatch):
             connector.close()
 
 
+@contextmanager
+def production_provider(world, monkeypatch, tmp_path):
+    # Production process probes use a real trusted HTTPS source while retaining the ordinary scanner path.
+    from http.server import BaseHTTPRequestHandler
+
+    from app.source_systems.model import SourceSystemConnection
+
+    tls, root_ca = make_test_tls_context(tmp_path)
+    monkeypatch.setenv("EXTRA_CA_CERTS", str(root_ca))
+    with provider(world, tls=tls) as state:
+
+        def empty_tags(handler: BaseHTTPRequestHandler) -> bool:
+            # This HTTPS source explicitly enumerates an empty tag population rather than omitting that API.
+            if not handler.path.startswith(
+                "/api/2.1/unity-catalog/entity-tag-assignments/"
+            ):
+                return False
+            handler.send_response(200)
+            handler.send_header("Content-Type", "application/json")
+            handler.end_headers()
+            handler.wfile.write(b'{"tag_assignments":[]}')
+            return True
+
+        cast(dict[str, object], state)["respond"] = empty_tags
+        db, _, _, source, _ = world
+        connection = db.scalar(
+            select(SourceSystemConnection).where(
+                SourceSystemConnection.source_system_id == source.id
+            )
+        )
+        assert connection is not None
+        connection.ssl_mode = "required"
+        connection.connection_options_json = {
+            **(connection.connection_options_json or {}),
+            "protocol": "https",
+        }
+        db.commit()
+        yield state
+
+
 @pytest.mark.parametrize("historical", [False, True])
-def test_catalog_cli_restarts_keep_parent_correlation(world, monkeypatch, historical):
+def test_catalog_cli_restarts_keep_parent_correlation(
+    world, monkeypatch, historical, tmp_path
+):
     # Run two separate worker processes against successive quanta of the same durable parent.
     import json
     import os
@@ -658,7 +703,7 @@ def test_catalog_cli_restarts_keep_parent_correlation(world, monkeypatch, histor
     from app.source_systems.scan_logging import HISTORICAL_SCAN_NAMESPACE
 
     monkeypatch.setenv("UNITY_STAGING_DISCOVERY_QUANTUM_PAGES", "1")
-    with provider(world) as state:
+    with production_provider(world, monkeypatch, tmp_path) as state:
         state["rows"].extend(item(f"page_{i}", f"ID_{i}") for i in range(4))
         run_id = children_ready(world)
         db = world[0]
@@ -684,7 +729,7 @@ def test_catalog_cli_restarts_keep_parent_correlation(world, monkeypatch, histor
                     **production_tls_environment(),
                     "SOURCE_EGRESS_ALLOWLIST": json.dumps(
                         [
-                            "127.0.0.1:"
+                            "localhost:"
                             + os.environ["UNITY_CATALOG_HTTP_AUTHORITATIVE_OSS_PORT"]
                         ]
                     ),
@@ -728,7 +773,7 @@ def test_dedicated_pool_forwards_staged_scan_as_complete_json(
     from app.source_systems.model import SourceSystemSyncRun
 
     monkeypatch.setenv("UNITY_STAGING_DISCOVERY_QUANTUM_PAGES", "1")
-    with provider(world) as state:
+    with production_provider(world, monkeypatch, tmp_path) as state:
         state["rows"].extend(item(f"page_{i}", f"ID_{i}") for i in range(4))
         run_id = children_ready(world)
         db = world[0]
@@ -748,7 +793,7 @@ def test_dedicated_pool_forwards_staged_scan_as_complete_json(
                     **production_tls_environment(),
                     "SOURCE_EGRESS_ALLOWLIST": json.dumps(
                         [
-                            "127.0.0.1:"
+                            "localhost:"
                             + os.environ["UNITY_CATALOG_HTTP_AUTHORITATIVE_OSS_PORT"]
                         ]
                     ),

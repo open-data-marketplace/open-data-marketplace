@@ -10,7 +10,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from pydantic import ValidationError
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
@@ -23,6 +23,7 @@ from app.authorization.contributions import require_resource_contribution
 from app.business_terms import service as terms
 from app.business_terms.models.term import BusinessTerm
 from app.business_terms.schemas import BusinessTermCreate, WorkingRevisionWrite
+from app.core.database.locks import lock_transaction
 from app.data_products.model import DataProductBusinessTerm
 from app.glossaries import service as glossary_service
 from app.glossaries.excel import repository
@@ -577,7 +578,29 @@ def stage(
         raise HTTPException(
             422, {"code": "file_type", "message": "Select an .xlsx workbook."}
         )
-    parsed = parse_workbook(content, glossary.id, excel_settings())
+    settings = excel_settings()
+    # Serialize admissions across users and workers so concurrent uploads cannot exceed temporary storage quotas.
+    lock_transaction(db.connection(), "glossary_excel_import_capacity")
+    active = ExcelImport.expires_at > now()
+    total = db.scalar(select(func.count()).select_from(ExcelImport).where(active)) or 0
+    personal = (
+        db.scalar(
+            select(func.count())
+            .select_from(ExcelImport)
+            .where(active, ExcelImport.uploaded_by == actor.id)
+        )
+        or 0
+    )
+    if (
+        total >= settings.max_sessions_global
+        or personal >= settings.max_sessions_per_user
+    ):
+        raise HTTPException(
+            429,
+            "Temporary workbook capacity is full; delete an import or wait for expiry",
+            headers={"Retry-After": "60"},
+        )
+    parsed = parse_workbook(content, glossary.id, settings)
     set_audit_actor(db, actor)
     repository.purge(db, now(), limit=100)
     item = ExcelImport(
@@ -644,6 +667,15 @@ def remediate(
             if key == "properties" and value is not None
             else value
         )
+    # Remediation must not grow a bounded upload into an unbounded staged payload.
+    resolved_bytes = sum(
+        len(value.encode("utf-8"))
+        for staged_row in staged
+        for value in (values if staged_row.id == row.id else staged_row.values).values()
+        if value is not None
+    )
+    if resolved_bytes > excel_settings().max_resolved_bytes:
+        raise HTTPException(413, "Workbook exceeds the configured resolved text limit")
     row.values = values
     save_validation(item, validate(db, glossary, actor, staged))
     item.row_version += 1

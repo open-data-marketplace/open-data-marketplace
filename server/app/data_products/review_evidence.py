@@ -5,8 +5,9 @@ from datetime import UTC, datetime
 
 from pydantic import JsonValue, TypeAdapter
 from pydantic_core import to_jsonable_python
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import ColumnElement, Integer, any_, bindparam, func, or_, select
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.orm import Session, aliased, joinedload
 
 from app.assets.attribute_values import read_value
 from app.assets.default_metamodel import CONTAINS_CODE, DATA_FLOW_CODE
@@ -18,6 +19,11 @@ from app.assets.model import (
     AssetRelationship,
     AssetRelationshipType,
     AssetType,
+)
+from app.authorization.principal import (
+    AgentPrincipal,
+    ApplicationPrincipal,
+    PublicationPrincipal,
 )
 from app.business_terms.asset_mapping import BusinessTermAssetMapping
 from app.business_terms.models.term import BusinessTerm
@@ -37,6 +43,8 @@ from app.data_quality.model import (
     DataQualityExecution,
     DataQualityResult,
 )
+from app.glossaries.model import Glossary
+from app.glossaries.repository import public_visibility_clause
 from app.logical_data_models.model import (
     BusinessAttributeLogicalAttributeMapping,
     BusinessObjectLogicalEntityMapping,
@@ -50,6 +58,38 @@ from app.source_systems.lineage_model import SourceLineageObservation
 from app.use_cases.model import UseCase
 
 JSON_OBJECT = TypeAdapter(dict[str, JsonValue])
+
+
+def public_term_evidence(domain_id: int | None = None) -> ColumnElement[bool]:
+    # Product reviews have a broader audience than private Glossaries, regardless of who submitted them.
+    canonical = aliased(BusinessTerm)
+    source_glossary = aliased(Glossary)
+    source_public = (
+        select(source_glossary.id)
+        .join(canonical, canonical.glossary_id == source_glossary.id)
+        .where(
+            canonical.id == BusinessTerm.referenced_business_concept_id,
+            source_glossary.status == "public",
+            *(
+                [source_glossary.domain_id == domain_id]
+                if domain_id is not None
+                else []
+            ),
+        )
+        .exists()
+    )
+    return (
+        select(Glossary.id)
+        .where(
+            Glossary.id == BusinessTerm.glossary_id,
+            public_visibility_clause(),
+            BusinessTerm.status == "published",
+            BusinessTerm.archived.is_(False),
+            *([Glossary.domain_id == domain_id] if domain_id is not None else []),
+            or_(BusinessTerm.referenced_business_concept_id.is_(None), source_public),
+        )
+        .exists()
+    )
 
 
 def record(record_type: str, identity: int, **fields: object) -> dict[str, JsonValue]:
@@ -86,6 +126,7 @@ def term_record(term: BusinessTerm) -> dict[str, JsonValue]:
         kind=term.kind,
         status=term.status,
         glossary_id=term.glossary_id,
+        source_glossary_id=term.effective_concept.glossary_id,
         archived=term.archived,
     )
 
@@ -228,7 +269,9 @@ def quality_evidence(db: Session, asset_ids: set[int]) -> dict[str, JsonValue]:
     }
 
 
-def linkage_evidence(db: Session, asset_ids: set[int]) -> dict[str, JsonValue]:
+def linkage_evidence(
+    db: Session, asset_ids: set[int], domain_id: int | None
+) -> dict[str, JsonValue]:
     # A physical-to-logical mapping and a business mapping remain distinct evidence.
     entity_links = list(
         db.scalars(
@@ -266,6 +309,7 @@ def linkage_evidence(db: Session, asset_ids: set[int]) -> dict[str, JsonValue]:
     objects = db.execute(
         select(BusinessObjectLogicalEntityMapping, BusinessTerm)
         .join(BusinessTerm)
+        .where(public_term_evidence(domain_id))
         .where(
             BusinessObjectLogicalEntityMapping.logical_entity_id.in_(
                 [entity.id for entity in entities]
@@ -275,6 +319,7 @@ def linkage_evidence(db: Session, asset_ids: set[int]) -> dict[str, JsonValue]:
     business_attributes = db.execute(
         select(BusinessAttributeLogicalAttributeMapping, BusinessTerm)
         .join(BusinessTerm)
+        .where(public_term_evidence(domain_id))
         .where(
             BusinessAttributeLogicalAttributeMapping.logical_attribute_id.in_(
                 [attribute.id for attribute in attributes]
@@ -428,8 +473,16 @@ def lineage_evidence(db: Session, asset_ids: set[int]) -> dict[str, JsonValue]:
     }
 
 
-def capture_evidence(product: DataProduct, db: Session) -> dict[str, JsonValue]:
+def capture_evidence(
+    product: DataProduct, db: Session, actor: PublicationPrincipal
+) -> dict[str, JsonValue]:
     # Freeze the proposed membership and all five evidence sets before the queue becomes visible.
+    # Machine publishers cannot spend generation capacity to inspect public Terms in other Data Domains.
+    domain_id = (
+        actor.domain_id
+        if isinstance(actor, (AgentPrincipal, ApplicationPrincipal))
+        else None
+    )
     linked = list(
         db.scalars(
             select(Asset)
@@ -460,6 +513,7 @@ def capture_evidence(product: DataProduct, db: Session) -> dict[str, JsonValue]:
     ]
     product_terms = db.scalars(
         select(BusinessTerm)
+        .where(public_term_evidence(domain_id))
         .join(DataProductBusinessTerm)
         .where(
             DataProductBusinessTerm.data_product_id == product.id,
@@ -469,6 +523,7 @@ def capture_evidence(product: DataProduct, db: Session) -> dict[str, JsonValue]:
     asset_terms = db.execute(
         select(BusinessTermAssetMapping.asset_id, BusinessTerm)
         .join(BusinessTerm)
+        .where(public_term_evidence(domain_id))
         .where(
             BusinessTermAssetMapping.asset_id.in_(asset_ids),
         )
@@ -478,7 +533,7 @@ def capture_evidence(product: DataProduct, db: Session) -> dict[str, JsonValue]:
         .join(DataProductUseCase)
         .where(DataProductUseCase.data_product_id == product.id)
     )
-    return {
+    evidence = {
         "snapshot_at": datetime.now(UTC).isoformat(),
         "product": record(
             "data_product",
@@ -529,7 +584,7 @@ def capture_evidence(product: DataProduct, db: Session) -> dict[str, JsonValue]:
         "logical_model_business_layer": {
             "retrieval_status": "complete",
             "asset_scope": asset_fields,
-            **linkage_evidence(db, asset_ids),
+            **linkage_evidence(db, asset_ids, domain_id),
         },
         "lineage": lineage_evidence(db, asset_ids),
         "physical_asset_structure": {
@@ -548,3 +603,60 @@ def capture_evidence(product: DataProduct, db: Session) -> dict[str, JsonValue]:
             ],
         },
     }
+
+    # Retain visibility references so later privacy changes also protect queued work and saved narratives.
+    glossary_ids: set[int] = set()
+
+    def collect(value: JsonValue) -> None:
+        # Only Business Term records carry a Glossary identity in review evidence.
+        if isinstance(value, dict):
+            for key in ("glossary_id", "source_glossary_id"):
+                identity = value.get(key)
+                if isinstance(identity, int):
+                    glossary_ids.add(identity)
+            for child in value.values():
+                collect(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect(child)
+
+    result = JSON_OBJECT.validate_python(evidence)
+    collect(result)
+    result["public_glossary_ids"] = [identity for identity in sorted(glossary_ids)]
+    return result
+
+
+def review_glossary_visibility(db: Session, snapshots: list[JsonValue]) -> list[bool]:
+    # Recheck a whole review page in one query; missing policy metadata never authorizes a narrative.
+    checked: list[set[int] | None] = []
+    for identities in snapshots:
+        if isinstance(identities, list) and all(
+            type(item) is int for item in identities
+        ):
+            checked.append({item for item in identities if isinstance(item, int)})
+        else:
+            checked.append(None)
+    all_ids = {identity for group in checked if group is not None for identity in group}
+    public: set[int] = (
+        set(
+            db.scalars(
+                select(Glossary.id).where(
+                    Glossary.id
+                    == any_(
+                        bindparam(
+                            "review_glossary_ids", list(all_ids), type_=ARRAY(Integer)
+                        )
+                    ),
+                    public_visibility_clause(),
+                )
+            )
+        )
+        if all_ids
+        else set()
+    )
+    return [item is not None and item <= public for item in checked]
+
+
+def review_glossaries_public(db: Session, identities: JsonValue) -> bool:
+    # Queued provider work uses the same visibility decision as saved review explanations.
+    return review_glossary_visibility(db, [identities])[0]

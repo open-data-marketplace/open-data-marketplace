@@ -975,3 +975,27 @@ def test_lifespan_constructs_once_closes_and_never_provisions(
     client.get_collection.assert_not_called()
     client.create_collection.assert_not_called()
     client.close.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    "url,key",
+    [
+        ("http://qdrant.example:6333", None),
+        ("https://qdrant.example:6333", None),
+        ("https://qdrant.example:6333", " "),
+        ("http://localhost:6333", None),
+    ],
+)
+def test_production_vector_transport_fails_closed(monkeypatch, url, key):
+    # Production indexing cannot silently use a cleartext or unauthenticated remote service.
+    monkeypatch.setenv("ENV", "PRODUCTION")
+    with pytest.raises(ValidationError):
+        QdrantSettings(url=url, api_key=SecretStr(key) if key else None)
+
+
+def test_production_vector_transport_accepts_authenticated_https(monkeypatch):
+    # Explicit remote authentication and verified HTTPS retain the supported production path.
+    monkeypatch.setenv("ENV", "PRODUCTION")
+    assert QdrantSettings(
+        url="https://qdrant.example", api_key=SecretStr("test")
+    ).verify_tls

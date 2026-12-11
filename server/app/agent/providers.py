@@ -86,6 +86,57 @@ class OpenAIAdapter:
             raise IncompleteGenerationError("Provider did not return complete text")
         return response.output_text.strip()
 
+    def generate_text_with_timeout(
+        self,
+        *,
+        timeout_seconds: float,
+        instructions: str,
+        input: str,
+        max_output_tokens: int,
+    ) -> str:
+        # A hard deadline includes transport retries so capacity never expires while this draft is still running.
+        async def generate() -> str:
+            async with asyncio.timeout(timeout_seconds):
+                async with self.async_client() as client:
+                    if isinstance(self, AzureOpenAIAdapter):
+                        response = await client.chat.completions.create(
+                            model=self.settings.model,
+                            messages=[
+                                {"role": "system", "content": instructions},
+                                {"role": "user", "content": input},
+                            ],
+                            max_completion_tokens=max_output_tokens,
+                            store=False,
+                        )
+                        if (
+                            not response.choices
+                            or response.choices[0].finish_reason != "stop"
+                        ):
+                            raise IncompleteGenerationError(
+                                "Provider did not return complete text"
+                            )
+                        text = response.choices[0].message.content
+                    else:
+                        response = await client.responses.create(
+                            model=self.settings.model,
+                            instructions=instructions,
+                            input=input,
+                            max_output_tokens=max_output_tokens,
+                            store=False,
+                        )
+                        if response.status != "completed":
+                            raise IncompleteGenerationError(
+                                "Provider did not return complete text"
+                            )
+                        text = response.output_text
+                    if not text or not text.strip():
+                        raise IncompleteGenerationError(
+                            "Provider did not return complete text"
+                        )
+                    return text.strip()
+
+        return asyncio.run(generate())
+
     def generate_structured[T: BaseModel](
         self,
         *,

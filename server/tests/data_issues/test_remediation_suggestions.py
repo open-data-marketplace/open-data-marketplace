@@ -88,8 +88,8 @@ def generation(monkeypatch):
     db.scalar.return_value = issue
     actor = User(id=8, role="admin", is_disabled=False)
     provider = MagicMock()
-    provider.generate_structured.return_value = RemediationSuggestions.model_validate(
-        {"actions": ACTIONS}
+    provider.generate_structured_with_timeout.return_value = (
+        RemediationSuggestions.model_validate({"actions": ACTIONS})
     )
     monkeypatch.setattr(
         remediation_suggestions, "generation_provider", lambda _: provider
@@ -134,7 +134,7 @@ def test_allowlisted_payload_and_locally_resolved_owners_and_dates(generation):
         ]
     }
     assert response.headers["Cache-Control"] == "no-store"
-    arguments = provider.generate_structured.call_args.kwargs
+    arguments = provider.generate_structured_with_timeout.call_args.kwargs
     assert json.loads(arguments["input"]) == {
         "category": "QUALITY",
         "quality_dimension": "VALIDITY",
@@ -159,7 +159,9 @@ def test_non_quality_context_excludes_hidden_dimension(generation):
     issue.category = "ACCESS"
     issue.subjects = []
     assert TestClient(app).post(PATH, json=REQUEST).status_code == 200
-    assert json.loads(provider.generate_structured.call_args.kwargs["input"]) == {
+    assert json.loads(
+        provider.generate_structured_with_timeout.call_args.kwargs["input"]
+    ) == {
         "category": "ACCESS",
         "quality_dimension": None,
         "non_quality_issue_type": "ACCESS",
@@ -212,7 +214,7 @@ def test_invalid_or_unauthorized_issue_cannot_reach_provider(
             remediation_suggestions, "agent_settings", lambda: AgentSettings()
         )
     assert TestClient(app).post(PATH, json=REQUEST).status_code == status
-    provider.generate_structured.assert_not_called()
+    provider.generate_structured_with_timeout.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -225,7 +227,7 @@ def test_invalid_or_unauthorized_issue_cannot_reach_provider(
 )
 def test_request_rejects_free_text_and_invalid_version(generation, payload):
     assert TestClient(app).post(PATH, json=payload).status_code == 422
-    generation[3].generate_structured.assert_not_called()
+    generation[3].generate_structured_with_timeout.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -247,7 +249,7 @@ def test_invalid_output_cannot_be_presented_as_success(generation, actions):
     # Revalidate final provider output instead of trusting malformed adapter results.
     result = MagicMock()
     result.model_dump.return_value = {"actions": actions}
-    generation[3].generate_structured.return_value = result
+    generation[3].generate_structured_with_timeout.return_value = result
     response = TestClient(app).post(PATH, json=REQUEST)
     assert response.status_code == 502
     assert "valid, distinct actions" in response.json()["detail"]
@@ -258,12 +260,14 @@ def test_invalid_output_cannot_be_presented_as_success(generation, actions):
 def test_valid_output_count_boundaries(generation, count):
     generation[
         3
-    ].generate_structured.return_value = RemediationSuggestions.model_validate(
-        {
-            "actions": [
-                {**ACTIONS[0], "title": f"Action {index}"} for index in range(count)
-            ]
-        }
+    ].generate_structured_with_timeout.return_value = (
+        RemediationSuggestions.model_validate(
+            {
+                "actions": [
+                    {**ACTIONS[0], "title": f"Action {index}"} for index in range(count)
+                ]
+            }
+        )
     )
     response = TestClient(app).post(PATH, json=REQUEST)
     assert response.status_code == 200
@@ -274,8 +278,10 @@ def test_generated_owner_must_be_in_offered_roster(generation):
     # An invented user ID cannot become an owner proposal.
     generation[
         3
-    ].generate_structured.return_value = RemediationSuggestions.model_validate(
-        {"actions": [{**ACTIONS[0], "assigned_to_id": 999}, ACTIONS[1]]}
+    ].generate_structured_with_timeout.return_value = (
+        RemediationSuggestions.model_validate(
+            {"actions": [{**ACTIONS[0], "assigned_to_id": 999}, ACTIONS[1]]}
+        )
     )
     response = TestClient(app).post(PATH, json=REQUEST)
     assert response.status_code == 502
@@ -292,8 +298,10 @@ def test_no_candidates_permits_unassigned_proposals(generation, monkeypatch):
     )
     generation[
         3
-    ].generate_structured.return_value = RemediationSuggestions.model_validate(
-        {"actions": [{**action, "assigned_to_id": None} for action in ACTIONS]}
+    ].generate_structured_with_timeout.return_value = (
+        RemediationSuggestions.model_validate(
+            {"actions": [{**action, "assigned_to_id": None} for action in ACTIONS]}
+        )
     )
     response = TestClient(app).post(PATH, json=REQUEST)
     assert response.status_code == 200
@@ -301,9 +309,9 @@ def test_no_candidates_permits_unassigned_proposals(generation, monkeypatch):
         action["assigned_to_id"] is None for action in response.json()["actions"]
     )
     assert (
-        json.loads(generation[3].generate_structured.call_args.kwargs["input"])[
-            "assignee_options"
-        ]
+        json.loads(
+            generation[3].generate_structured_with_timeout.call_args.kwargs["input"]
+        )["assignee_options"]
         == []
     )
 
@@ -322,7 +330,7 @@ def test_uncontrolled_roster_role_cannot_be_submitted(generation, monkeypatch):
         ],
     )
     assert TestClient(app).post(PATH, json=REQUEST).status_code == 422
-    generation[3].generate_structured.assert_not_called()
+    generation[3].generate_structured_with_timeout.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -363,7 +371,7 @@ def test_provider_failures_are_explicit_and_sanitized(generation, kind, status):
         ),
         "incomplete": IncompleteGenerationError("Private details"),
     }
-    generation[3].generate_structured.side_effect = failures[kind]
+    generation[3].generate_structured_with_timeout.side_effect = failures[kind]
     response = TestClient(app).post(PATH, json=REQUEST)
     assert response.status_code == status
     assert "Private details" not in response.text

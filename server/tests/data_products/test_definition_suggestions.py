@@ -42,7 +42,9 @@ def editor(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[User, Mock, Mock]]
     }.get((model, identity))
     db.scalar.return_value = None
     provider = Mock()
-    provider.generate_text.return_value = "A consolidated view of customer accounts."
+    provider.generate_text_with_timeout.return_value = (
+        "A consolidated view of customer accounts."
+    )
     monkeypatch.setattr(
         definition_generation,
         "agent_settings",
@@ -68,7 +70,7 @@ def test_create_and_edit_supply_form_context_without_saving(editor, extra) -> No
     assert response.json() == {
         "definition": "A consolidated view of customer accounts."
     }
-    arguments = provider.generate_text.call_args.kwargs
+    arguments = provider.generate_text_with_timeout.call_args.kwargs
     assert json.loads(arguments["input"]) == {
         key: value
         for key, value in {**PAYLOAD, **extra}.items()
@@ -97,7 +99,7 @@ def test_invalid_or_unauthorized_context_stops_before_generation(
     actor.role = role
     response = TestClient(app).post(PATH, json={**PAYLOAD, **extra})
     assert response.status_code == expected
-    provider.generate_text.assert_not_called()
+    provider.generate_text_with_timeout.assert_not_called()
 
 
 def test_definition_suggestions_share_expensive_request_limit() -> None:

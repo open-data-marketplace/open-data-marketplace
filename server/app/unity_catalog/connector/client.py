@@ -13,7 +13,10 @@ from urllib.request import Request
 import httpx2 as httpx
 from pydantic import ValidationError
 
-from app.connectors.egress import require_source_destination
+from app.connectors.egress import (
+    require_authenticated_source_tls,
+    require_source_destination,
+)
 from app.connectors.errors import (
     ConnectorAuthenticationError,
     ConnectorCancelledError,
@@ -91,6 +94,8 @@ class UnityCatalogRestClient:
             or endpoint.password is not None
         ):
             raise ConnectorConfigurationError()
+        # Recheck persisted sources at execution time; old HTTP registrations cannot bypass production policy.
+        require_authenticated_source_tls(verified=protocol == "https")
         self.before_request: Callable[[float], None] | None = None
         self.shared_cooldown: Callable[[float, str | None], None] | None = None
         require_source_destination(host, port)

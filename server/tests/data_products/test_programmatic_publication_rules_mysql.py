@@ -109,7 +109,7 @@ def test_application_rejections_leave_no_release(
             world.db,
             world.requester,
         )
-        expected = "ASSET_DOMAIN"
+        expected = "QUALIFIED_NAME"
     else:
         root["owner_reference_kind"] = "nonexistent-owner"
         expected = "OWNER_REFERENCE"
@@ -132,3 +132,59 @@ def test_application_rejections_leave_no_release(
         )
         is None
     )
+
+
+@pytest.mark.parametrize("field", ["data_product_id", "predecessor_id", "family_id"])
+def test_foreign_and_missing_publication_identities_are_indistinguishable(
+    world, transport, application_table, field
+):
+    # A scoped token cannot distinguish another Domain's Product topology from absent identities.
+    from uuid import uuid4
+
+    from app.data_products import service
+    from app.data_products.schemas import DataProductCreate
+    from app.domains.model import Domain
+
+    original_product, _, document, token = application_table
+    foreign_domain = Domain(
+        name=uuid4().hex,
+        description="Foreign Domain",
+        functional_owner_id=world.requester.id,
+    )
+    world.db.add(foreign_domain)
+    world.db.flush()
+    foreign = service.create_data_product(
+        DataProductCreate(
+            name=uuid4().hex,
+            definition="Foreign Product",
+            type="subject-oriented",
+            update_frequency="daily",
+            status="ideation",
+            domain_id=foreign_domain.id,
+            data_product_owner_id=world.requester.id,
+            certification_status=False,
+        ),
+        world.db,
+        world.requester,
+    )
+    identity = foreign.family_id if field == "family_id" else foreign.id
+    responses = [
+        transport.post(
+            "/data-product-publications/validate",
+            headers={"Authorization": f"Bearer {token}"},
+            json={
+                "declaration": document,
+                **(
+                    {"family_id": original_product.family_id}
+                    if field == "predecessor_id"
+                    else {"predecessor_id": original_product.id}
+                    if field == "family_id"
+                    else {}
+                ),
+                field: value,
+            },
+        )
+        for value in (identity, identity + 1000000)
+    ]
+    assert [response.status_code for response in responses] == [404, 404]
+    assert responses[0].json() == responses[1].json()
