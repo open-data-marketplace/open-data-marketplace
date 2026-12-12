@@ -35,7 +35,8 @@ for (const [label, roots, jsBudget, cssBudget] of [
     // Allow 20 bytes of hash variation; explicitly guard quality and queue-panel deferral below.
     // Shared multi-domain presentation measures 101,263 bytes; retain 20 bytes for preload hash variation.
     // Moving Asset search changes deferred preload metadata to 101,288 bytes; allow 20 bytes of hash variation.
-    101_308,
+    // NN with Design Imports and NN Branding measures 101,727 gzip bytes; allow 73 bytes of headroom.
+    101_800,
     25_000,
   ],
 ]) {
