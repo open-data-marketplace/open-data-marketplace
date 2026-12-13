@@ -32,6 +32,7 @@ from app.authorization.contributions import (
 from app.connectors import ConnectorRegistry, create_default_registry
 from app.connectors.base import MetadataConnector
 from app.connectors.errors import (
+    ConnectorCancelledError,
     ConnectorConfigurationError,
     ConnectorError,
     ConnectorIdentityError,
@@ -1806,6 +1807,12 @@ def _execute_sync(
             code, _message = (
                 "domain_contribution_disabled",
                 "Catalogue contributions are disabled for an affected Data Domain; the current batch was rolled back.",
+            )
+        elif isinstance(error, ConnectorCancelledError):
+            # Interrupting a provider read is the same cancelled worker outcome as stopping at a batch boundary.
+            code, _message = (
+                "worker_shutdown",
+                "Worker stopped before metadata retrieval completed",
             )
         elif isinstance(error, SyncFailure):
             code, _message = error.code, str(error)

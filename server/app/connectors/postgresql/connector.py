@@ -3,8 +3,9 @@
 from collections import defaultdict
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
-from time import perf_counter
-from typing import TypedDict, cast
+from time import monotonic, perf_counter
+from typing import LiteralString, TypedDict, cast
+from uuid import uuid4
 
 import psycopg
 from psycopg.rows import dict_row
@@ -24,8 +25,15 @@ from app.connectors.errors import (
     ConnectorError,
     ConnectorErrorCode,
     ConnectorPermissionError,
+    ConnectorTimeoutError,
 )
 from app.connectors.lineage import LineageFile, LineageProvider
+from app.connectors.metadata_limits import (
+    MAX_DISCOVERY_BATCH_BYTES,
+    MAX_METADATA_RECORD_BYTES,
+    MetadataLimitError,
+    metadata_bytes,
+)
 from app.connectors.models import (
     ConnectionTestResult,
     ConnectorCapabilities,
@@ -38,7 +46,9 @@ from app.connectors.models import (
 )
 from app.connectors.postgresql import queries
 from app.connectors.postgresql.configuration import PostgreSQLConnectionOptions
+from app.connectors.postgresql.connection import SourceConnection
 from app.connectors.postgresql.mapping import external_id, qualified_name
+from app.connectors.postgresql.settings import postgresql_discovery_settings
 from app.source_systems.schemas import SourceSystemConnectionRead
 
 
@@ -67,6 +77,8 @@ def source_error(error: psycopg.Error) -> ConnectorError:
         return PostgreSQLDatabaseError()
     if code == "42501":
         return ConnectorPermissionError()
+    if code == "57014":
+        return ConnectorTimeoutError()
     if isinstance(error, psycopg.OperationalError):
         return ConnectorConnectionError()
     return ConnectorDiscoveryError()
@@ -114,6 +126,9 @@ class PostgreSQLMetadataConnector(MetadataConnector):
         self.batch_size = max(1, min(batch_size, 1000))
         self.cancelled = is_cancelled or (lambda: False)
         self.timeout = min(self.options.connect_timeout, connection_timeout)
+        self.limits = postgresql_discovery_settings()
+        self._deadline = monotonic() + self.limits.scan_timeout_seconds
+        self._received_metadata_bytes = 0
 
     @property
     def connector_type(self) -> str:
@@ -138,7 +153,7 @@ class PostgreSQLMetadataConnector(MetadataConnector):
             supports_incremental_scan=False,
         )
 
-    def _connect(self) -> psycopg.Connection[dict[str, object]]:
+    def _connect(self) -> SourceConnection:
         # Keyword arguments avoid interpolated DSNs; only validated integers enter server startup options.
         mode = self.configuration.ssl_mode or "verify-full"
         if mode not in {
@@ -151,7 +166,10 @@ class PostgreSQLMetadataConnector(MetadataConnector):
         }:
             raise ConnectorConfigurationError()
         # libpq can prefer GSS encryption over TLS, which would skip the certificate check.
-        return psycopg.Connection[dict[str, object]].connect(
+        self._deadline = monotonic() + self.limits.scan_timeout_seconds
+        self._received_metadata_bytes = 0
+        self._check_cancelled()
+        connection = SourceConnection.connect(
             host=self.configuration.host,
             port=self.configuration.port,
             dbname=self.configuration.database_name,
@@ -163,24 +181,114 @@ class PostgreSQLMetadataConnector(MetadataConnector):
             row_factory=dict_row,
             gssencmode="disable" if self._require_tls else None,
         )
+        # The client enforces the saved statement budget even when an untrusted source ignores its server-side setting.
+        connection.operation_seconds = self.options.statement_timeout / 1000
+        connection.deadline = self._deadline
+        connection.cancelled = lambda: self.cancelled()
+        return connection
 
     def _check_cancelled(self) -> None:
         # Cancellation never emits a successful completion boundary for unseen objects.
         if self.cancelled():
             raise ConnectorCancelledError()
+        if monotonic() >= self._deadline:
+            raise ConnectorTimeoutError()
+
+    def _accept_row(self, row: dict[str, object]) -> dict[str, object]:
+        # Size refusals are failures, never successful empty observations that could authorize missing detection.
+        try:
+            size = metadata_bytes(row)
+        except MetadataLimitError:
+            raise ConnectorDiscoveryError() from None
+        self._received_metadata_bytes += size
+        if (
+            row.get("__metadata_oversized")
+            or self._received_metadata_bytes > self.limits.max_scan_bytes
+        ):
+            raise ConnectorDiscoveryError()
+        return {
+            key: value for key, value in row.items() if key != "__metadata_oversized"
+        }
+
+    def _pages(
+        self,
+        connection: psycopg.Connection[dict[str, object]],
+        query: LiteralString,
+        parameters: tuple[object, ...] = (),
+    ) -> Iterator[list[dict[str, object]]]:
+        # Server cursors prevent execute() from buffering an entire source catalogue before fetchmany() can limit it.
+        count = min(
+            self.batch_size, MAX_DISCOVERY_BATCH_BYTES // MAX_METADATA_RECORD_BYTES
+        )
+        with connection.cursor(name="marketplace_" + uuid4().hex) as cursor:
+            cursor.execute(query, parameters)
+            while rows := cursor.fetchmany(count):
+                self._check_cancelled()
+                try:
+                    accepted = [self._accept_row(row) for row in rows]
+                except ConnectorDiscoveryError:
+                    # Do not let a hostile source stall cursor or transaction cleanup after a size refusal.
+                    connection.close()
+                    raise
+                yield accepted
+
+    def _all_rows(
+        self,
+        connection: psycopg.Connection[dict[str, object]],
+        query: LiteralString,
+        parameters: tuple[object, ...] = (),
+    ) -> list[dict[str, object]]:
+        # Schema plans and structural keys need a bounded local collection, unlike streamed relations and columns.
+        result: list[dict[str, object]] = []
+        size = 0
+        for page in self._pages(connection, query, parameters):
+            size += sum(metadata_bytes(row) for row in page)
+            if size > MAX_DISCOVERY_BATCH_BYTES:
+                connection.close()
+                raise ConnectorDiscoveryError()
+            result.extend(page)
+        return result
+
+    def _groups[T: DiscoveredAsset | DiscoveredRelationship](
+        self, records: list[T]
+    ) -> Iterator[list[T]]:
+        # Leave room for containment and envelope fields while grouping output by bytes as well as row count.
+        group: list[T] = []
+        size = 0
+        for record in records:
+            cost = metadata_bytes(record.model_dump(mode="json"))
+            if group and (
+                len(group) >= self.batch_size
+                or size + cost > MAX_DISCOVERY_BATCH_BYTES // 2
+            ):
+                yield group
+                group, size = [], 0
+            group.append(record)
+            size += cost
+        if group:
+            yield group
 
     def _safe(self, value: object) -> JsonValue:
         # Preserve actual source text while preventing the active credential from appearing in metadata.
-        if isinstance(value, str):
-            secret = self.password.get_secret_value()
-            return value.replace(secret, "[redacted]") if secret else value
-        if value is None or isinstance(value, bool | int | float):
-            return value
-        if isinstance(value, list):
-            return [self._safe(v) for v in value]
-        if isinstance(value, dict):
-            return {str(k): self._safe(v) for k, v in value.items()}
-        return str(value)
+        try:
+            metadata_bytes(value)
+        except MetadataLimitError:
+            raise ConnectorDiscoveryError() from None
+        secret = self.password.get_secret_value()
+
+        def redact(item: object) -> JsonValue:
+            # Traverse only the already bounded provider value, without rechecking each subtree.
+            if isinstance(item, str):
+                return item.replace(secret, "[redacted]") if secret else item
+            if item is None or isinstance(item, bool | int | float):
+                return item
+            if isinstance(item, list):
+                return [redact(child) for child in item]
+            if isinstance(item, dict):
+                return {str(key): redact(child) for key, child in item.items()}
+            return str(item)
+
+        return redact(value)
 
     def test_connection(self) -> ConnectionTestResult:
         # A real read-only connection and lightweight query verify reachability and database access.
@@ -274,6 +382,7 @@ class PostgreSQLMetadataConnector(MetadataConnector):
                 root = connection.execute(queries.DATABASE).fetchone()
                 if root is None:
                     raise ConnectorConfigurationError()
+                root = self._accept_row(root)
                 database = str(root["name"])
                 if scope.databases is not None and database not in scope.databases:
                     raise ConnectorConfigurationError()
@@ -286,7 +395,7 @@ class PostgreSQLMetadataConnector(MetadataConnector):
                     return
                 selected = set(self.options.schemas or [])
                 requested = set(scope.schemas or [])
-                schemas = connection.execute(queries.SCHEMAS).fetchall()
+                schemas = self._all_rows(connection, queries.SCHEMAS)
                 names = {str(row["name"]) for row in schemas}
                 if (selected | requested) - names:
                     # A requested inaccessible/missing schema is explicit, never a successful empty selection.
@@ -316,9 +425,9 @@ class PostgreSQLMetadataConnector(MetadataConnector):
                     if schema_ids:
                         try:
                             with connection.transaction():
-                                counts = connection.execute(
-                                    queries.RELATION_COUNTS, (schema_ids,)
-                                ).fetchall()
+                                counts = self._all_rows(
+                                    connection, queries.RELATION_COUNTS, (schema_ids,)
+                                )
                         except psycopg.Error:
                             counts = None
                     if counts is not None:
@@ -389,10 +498,10 @@ class PostgreSQLMetadataConnector(MetadataConnector):
                     and source in observed
                     and target in observed
                 ]
-                for offset in range(0, len(edges), self.batch_size):
+                for group in self._groups(edges):
                     self._check_cancelled()
                     yield DiscoveryBatch(
-                        relationships=tuple(edges[offset : offset + self.batch_size]),
+                        relationships=tuple(group),
                         is_complete=False,
                     )
         except psycopg.Error as error:
@@ -411,9 +520,8 @@ class PostgreSQLMetadataConnector(MetadataConnector):
         foreign_keys: dict[tuple[str, str], list[JsonValue]],
     ) -> Iterator[DiscoveryBatch]:
         # Namespace selection does not assign another Data Domain; all Assets inherit the source's domain.
-        cursor = connection.execute(queries.RELATIONS, (schema["oid"],))
         complete = True
-        while rows := cursor.fetchmany(self.batch_size):
+        for rows in self._pages(connection, queries.RELATIONS, (schema["oid"],)):
             for relation in rows:
                 self._check_cancelled()
                 is_view = relation["kind"] in {"v", "m"}
@@ -439,7 +547,7 @@ class PostgreSQLMetadataConnector(MetadataConnector):
                         warnings=("permission_denied",),
                     )
                     continue
-                keys = connection.execute(queries.KEYS, (relation["oid"],)).fetchall()
+                keys = self._all_rows(connection, queries.KEYS, (relation["oid"],))
                 metadata: dict[str, JsonValue] = {
                     "provider_type": str(relation["kind"]),
                     "is_partition": bool(relation["is_partition"]),
@@ -481,12 +589,12 @@ class PostgreSQLMetadataConnector(MetadataConnector):
                         )
                         foreign_keys[(identity, target)].append(normalized)
                 if is_view and self.options.include_view_definitions:
-                    definition = connection.execute(
-                        queries.DEFINITION, (relation["oid"],)
-                    ).fetchone()
-                    if definition:
+                    definitions = self._all_rows(
+                        connection, queries.DEFINITION, (relation["oid"],)
+                    )
+                    if definitions:
                         metadata["view_definition"] = self._safe(
-                            definition["definition"]
+                            definitions[0]["definition"]
                         )
                 attributes: dict[str, JsonValue] = (
                     {
@@ -515,10 +623,9 @@ class PostgreSQLMetadataConnector(MetadataConnector):
                 )
                 observed.add(identity)
                 if scope.include_columns:
-                    columns_cursor = connection.execute(
-                        queries.COLUMNS, (relation["oid"],)
-                    )
-                    while columns := columns_cursor.fetchmany(self.batch_size):
+                    for columns in self._pages(
+                        connection, queries.COLUMNS, (relation["oid"],)
+                    ):
                         self._check_cancelled()
                         assets = [
                             self._asset(
@@ -538,9 +645,10 @@ class PostgreSQLMetadataConnector(MetadataConnector):
                             )
                             for column in columns
                         ]
-                        yield self._batch(
-                            assets, include_relationships=scope.include_relationships
-                        )
+                        for group in self._groups(assets):
+                            yield self._batch(
+                                group, include_relationships=scope.include_relationships
+                            )
                     yield self._batch(
                         [],
                         enumeration=DiscoveryEnumeration(

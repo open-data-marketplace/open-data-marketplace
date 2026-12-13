@@ -54,9 +54,23 @@ def configuration(**changes):
 
 
 class Rows:
-    def __init__(self, rows):
+    def __init__(self, rows, catalog=None):
         # Cursors retain independent offsets, as when querying columns while a relation cursor is open.
         self.rows, self.offset = rows, 0
+        self.catalog = catalog
+
+    def __enter__(self):
+        # Named source cursors own their bounded result window independently of nested queries.
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, query, parameters=()):
+        # Keep the existing controlled provider responses while exercising real cursor-based discovery flow.
+        assert self.catalog is not None
+        self.rows = self.catalog.execute(query, parameters).rows
+        return self
 
     def fetchone(self):
         return self.rows[0] if self.rows else None
@@ -83,6 +97,15 @@ class Catalog:
 
     def transaction(self):
         return nullcontext()
+
+    def cursor(self, *, name):
+        # The adapter requests server-side windows instead of materializing a complete catalogue in execute().
+        assert name.startswith("marketplace_")
+        return Rows([], self)
+
+    def close(self):
+        # A refused metadata response cannot keep cleanup waiting on an untrusted source.
+        self.closed = True
 
     def execute(self, query, parameters=()):
         self.calls.append((query, parameters))

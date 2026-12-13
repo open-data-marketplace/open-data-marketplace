@@ -2939,8 +2939,7 @@ non-secret patches, password replacement and soft-disable, using one transaction
 per write. Password replacement increments `credential_version`; omission
 preserves both ciphertext and version. Writes serialize on the Source system
 row to prevent lost credential-version increments. Connection settings must
-match the source type; currently only the `mysql` connector/source pairing is
-supported. Read schemas never include passwords or ciphertext and expose
+match a registered connector/source pairing. Read schemas never include passwords or ciphertext and expose
 `credentials_configured` instead. The PostgreSQL connector can test a source
 connection through the health endpoint and persists its sanitized last-test status.
 Do not persist raw driver exceptions,
@@ -2949,7 +2948,7 @@ scope. The execution service produces sanitized messages before
 writing either diagnostic field. Configuration/password changes clear stale
 connection-test diagnostics.
 
-PostgreSQL options are a strict allowlist: positive integer `connect_timeout`,
+MySQL options are a strict allowlist: positive integer `connect_timeout`,
 `read_timeout` and `write_timeout`, `charset` (`utf8mb4`, `utf8`, `ascii`, or
 `latin1`), an absolute local `ssl_ca` path without traversal, and boolean
 `verify_server_certificate` (default true), `include_system_databases` and
@@ -2957,6 +2956,28 @@ PostgreSQL options are a strict allowlist: positive integer `connect_timeout`,
 not driver arguments. Unknown options, driver commands, credential fields and
 connection URLs are rejected. CA paths are local files read by the source driver;
 deployment filesystem permissions must restrict access appropriately.
+
+PostgreSQL options allow only `connect_timeout` (seconds, default 10),
+`statement_timeout` (milliseconds, default 30000), optional `schemas`, and
+`include_view_definitions` (default false). Each external PostgreSQL operation
+has a client-owned deadline using the saved statement timeout as well as the
+server-side timeout. On deadline, shutdown or lost ownership, the driver closes
+its local connection without waiting for the source to acknowledge cancellation.
+`POSTGRESQL_SCAN_TIMEOUT_SECONDS` bounds the complete source connection lifetime
+(default 300 seconds; supported range 0.1–3600). Successful queries and worker
+heartbeats cannot reset that deadline.
+
+Shared discovery DTOs reject free-form fields over 64 KiB of UTF-8, records over
+256 KiB of serialized JSON, nesting deeper than 16 levels, and batches over
+4 MiB. PostgreSQL additionally uses bounded SQL projections for comments,
+default expressions and view definitions before transfer, and server-side
+cursors instead of buffering entire result sets. Oversized values fail discovery
+rather than silently truncating meaning or certifying an empty population.
+`POSTGRESQL_SCAN_MAX_METADATA_BYTES` bounds cumulative accepted source-row JSON
+(default 64 MiB; range 1 KiB–512 MiB), and local schema/key collections are capped
+at 4 MiB. Failed or cancelled scans preserve retained Assets and never finalize
+missing detection. Operators of larger catalogues should narrow the schema scope
+or deliberately configure a larger bounded scan allowance.
 
 Schedule creation validates that interval and cron are mutually exclusive and
 that an enabled schedule has exactly one expression. For a partial update,

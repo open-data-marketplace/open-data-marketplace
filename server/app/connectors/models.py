@@ -14,6 +14,11 @@ from pydantic import (
 )
 
 from app.connectors.errors import ConnectorErrorCode
+from app.connectors.metadata_limits import (
+    MAX_DISCOVERY_BATCH_BYTES,
+    MetadataLimitError,
+    metadata_bytes,
+)
 
 ConnectorType = Annotated[
     str,
@@ -31,7 +36,9 @@ ObjectName = Annotated[str, StringConstraints(min_length=1, max_length=255)]
 
 
 class _DiscoveryModel(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+    model_config = ConfigDict(
+        frozen=True, extra="forbid", strict=True, hide_input_in_errors=True
+    )
 
 
 class ConnectorCapabilities(_DiscoveryModel):
@@ -94,6 +101,14 @@ class DiscoveredAsset(_DiscoveryModel):
     parent_external_qualified_name: ExternalIdentity | None = None
     parent_relationship_type_code: RelationshipTypeCode = "contains"
 
+    @model_validator(mode="before")
+    @classmethod
+    def bounded_provider_record(cls, value: object) -> object:
+        # Reject oversized or deeply nested provider values before field validation copies their mappings.
+        if isinstance(value, dict):
+            metadata_bytes(value)
+        return value
+
     @field_validator("attributes", "metadata_json", mode="before")
     @classmethod
     def copy_json_mappings(cls, value: object) -> object:
@@ -107,6 +122,14 @@ class DiscoveredRelationship(_DiscoveryModel):
     source_external_qualified_name: ExternalIdentity
     target_external_qualified_name: ExternalIdentity
     metadata_json: dict[str, JsonValue] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def bounded_provider_record(cls, value: object) -> object:
+        # Relationship evidence has the same storage and serialization exposure as an Asset's metadata.
+        if isinstance(value, dict):
+            metadata_bytes(value)
+        return value
 
     @field_validator("metadata_json", mode="before")
     @classmethod
@@ -260,6 +283,20 @@ class DiscoveryBatch(_DiscoveryModel):
     relationships: tuple[DiscoveredRelationship, ...] = ()
     warnings: tuple[str, ...] = ()
     is_complete: bool
+
+    @model_validator(mode="after")
+    def bounded_provider_batch(self) -> "DiscoveryBatch":
+        # Row-count limits alone cannot bound the combined cost of many individually valid metadata records.
+        total = metadata_bytes(
+            self.model_dump(mode="json", exclude={"assets", "relationships"}),
+            MAX_DISCOVERY_BATCH_BYTES,
+        )
+        for records in (self.assets, self.relationships):
+            for record in records:
+                total += metadata_bytes(record.model_dump(mode="json")) + 1
+                if total > MAX_DISCOVERY_BATCH_BYTES:
+                    raise MetadataLimitError()
+        return self
 
     @field_validator(
         "assets", "relationships", "warnings", "enumerations", mode="before"
