@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MarketplaceHome from './MarketplaceHome.vue'
+import { applyBranding, branding, heroStyle } from '../../services/branding'
 import { chooseSelectOption } from '../../testUtils'
 
 const domains = [
@@ -100,6 +101,47 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('MarketplaceHome', () => {
+  it('frames the building inside a decorative leaf with a translucent brand glaze', () => {
+    // Visitors see the building rather than the empty sky, with the tint confined to the photo leaf.
+    const wrapper = mount(MarketplaceHome, { props: { route: 'discover' } })
+    try {
+      const leaf = wrapper.get('.marketplace-feature__leaf')
+      expect(leaf.attributes('aria-hidden')).toBe('true')
+      expect(leaf.get('image').attributes('href')).toContain('marketplace-leaf-city.webp')
+      expect(leaf.get('image').attributes('preserveAspectRatio')).toBe('xMidYMid slice')
+      const glaze = leaf.get('g[clip-path] .marketplace-feature__photo-glaze')
+      expect(glaze.attributes('fill')).toBe('var(--landing-leaf-photo-tint)')
+      expect(glaze.attributes('opacity')).toBe('var(--landing-leaf-photo-tint-opacity)')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each([
+    { hero: null, focal_x: 100, focal_y: 50, bundledCrop: true },
+    { hero: null, focal_x: 25, focal_y: 50, bundledCrop: false },
+    { hero: null, focal_x: 100, focal_y: 75, bundledCrop: false },
+    { hero: 'uploaded-hero', focal_x: 100, focal_y: 50, bundledCrop: false },
+  ])('respects the configured hero crop: %j', async ({ bundledCrop, ...profile }) => {
+    // Default artwork uses its responsive composition; administrator choices keep their saved crop.
+    const original = { ...branding.value }
+    applyBranding({ ...original, ...profile })
+    const wrapper = mount(MarketplaceHome, { props: { route: 'discover' } })
+    try {
+      await flushPromises()
+      const style = wrapper.get<HTMLElement>('.hero').element.style
+      expect(style.backgroundPosition).toBe(
+        bundledCrop
+          ? 'var(--nn-bundled-hero-position)'
+          : heroStyle(branding.value).backgroundPosition,
+      )
+      expect(style.backgroundSize).toBe(bundledCrop ? 'var(--nn-bundled-hero-size)' : '')
+    } finally {
+      wrapper.unmount()
+      applyBranding(original)
+    }
+  })
+
   it.each(['click', 'keyboard'] as const)(
     'opens an AMLR Collection suggestion by %s with its Collection identity',
     async (interaction) => {

@@ -6,7 +6,6 @@ import { favoriteIds, setDataProductFavorite } from '../../services/dataProductA
 import { anonymousVisitor, requestSignIn } from '../../services/accessState';
 import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue';
 import { useSearchSuggestions } from '../../composables/useSearchSuggestions';
-import { useTheme } from '../../composables/useTheme';
 import { usePersistentViewState } from '../../composables/usePersistentViewState';
 import MarketplaceSearchTypeahead from '../search/MarketplaceSearchTypeahead.vue';
 import { sampleDomains, sampleProducts } from '../../data/marketplace';
@@ -29,15 +28,23 @@ import MarketplaceIcon from '../shared/MarketplaceIcon.vue';
 import EntityIconBadge from '../shared/EntityIconBadge.vue';
 import MarketplaceCard from './MarketplaceCard.vue';
 import { lazyComponent } from '../shared/lazyComponent';
-import leafDayImage from '../../assets/branding/heroes/sign-in-blue.webp';
-import leafNightImage from '../../assets/branding/heroes/hero-home-acme-dark.webp';
+import leafPhoto from '../../assets/branding/heroes/marketplace-leaf-city.webp';
 import { branding, heroStyle } from '../../services/branding';
 
 // Load the full activity feed only when the user opens it.
 const RecentActivityPage = lazyComponent(() => import('./RecentActivityPage.vue'));
 
-// Keep bundled and uploaded artwork on the same saved focal-point controls.
-const landingHeroStyle = computed(() => heroStyle(branding.value));
+// Use the responsive bundled crop until an administrator chooses artwork or a focal point.
+const landingHeroStyle = computed(() => {
+  const profile = branding.value;
+  const style = heroStyle(profile);
+  if (profile.hero || profile.focal_x !== 100 || profile.focal_y !== 50) return style;
+  return {
+    ...style,
+    backgroundPosition: 'var(--nn-bundled-hero-position)',
+    backgroundSize: 'var(--nn-bundled-hero-size)',
+  };
+});
 
 const props = defineProps<{ route: string }>();
 const emit = defineEmits<{
@@ -46,9 +53,7 @@ const emit = defineEmits<{
 }>();
 // Keep this decorative photo mask unique when a welcome view is mounted more than once.
 const leafIllustrationId = useId();
-const { resolvedTheme } = useTheme();
-const darkLeaf = computed(() => resolvedTheme.value === 'dark');
-const leafPhoto = computed(() => (darkLeaf.value ? leafNightImage : leafDayImage));
+// Both appearances retain the supplied city scene; shared theme roles supply the translucent glaze.
 const failedLeafPhoto = ref<string>();
 const query = ref('');
 const scope = ref('all');
@@ -550,7 +555,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', outsideSearch));
             </a>
           </div>
           <div class="marketplace-feature__visual" aria-hidden="true">
-            <!-- Keep the approved folded leaf silhouette while each appearance supplies its own scene and shading. -->
+            <!-- Keep the approved folded leaf silhouette and city scene across appearance changes. -->
             <svg
               class="marketplace-feature__leaf"
               viewBox="0 0 480 300"
@@ -600,17 +605,27 @@ onUnmounted(() => document.removeEventListener('pointerdown', outsideSearch));
               <!-- Keep the silhouette visible while the themed photo loads or if the request fails. -->
               <g :clip-path="`url(#${leafIllustrationId}-photo)`">
                 <rect x="12" y="16" width="292" height="270" fill="var(--landing-leaf-fold-mid)" />
+                <!-- The dedicated asset contains only the supplied skyline and greenery. -->
                 <image
                   v-if="failedLeafPhoto !== leafPhoto"
-                  :key="leafPhoto"
                   class="marketplace-feature__photo"
                   :href="leafPhoto"
                   x="12"
                   y="16"
                   width="292"
                   height="270"
-                  :preserveAspectRatio="darkLeaf ? 'xMaxYMid slice' : 'xMidYMid slice'"
+                  preserveAspectRatio="xMidYMid slice"
                   @error="failedLeafPhoto = leafPhoto"
+                />
+                <!-- A translucent brand glaze keeps the building visible in every installation palette. -->
+                <rect
+                  class="marketplace-feature__photo-glaze"
+                  x="12"
+                  y="16"
+                  width="292"
+                  height="270"
+                  fill="var(--landing-leaf-photo-tint)"
+                  opacity="var(--landing-leaf-photo-tint-opacity)"
                 />
               </g>
             </svg>
@@ -838,6 +853,10 @@ onUnmounted(() => document.removeEventListener('pointerdown', outsideSearch));
   background-image: var(--landing-hero-image);
   /* Position is supplied by the saved frontpage profile. */
 }
+.welcome .hero--bundled-artwork {
+  --nn-bundled-hero-position: right 70%;
+  --nn-bundled-hero-size: 90%;
+}
 .welcome .hero::before {
   background:
     linear-gradient(var(--branding-overlay, transparent), var(--branding-overlay, transparent)),
@@ -960,6 +979,10 @@ onUnmounted(() => document.removeEventListener('pointerdown', outsideSearch));
   outline-offset: var(--focus-offset);
 }
 @media (max-width: 768px) {
+  .welcome .hero--bundled-artwork {
+    --nn-bundled-hero-position: 65% center;
+    --nn-bundled-hero-size: cover;
+  }
   .hero-search-button {
     min-height: var(--form-select-height);
   }

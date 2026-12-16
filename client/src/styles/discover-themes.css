@@ -1,16 +1,18 @@
 /* Discover resolves its own hero roles when its page is opened, keeping sign-in styles small. */
 .welcome {
-  /* Derive the daylight badge and leaf fold from the installation palette. */
+  /* Brand the photographic leaf while keeping the companion fold softly green. */
   --landing-promo-label-surface: var(--brand-soft);
   --landing-promo-label-text: var(--brand-text);
   --landing-promo-label-border: transparent;
-  --landing-leaf-fold-start: var(--brand-motif);
+  --landing-leaf-photo-tint: var(--brand-motif);
+  --landing-leaf-photo-tint-opacity: 0.24;
+  --landing-leaf-fold-start: var(--green-700);
   --landing-leaf-fold-start-opacity: 0.42;
-  --landing-leaf-fold-mid: var(--brand-light);
+  --landing-leaf-fold-mid: var(--green-100);
   --landing-leaf-fold-mid-opacity: 0.78;
-  --landing-leaf-fold-highlight: var(--neutral-050);
+  --landing-leaf-fold-highlight: var(--green-050);
   --landing-leaf-fold-highlight-opacity: 0.94;
-  --landing-leaf-fold-end: var(--brand-motif);
+  --landing-leaf-fold-end: var(--green-700);
   --landing-leaf-fold-end-opacity: 0.18;
   --landing-hero-heading: var(--landing-hero-ink);
   --landing-hero-secondary: var(--neutral-700);
@@ -24,19 +26,16 @@
 
 /* Night artwork and charcoal controls belong to Discover; daylight and workspace surfaces stay independent. */
 :root[data-theme='dark'] .welcome {
-  /* Blend the selected accent into the night surface for the folded artwork. */
+  /* Preserve the brand glaze and green fold against the nighttime surface. */
   --landing-promo-label-surface: color-mix(in srgb, var(--bg-surface) 92%, var(--brand-orange));
   --landing-promo-label-text: var(--brand-text-dark);
   --landing-promo-label-border: color-mix(in srgb, var(--brand-text-dark) 55%, var(--bg-surface));
-  --landing-leaf-fold-start: color-mix(in srgb, var(--brand-motif) 38%, var(--bg-surface));
+  --landing-leaf-photo-tint-opacity: 0.2;
+  --landing-leaf-fold-start: color-mix(in srgb, var(--green-700) 65%, var(--bg-surface));
   --landing-leaf-fold-start-opacity: 0.55;
   --landing-leaf-fold-mid: var(--landing-leaf-fold-start);
   --landing-leaf-fold-mid-opacity: 0.9;
-  --landing-leaf-fold-highlight: color-mix(
-    in srgb,
-    var(--brand-motif) 55%,
-    var(--neutral-dark-700)
-  );
+  --landing-leaf-fold-highlight: color-mix(in srgb, var(--green-100) 55%, var(--neutral-dark-700));
   --landing-leaf-fold-highlight-opacity: 1;
   --landing-leaf-fold-end: var(--landing-leaf-fold-start);
   --landing-leaf-fold-end-opacity: 0.55;

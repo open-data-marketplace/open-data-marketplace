@@ -3,6 +3,77 @@ import { uxCatalogue } from '../fixtures/ux-regression.mjs'
 import { buttonContrasts } from '../fixtures/button-contrast.mjs'
 import branding from '../../src/services/generated/branding_defaults.json' with { type: 'json' }
 
+test('Discover tints the building with each palette and keeps the companion leaf green', async ({
+  page,
+}, testInfo) => {
+  // The installation accent belongs to the photo glaze; the folded companion stays green.
+  await uxCatalogue(page)
+  await page.goto('/#discover')
+  const feature = page.locator('.marketplace-feature')
+  const leaf = feature.locator('.marketplace-feature__leaf')
+  for (const theme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: theme })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    let greenFold
+    for (const preset of ['blue', 'orange', 'teal', 'purple', 'slate']) {
+      await page.evaluate((value) => (document.documentElement.dataset.brand = value), preset)
+      const appearance = await leaf.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return {
+          tint: style.getPropertyValue('--landing-leaf-photo-tint').trim(),
+          accent: style.getPropertyValue('--brand-motif').trim(),
+          opacity: Number(
+            getComputedStyle(element.querySelector('.marketplace-feature__photo-glaze')).opacity,
+          ),
+          fold: style.getPropertyValue('--landing-leaf-fold-start').trim(),
+        }
+      })
+      expect(appearance.tint).toBe(appearance.accent)
+      expect(appearance.opacity).toBeGreaterThan(0)
+      expect(appearance.opacity).toBeLessThan(0.5)
+      if (greenFold === undefined) greenFold = appearance.fold
+      expect(appearance.fold).toBe(greenFold)
+      await leaf.locator('image').evaluate(async (element) => {
+        // Wait for real photo bytes so screenshots also verify the building artwork loaded.
+        const image = new Image()
+        image.src = element.getAttribute('href') ?? ''
+        await image.decode()
+      })
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 })
+        await feature.screenshot({
+          path: testInfo.outputPath(`leaves-${preset}-${theme}-${width}.png`),
+        })
+      }
+    }
+  }
+})
+
+test('Discover gives default bundled artwork a responsive crop in both themes', async ({
+  page,
+}, testInfo) => {
+  // The bundled photograph keeps its desktop composition and fills the narrow hero.
+  await uxCatalogue(page)
+  await page.goto('/#discover')
+  const hero = page.locator('.welcome .hero')
+  for (const theme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: theme })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    for (const [width, height] of [
+      [1440, 900],
+      [1920, 1080],
+      [768, 1024],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await expect(hero).toHaveCSS('background-position', width <= 768 ? '65% 50%' : '100% 70%')
+      await expect(hero).toHaveCSS('background-size', width <= 768 ? 'cover' : '90% auto')
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      await page.screenshot({ path: testInfo.outputPath(`discover-${theme}-${width}.png`) })
+    }
+  }
+})
+
 test('Discover aligns the feature and purpose panels when they sit side by side', async ({
   page,
 }) => {
@@ -129,24 +200,17 @@ test('Discover preserves uploaded hero artwork and its focal point in dark mode'
   }
 })
 
-// Decorative artwork follows appearance without shifting the card or leaving a pale promotional badge.
-test('Discover switches the promotional leaf and badge while preserving daylight', async ({
+// Appearance changes retain the supplied city crop while adapting its glaze and companion fold.
+test('Discover retains the city leaf and adapts its shading across appearances', async ({
   page,
 }) => {
   await uxCatalogue(page)
-  const nightRequests = []
-  page.on('request', (request) => {
-    // Vite also requests a JavaScript URL module for the import.
-    if (request.resourceType() === 'image' && request.url().includes('hero-home-acme-dark')) {
-      nightRequests.push(request.url())
-    }
-  })
   await page.goto('/#discover')
   const leaf = page.locator('.marketplace-feature__leaf')
   const badge = page.locator('.marketplace-feature__eyebrow')
   const photo = leaf.locator('image')
   await expect(leaf).toBeVisible()
-  await expect(photo).toHaveAttribute('href', /sign-in-blue\.webp/)
+  await expect(photo).toHaveAttribute('href', /marketplace-leaf-city\.webp/)
   const appearance = () =>
     badge.evaluate((element) => {
       const style = getComputedStyle(element)
@@ -154,14 +218,14 @@ test('Discover switches the promotional leaf and badge while preserving daylight
     })
   const daylight = await appearance()
   const leafSize = await leaf.boundingBox()
-  expect(nightRequests).toHaveLength(0)
+  const cityPhoto = await photo.getAttribute('href')
 
-  // The SVG keeps both appearances inside the same mask and loads the night asset on demand.
+  // The city remains inside the same mask and crop when the visitor changes appearance.
   await page.emulateMedia({ colorScheme: 'dark' })
-  await expect(photo).toHaveAttribute('href', /hero-home-acme-dark\.webp/)
-  await expect(photo).toHaveAttribute('preserveAspectRatio', 'xMaxYMid slice')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(photo).toHaveAttribute('href', cityPhoto)
+  await expect(photo).toHaveAttribute('preserveAspectRatio', 'xMidYMid slice')
   await expect(leaf.locator('foreignObject')).toHaveCount(0)
-  await expect.poll(() => nightRequests.length).toBeGreaterThan(0)
   await photo.evaluate(async (element) => {
     const image = new Image()
     image.src = element.getAttribute('href') ?? ''
@@ -175,7 +239,7 @@ test('Discover switches the promotional leaf and badge while preserving daylight
 
   // Returning to daylight restores its original badge, photograph and fold colors.
   await page.emulateMedia({ colorScheme: 'light' })
-  await expect(photo).toHaveAttribute('href', /sign-in-blue\.webp/)
+  await expect(photo).toHaveAttribute('href', cityPhoto)
   expect(await appearance()).toEqual(daylight)
 })
 
@@ -183,19 +247,24 @@ test('Discover keeps the dark leaf silhouette when its photo is unavailable', as
   await uxCatalogue(page)
   await page.emulateMedia({ colorScheme: 'dark' })
   // Block the image bytes while allowing Vite to resolve the JavaScript URL module.
-  await page.route('**/hero-home-acme-dark.webp*', (route) =>
+  await page.route('**/marketplace-leaf-city.webp*', (route) =>
     route.request().resourceType() === 'image' ? route.abort() : route.continue(),
   )
   const failedPhoto = page.waitForEvent('requestfailed', {
-    predicate: (request) => request.url().includes('hero-home-acme-dark.webp'),
+    predicate: (request) => request.url().includes('marketplace-leaf-city.webp'),
   })
   await page.goto('/#discover')
   await failedPhoto
   const leaf = page.locator('.marketplace-feature__leaf')
   await expect(leaf.locator('image')).toHaveCount(0)
-  await expect(leaf.locator('g[clip-path] rect')).toBeVisible()
+  await expect(
+    leaf.locator('g[clip-path] rect:not(.marketplace-feature__photo-glaze)'),
+  ).toBeVisible()
 
-  // The missing nighttime photo never hides the daylight artwork.
+  // Changing appearance preserves the fallback; a new visit recovers when the photo is available.
   await page.emulateMedia({ colorScheme: 'light' })
-  await expect(leaf.locator('image')).toHaveAttribute('href', /sign-in-blue\.webp/)
+  await expect(leaf.locator('image')).toHaveCount(0)
+  await page.unroute('**/marketplace-leaf-city.webp*')
+  await page.reload()
+  await expect(leaf.locator('image')).toHaveAttribute('href', /marketplace-leaf-city\.webp/)
 })
