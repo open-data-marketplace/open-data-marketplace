@@ -21,6 +21,12 @@ for (const [label, width, height, theme] of [
     await page.getByRole('option', { name: 'Finance', exact: true }).click()
     await page.locator('#registered-agent-role').click()
     await page.getByRole('option', { name: 'Lead Data Steward', exact: true }).click()
+    await expect(page.getByRole('region', { name: 'MCP permission matrix' })).toBeVisible()
+    await page.screenshot({
+      path: test.info().outputPath(`matrix-${label}.png`),
+      animations: 'disabled',
+    })
+    await page.getByRole('button', { name: 'Browse all tools' }).click()
     await expect(page.locator('.mcp-tool-row input:checked')).toHaveCount(0)
     // More than the previous 30-entry limit can be deliberately selected and retained.
     const reads = tools.filter((tool) => tool.available && tool.action === 'read')

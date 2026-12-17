@@ -1,0 +1,202 @@
+.application-config {
+  container: application-config / inline-size;
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.application-config__heading h4 {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-heading);
+}
+.application-config__heading p {
+  margin: var(--space-1) 0 0;
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-body);
+}
+.application-config__details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3) var(--space-4);
+}
+.application-config__field {
+  display: block;
+  min-inline-size: 0;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+.application-config__field :is(input, textarea) {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  margin-block-start: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  font: inherit;
+  font-weight: normal;
+  line-height: var(--line-height-heading);
+}
+.application-config__description {
+  grid-column: 1 / -1;
+}
+.application-config__description textarea {
+  resize: vertical;
+}
+.application-config__required {
+  color: var(--action-danger-bg);
+}
+.application-config__enabled {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: var(--space-9);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+.application-config__switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: calc(var(--space-6) + var(--space-1));
+  inline-size: var(--space-9);
+}
+.application-config__switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.application-config__switch > span {
+  position: relative;
+  inline-size: var(--space-7);
+  block-size: var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--fg-muted);
+  pointer-events: none;
+}
+.application-config__switch > span::after {
+  position: absolute;
+  inset-block-start: calc(var(--space-1) / 2);
+  inset-inline-start: calc(var(--space-1) / 2);
+  inline-size: calc(var(--space-4) + var(--space-1));
+  block-size: calc(var(--space-4) + var(--space-1));
+  border-radius: var(--radius-pill);
+  background: var(--action-text);
+  box-shadow: var(--shadow-xs);
+  content: '';
+}
+.application-config__switch input:checked + span {
+  background: var(--action-bg);
+}
+.application-config__switch input:checked + span::after {
+  transform: translateX(var(--space-4));
+}
+.application-config__switch input:focus-visible + span {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.application-config__switch input:disabled + span {
+  opacity: var(--disabled-opacity);
+}
+.application-config__presets,
+.application-config__presets > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.application-config__presets > span {
+  margin-inline-end: var(--space-3);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+.application-config__presets button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: calc(var(--space-6) + var(--space-1));
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+.application-config__presets button[aria-pressed='true'] {
+  border-color: var(--link-color);
+  background: var(--bg-subtle);
+  color: var(--link-color);
+}
+.application-config__presets button:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.application-config__presets svg {
+  inline-size: var(--icon-size-control);
+  block-size: var(--icon-size-control);
+}
+.application-config__scope {
+  margin: 0;
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-body);
+}
+.application-config__footer {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--space-5));
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-start: var(--border-width) solid var(--border-default);
+  background: var(--bg-surface);
+}
+.application-config__footer > span {
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.application-config__footer > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+.application-config__footer .button {
+  min-block-size: calc(var(--space-6) + var(--space-1));
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-small);
+}
+.application-config :is(input, textarea, button):focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+@container application-config (width < 38rem) {
+  .application-config__footer {
+    position: static;
+  }
+  .application-config__details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .application-config__enabled {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

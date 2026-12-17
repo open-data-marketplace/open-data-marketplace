@@ -1,6 +1,19 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import { Info, Search, ShieldCheck, X } from '@lucide/vue';
+import {
+  BookOpen,
+  Database,
+  Folder,
+  Info,
+  Package,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  X,
+  ChevronRight,
+  TriangleAlert,
+  Users,
+} from '@lucide/vue';
 import AppSelect from '../shared/AppSelect.vue';
 import MarketplaceConfirmationDialog from '../shared/MarketplaceConfirmationDialog.vue';
 import type { AgentToolOption } from '../../services/generated/agent_tool_option';
@@ -43,7 +56,8 @@ const categories = computed(() => {
   ];
   if (
     areas.length &&
-    props.modelValue.some((name) => !props.tools.some((tool) => tool.name === name)) &&
+    (props.tools.some((tool) => !tool.business_area) ||
+      props.modelValue.some((name) => !props.tools.some((tool) => tool.name === name))) &&
     !areas.includes('Other')
   )
     areas.push('Other');
@@ -127,6 +141,87 @@ const groups = computed(() =>
     }))
     .filter((item) => item.tools.length),
 );
+// The matrix summarizes the same draft as the searchable, individual tool editor.
+const browsing = ref(false);
+const hasAreas = computed(() => props.tools.some((tool) => tool.business_area));
+const matrix = computed(
+  () =>
+    hasAreas.value &&
+    !browsing.value &&
+    !query.value.trim() &&
+    status.value === 'all' &&
+    !reviewing.value,
+);
+const actions = ['read', 'write', 'publish'] as const;
+const icons: Record<string, typeof Folder> = {
+  'Data Assets': Database,
+  'Data Products': Package,
+  'Data Quality': ShieldCheck,
+  'Data Issues': TriangleAlert,
+  Glossaries: BookOpen,
+  'Business Terms': BookOpen,
+  'Data Domains': Users,
+};
+const matrixRows = computed(() =>
+  groups.value.map((group) => {
+    // Only selectable classified grants participate in group toggles.
+    const cells = actions.map((action) => {
+      const tools = group.tools.filter((tool) => tool.available && tool.action === action);
+      const count = tools.filter((tool) => selected.value.has(tool.name)).length;
+      return {
+        action,
+        tools,
+        count,
+        checked: count === tools.length,
+        partial: count > 0 && count < tools.length,
+      };
+    });
+    const attention = group.tools.filter(
+      (tool) => selected.value.has(tool.name) && (!tool.available || blockers(tool)),
+    ).length;
+    return { ...group, cells, attention };
+  }),
+);
+const custom = ref(false);
+const presets = computed(() =>
+  [
+    {
+      label: 'Catalogue reader',
+      icon: BookOpen,
+      areas: ['Data Assets', 'Data Products', 'Business Terms', 'Glossaries', 'Data Domains'],
+    },
+    { label: 'Quality reader', icon: ShieldCheck, areas: ['Data Quality'] },
+    { label: 'Issue reader', icon: TriangleAlert, areas: ['Data Issues'] },
+  ].map((preset) => ({
+    ...preset,
+    tools: eligible.value.filter(
+      (tool) => tool.action === 'read' && preset.areas.includes(tool.business_area ?? ''),
+    ),
+  })),
+);
+function matches(tools: AgentToolOption[]) {
+  // Extra grants make this a custom selection even after applying a preset.
+  return (
+    tools.length > 0 &&
+    tools.length === selected.value.size &&
+    tools.every((tool) => selected.value.has(tool.name))
+  );
+}
+async function browse(id: string) {
+  // Drill into a complete business area without resetting any grants.
+  category.value = id;
+  browsing.value = true;
+  await nextTick();
+  search.value?.focus();
+}
+function overview() {
+  // Returning from tool details clears view filters only.
+  browsing.value = false;
+  details.value = null;
+  category.value = 'all';
+  query.value = '';
+  status.value = 'all';
+}
 const enabled = computed(() => allTools.value.filter((tool) => selected.value.has(tool.name)));
 const eligible = computed(() => allTools.value.filter((tool) => tool.available === true));
 const categoryTools = computed(() =>
@@ -190,7 +285,7 @@ const summaries = computed(() => ({
 const pendingMessage = computed(() => {
   const rows = pending.value ?? [];
   const actions = rows.filter((tool) => tool.permission_type === 'action').length;
-  return `Enable ${rows.length} permissions, including ${actions} action permissions and ${rows.filter((tool) => tool.permission_type !== 'read' && tool.permission_type !== 'action').length} capability or unclassified permissions? ${rows.map((tool) => tool.label).join(', ')}. This includes all selectable permissions in the category, even those hidden by search or status filters. Nothing is saved until you save the agent.`;
+  return `Enable ${rows.length} permissions, including ${actions} action permissions and ${rows.filter((tool) => tool.permission_type !== 'read' && tool.permission_type !== 'action').length} capability or unclassified permissions? ${rows.map((tool) => tool.label).join(', ')}. The listed permissions will be added to this draft. Nothing is saved until you save the agent.`;
 });
 function toggle(tool: AgentToolOption, checked: boolean) {
   // Availability limits adding a grant; previously saved unavailable grants may still be removed.
@@ -221,15 +316,20 @@ function applyBulk(rows: AgentToolOption[], checked: boolean) {
   }
   emit('update:modelValue', [...next].sort());
 }
-function bulk(id: string, checked: boolean, event: Event) {
+function bulk(id: string, checked: boolean, event: Event, state = categoryState(id)) {
   // Action, capability and uncertain grants require a separate explicit decision before bulk enabling.
-  const rows = categoryState(id).tools;
+  const rows = state.tools;
   const additions = rows.filter((tool) => !selected.value.has(tool.name));
-  if (checked && additions.some((tool) => tool.permission_type !== 'read')) {
+  if (
+    checked &&
+    additions.some(
+      (tool) => tool.permission_type !== 'read' || (tool.action && tool.action !== 'read'),
+    )
+  ) {
     // Native checkbox activation precedes the decision; show the unchanged draft until confirmation.
     const input = event.target as HTMLInputElement;
-    input.checked = categoryState(id).checked;
-    input.indeterminate = categoryState(id).partial;
+    input.checked = state.checked;
+    input.indeterminate = state.partial;
     bulkTrigger.value = input;
     pending.value = additions;
   } else applyBulk(rows, checked);
@@ -280,21 +380,48 @@ async function clearFilters() {
     :aria-labelledby="`${prefix}-tools-title`"
     :aria-describedby="`${prefix}-tools-description`"
   >
-    <header class="mcp-tools-header">
-      <div class="mcp-tools-heading">
-        <h3 :id="`${prefix}-tools-title`">Allowed MCP tools</h3>
-        <span class="mcp-tools-count" aria-live="polite"
-          >{{ enabled.length }} of {{ eligible.length }} enabled</span
+    <h3 class="sr-only" :id="`${prefix}-tools-title`">Allowed MCP tools</h3>
+    <p class="sr-only" :id="`${prefix}-tools-description`">
+      Select individual tools or all available permissions for an action in a business area.
+    </p>
+    <div
+      v-if="hasAreas && !reviewing"
+      class="application-config__presets"
+      role="group"
+      aria-label="Permission preset"
+    >
+      <span>Permission preset</span>
+      <div>
+        <button
+          type="button"
+          :disabled="disabled"
+          :aria-pressed="custom || !presets.some((p) => matches(p.tools))"
+          @click="
+            custom = true;
+            overview();
+          "
         >
+          <SlidersHorizontal aria-hidden="true" />Custom
+        </button>
+        <button
+          v-for="preset in presets"
+          :key="preset.label"
+          type="button"
+          :disabled="disabled || !preset.tools.length"
+          :aria-pressed="!custom && matches(preset.tools)"
+          @click="
+            custom = false;
+            applyBulk(preset.tools, true);
+          "
+        >
+          <component :is="preset.icon" aria-hidden="true" />{{ preset.label }}
+        </button>
       </div>
-      <p :id="`${prefix}-tools-description`">
-        Select which Marketplace tools this external agent is allowed to use.
-      </p>
-      <small
-        >Counts include action and capability grants. Unavailable entries cannot be enabled.</small
-      >
-    </header>
+    </div>
     <div v-show="!reviewing" class="mcp-tools-toolbar">
+      <button v-if="hasAreas && !matrix" type="button" class="text-link" @click="overview">
+        Back to matrix
+      </button>
       <label class="mcp-tool-search"
         ><Search aria-hidden="true" /><span class="sr-only">Search MCP tools</span
         ><input
@@ -306,7 +433,15 @@ async function clearFilters() {
           @keydown.enter.prevent
           @keydown.esc.stop.prevent="query = ''"
       /></label>
-      <div class="mcp-state-filters" role="group" aria-label="Filter tools by permission state">
+      <button v-if="matrix" type="button" class="text-link" @click="browse('all')">
+        Browse all tools
+      </button>
+      <div
+        v-show="!matrix"
+        class="mcp-state-filters"
+        role="group"
+        aria-label="Filter tools by permission state"
+      >
         <button
           v-for="item in ['all', 'enabled', 'disabled'] as const"
           :key="item"
@@ -322,7 +457,61 @@ async function clearFilters() {
         </button>
       </div>
     </div>
-    <div class="mcp-mobile-category" v-show="!reviewing">
+    <div
+      v-if="matrix"
+      class="agent-matrix"
+      role="region"
+      aria-label="MCP permission matrix"
+      tabindex="0"
+    >
+      <table>
+        <thead>
+          <tr>
+            <th>Business area</th>
+            <th>Read</th>
+            <th>Write</th>
+            <th>Publish</th>
+            <th><span class="sr-only">Tools</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in matrixRows" :key="row.id">
+            <th scope="row">
+              <div>
+                <component :is="icons[row.label] ?? Folder" aria-hidden="true" />{{ row.label }}
+              </div>
+              <small v-if="row.attention"
+                >{{ row.attention }} {{ row.attention === 1 ? 'needs' : 'need' }} review</small
+              >
+            </th>
+            <td v-for="cell in row.cells" :key="cell.action" :data-action="cell.action">
+              <label v-if="cell.tools.length">
+                <input
+                  type="checkbox"
+                  :aria-label="`Select all ${cell.action} permissions for ${row.label}`"
+                  :checked="cell.checked"
+                  :indeterminate="cell.partial"
+                  :disabled="disabled"
+                  @change="bulk(row.id, ($event.target as HTMLInputElement).checked, $event, cell)"
+                />
+                {{ cell.count }} of {{ cell.tools.length }}</label
+              ><span v-else>—</span>
+            </td>
+            <td>
+              <button
+                type="button"
+                class="text-link"
+                :aria-label="`View tools for ${row.label}`"
+                @click="browse(row.id)"
+              >
+                View tools <ChevronRight aria-hidden="true" />
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="mcp-mobile-category" v-show="!matrix && !reviewing">
       <AppSelect
         :id="`${prefix}-category`"
         label="MCP tool category"
@@ -340,7 +529,7 @@ async function clearFilters() {
         "
       />
     </div>
-    <div class="mcp-tools-workspace">
+    <div v-show="!matrix" class="mcp-tools-workspace">
       <nav v-show="!reviewing" class="mcp-categories" aria-label="MCP tool categories">
         <button
           type="button"
@@ -551,11 +740,19 @@ async function clearFilters() {
       </section>
     </div>
 
+    <p v-if="matrix" class="application-config__scope">
+      Presets add read permissions. Select a checkbox to toggle all available tools in that cell, or
+      view tools to choose individually. Some reads span all domains.
+    </p>
     <footer class="mcp-permission-summary">
       <div>
-        <ShieldCheck aria-hidden="true" /><strong>{{ enabled.length }} permissions enabled</strong
-        ><span>{{ summaries.read }} read-only</span><span>{{ summaries.action }} actions</span
-        ><span v-if="summaries.capability">{{ summaries.capability }} capabilities</span
+        <ShieldCheck aria-hidden="true" /><strong class="mcp-tools-count"
+          >{{ enabled.length }} of {{ eligible.length }} enabled</strong
+        ><span>{{ summaries.read }} read-only</span
+        ><span>{{ summaries.action }} {{ summaries.action === 1 ? 'action' : 'actions' }}</span
+        ><span v-if="summaries.capability"
+          >{{ summaries.capability }}
+          {{ summaries.capability === 1 ? 'capability' : 'capabilities' }}</span
         ><span v-if="summaries.unknown">{{ summaries.unknown }} unclassified</span>
       </div>
       <button ref="reviewButton" type="button" class="text-link" @click="review">
@@ -577,34 +774,6 @@ async function clearFilters() {
   display: grid;
   gap: var(--space-3);
   min-width: 0;
-}
-.mcp-tools-header p,
-.mcp-tools-header small {
-  margin: var(--space-2) 0 0;
-  color: var(--fg-secondary);
-  font-size: var(--font-size-caption);
-}
-.mcp-tools-header small {
-  display: block;
-}
-.mcp-tools-heading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-.mcp-tools-heading h3 {
-  margin: 0;
-  font-size: var(--font-size-card-title);
-  color: var(--fg-heading);
-}
-.mcp-tools-count {
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--status-info-bg);
-  color: var(--status-info);
-  font-size: var(--font-size-caption);
-  white-space: nowrap;
 }
 .mcp-tools-toolbar {
   display: flex;
@@ -957,9 +1126,101 @@ async function clearFilters() {
   color: var(--status-warning);
 }
 
-@media (height <= 50rem) and (width > 40rem) {
-  .mcp-tools-header > p {
+.agent-matrix {
+  max-height: clamp(17rem, 40dvh, 30rem);
+  overflow: auto;
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  scroll-padding-block-start: var(--space-8);
+}
+.agent-matrix table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: var(--font-size-caption);
+  text-align: left;
+}
+.agent-matrix thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-canvas);
+}
+.agent-matrix :is(td, th) {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--border-subtle);
+}
+.agent-matrix :is(label, button, th div) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.agent-matrix label {
+  cursor: pointer;
+  white-space: nowrap;
+}
+.agent-matrix button {
+  min-height: var(--space-6);
+  white-space: nowrap;
+  margin-inline-start: auto;
+  font-size: inherit;
+}
+.agent-matrix svg {
+  width: var(--icon-size-control);
+  height: var(--icon-size-control);
+}
+.agent-matrix small {
+  color: var(--status-warning);
+}
+.agent-matrix tbody tr:hover {
+  background: var(--bg-hover);
+}
+@container application-config (width >= 41rem) {
+  .agent-matrix tbody :is(td, th) {
+    padding-block: var(--space-1);
+  }
+}
+@container application-config (width < 46rem) {
+  .application-config__presets > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+@container application-config (width < 41rem) {
+  .agent-matrix button svg {
     display: none;
+  }
+  .mcp-tool-search {
+    flex-basis: 10rem;
+  }
+  .agent-matrix :is(table, tbody) {
+    display: block;
+  }
+  .agent-matrix thead {
+    display: none;
+  }
+  .agent-matrix tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: var(--border-width) solid var(--border-default);
+  }
+  .agent-matrix :is(th, td) {
+    border: 0;
+    padding: var(--space-2);
+  }
+  .agent-matrix th {
+    grid-column: 1/3;
+  }
+  .agent-matrix td:last-child {
+    grid-column: 3;
+    justify-self: end;
+    grid-row: 1;
+  }
+  .agent-matrix td[data-action]::before {
+    content: attr(data-action);
+    display: block;
+    text-transform: capitalize;
+    color: var(--fg-secondary);
+    margin-bottom: var(--space-1);
   }
 }
 </style>
+<style scoped src="./access-configuration.css"></style>

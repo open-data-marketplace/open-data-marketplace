@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { KeyRound } from '@lucide/vue';
+import { Bot, KeyRound } from '@lucide/vue';
 import AgentAuthorityFields from './AgentAuthorityFields.vue';
 import MarketplaceConfirmationDialog from '../shared/MarketplaceConfirmationDialog.vue';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
@@ -290,16 +290,18 @@ function status(token: ExternalAgentTokenRead) {
   <section
     aria-label="External agents"
     :class="{
-      'settings-content--editing': editing !== null,
-      'settings-agent--editing': editing !== null,
+      'agent-editing': editing !== null,
     }"
   >
     <div v-if="editing === null" class="settings-intro">
-      <span class="settings-icon"><KeyRound aria-hidden="true" /></span>
+      <span class="settings-icon"><Bot aria-hidden="true" /></span>
       <div>
         <h3 id="external-agents-title">External agents</h3>
         <p>Register agents, configure MCP access, and manage credentials.</p>
       </div>
+    </div>
+    <div v-if="editing === null" class="settings-tab">
+      <KeyRound aria-hidden="true" />Access and credentials
     </div>
     <p v-if="error" role="alert" class="settings-error">
       {{ error }} <button type="button" class="text-link" @click="load">Retry inventory</button>
@@ -324,39 +326,19 @@ function status(token: ExternalAgentTokenRead) {
     <p v-if="loading" role="status">Loading external agents…</p>
     <form
       v-else-if="inventoryLoaded"
-      class="settings-card agent-form settings-configuration"
+      class="application-config"
       aria-labelledby="agent-form-title"
       :aria-busy="busy"
       @submit.prevent="save"
     >
-      <h4 id="agent-form-title" ref="formHeading" tabindex="-1">
-        {{ editing === null ? 'Register an external agent' : `External agent · ${form.name}` }}
-      </h4>
-      <p v-if="editing === null">
-        Register identity first, then generate credentials. New agents have no permissions. Global
-        reads remain separate from assigned-domain operations.
-      </p>
-      <details class="agent-identity-details" :open="editing === null">
-        <summary>Agent identity</summary>
-        <label for="registered-agent-name"
-          >Agent name<input
-            id="registered-agent-name"
-            v-model="form.name"
-            required
-            maxlength="255"
-            :disabled="busy"
-        /></label>
-        <label for="registered-agent-description"
-          >Description<textarea
-            id="registered-agent-description"
-            v-model="form.description"
-            required
-            maxlength="4000"
-            :disabled="busy"
-          />
-        </label>
-      </details>
+      <header class="application-config__heading">
+        <h4 id="agent-form-title" ref="formHeading" tabindex="-1">
+          {{ editing === null ? 'Register an external agent' : 'Edit external agent' }}
+        </h4>
+        <p>Assign a Data Domain and role, then choose which MCP tools the agent can use.</p>
+      </header>
       <AgentAuthorityFields
+        :key="editing ?? 'new'"
         :model-value="form"
         :domains="domains"
         :tools="tools"
@@ -364,13 +346,19 @@ function status(token: ExternalAgentTokenRead) {
         :disabled="busy"
         @update:model-value="form = { ...form, ...$event }"
       />
-      <div class="settings-actions agent-form-actions">
-        <button type="button" class="button button-secondary" :disabled="busy" @click="cancel">
-          Cancel</button
-        ><button type="submit" class="button button-primary" :disabled="busy || !tools.length">
-          {{ busy ? 'Saving…' : editing === null ? 'Register agent' : 'Save changes' }}
-        </button>
-      </div>
+      <footer class="application-config__footer">
+        <span
+          >{{ form.permissions?.length ?? 0 }}
+          {{ form.permissions?.length === 1 ? 'permission' : 'permissions' }} selected</span
+        >
+        <div>
+          <button type="button" class="button button-secondary" :disabled="busy" @click="cancel">
+            Cancel</button
+          ><button type="submit" class="button button-primary" :disabled="busy || !tools.length">
+            {{ busy ? 'Saving…' : editing === null ? 'Register agent' : 'Save changes' }}
+          </button>
+        </div>
+      </footer>
     </form>
     <template v-if="!loading && inventoryLoaded && editing === null">
       <h4>Registered agents</h4>
@@ -525,7 +513,6 @@ function status(token: ExternalAgentTokenRead) {
 </template>
 
 <style scoped>
-.agent-form,
 .agent-lifetime,
 .agent-registration {
   display: grid;
@@ -534,31 +521,28 @@ function status(token: ExternalAgentTokenRead) {
   min-width: 0;
   padding: var(--space-4);
 }
-.agent-form h4,
-.agent-form p {
-  margin: 0;
-}
-.agent-identity-details[open] label {
-  margin-top: var(--space-3);
-}
-.settings-content--editing .agent-form {
-  padding: 0;
-  border: 0;
-  overflow: visible;
+.agent-editing .application-config {
   margin-bottom: 0;
 }
-.agent-form label,
+.application-config {
+  margin-bottom: var(--space-4);
+}
+@media (height <= 50rem) and (width > 40rem) {
+  .settings-content {
+    gap: var(--space-2);
+    padding-block-start: var(--space-3);
+  }
+  .application-config {
+    gap: var(--space-2);
+    padding-block-start: var(--space-2);
+  }
+  .application-config__heading p {
+    display: none;
+  }
+}
 .agent-lifetime label {
   display: grid;
   gap: var(--space-2);
-}
-.agent-form-actions {
-  justify-content: flex-end;
-  position: sticky;
-  bottom: 0;
-  background: var(--bg-surface);
-  padding-block: var(--space-3);
-  z-index: 1;
 }
 .agent-credentials {
   list-style: none;
@@ -573,3 +557,4 @@ function status(token: ExternalAgentTokenRead) {
 }
 </style>
 <style scoped src="./settings-credentials.css"></style>
+<style scoped src="./access-configuration.css"></style>

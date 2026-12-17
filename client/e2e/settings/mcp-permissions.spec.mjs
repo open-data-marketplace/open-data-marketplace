@@ -1,6 +1,29 @@
 import { expect, test } from '../fixtures/browser.mjs'
 import { prepareAgents, registration } from '../fixtures/mcp-foundation.mjs'
 
+test('matrix keeps individual grants and confirms publication separately', async ({ page }) => {
+  // A read preset can supplement a partial area without granting any publication authority.
+  await prepareAgents(page)
+  await page.getByRole('button', { name: 'View tools for Data Assets' }).click()
+  await page.locator('#registered-agent-data_asset_search').check()
+  await page.getByRole('button', { name: 'Back to matrix' }).click()
+  const reads = page.getByLabel('Select all read permissions for Data Assets')
+  await expect(reads).toHaveJSProperty('indeterminate', true)
+  await page.getByRole('button', { name: 'Quality reader' }).click()
+  await expect(reads).toHaveJSProperty('indeterminate', true)
+  await expect(page.getByLabel('Select all read permissions for Data Quality')).toBeChecked()
+  const publish = page.getByLabel('Select all publish permissions for Data Quality')
+  await expect(publish).not.toBeChecked()
+  await publish.click()
+  const confirm = page.getByRole('dialog', { name: 'Review category permissions' })
+  await confirm.getByRole('button', { name: 'Cancel' }).click()
+  await expect(publish).not.toBeChecked()
+  await publish.click()
+  await confirm.getByRole('button', { name: 'Enable reviewed permissions' }).click()
+  await expect(publish).toBeChecked()
+  await expect(page.getByLabel('Select all write permissions for Data Quality')).not.toBeChecked()
+})
+
 for (const [label, width, height, theme] of [
   ['1536-light', 1536, 1024, 'light'],
   ['1440-light', 1440, 900, 'light'],
@@ -63,6 +86,7 @@ for (const [label, width, height, theme] of [
 test('failed save and discard leave persisted authority unchanged', async ({ page }) => {
   const state = await prepareAgents(page, [registration()])
   await page.getByRole('button', { name: 'Configure access', exact: true }).click()
+  await page.getByRole('button', { name: 'View tools for Data Assets' }).click()
   await page.locator('#registered-agent-data_asset_search').check()
   state.fail = true
   await page.getByRole('button', { name: 'Save changes', exact: true }).click()

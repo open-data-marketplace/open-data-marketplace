@@ -5,7 +5,7 @@ import type { AgentConfiguration } from '../../services/generated/agent_configur
 import type { AgentToolOption } from '../../services/generated/agent_tool_option';
 import type { Domain } from '../../services/generated/domain';
 
-type Authority = Pick<AgentConfiguration, 'domain_id' | 'domain_role' | 'enabled' | 'permissions'>;
+type Authority = AgentConfiguration;
 const props = defineProps<{
   modelValue: Authority;
   domains: Domain[];
@@ -20,96 +20,88 @@ function update(change: Partial<Authority>) {
 }
 </script>
 <template>
-  <div class="agent-authority">
-    <div class="authority-row">
-      <AppSelect
-        :id="`${prefix}-domain`"
-        label="Domain"
-        :model-value="modelValue.domain_id || null"
-        :options="domains.map((domain) => ({ value: domain.id, label: domain.name }))"
+  <div class="application-config__details agent-details">
+    <label class="application-config__field" :for="`${prefix}-name`"
+      >Agent name <span aria-hidden="true" class="application-config__required">*</span
+      ><input
+        :id="`${prefix}-name`"
+        aria-label="Agent name"
+        :value="modelValue.name"
         required
+        maxlength="255"
+        placeholder="e.g. Finance assistant"
         :disabled="disabled"
-        placeholder="Select a domain"
-        @update:model-value="update({ domain_id: $event ?? 0 })"
-      />
-      <AppSelect
-        :id="`${prefix}-role`"
-        label="Domain role"
-        :model-value="modelValue.domain_role ?? 'reader'"
-        :options="[
-          { value: 'reader', label: 'Reader' },
-          { value: 'steward', label: 'Steward' },
-          { value: 'lead_data_steward', label: 'Lead Data Steward' },
-        ]"
-        :disabled="disabled"
-        @update:model-value="update({ domain_role: $event as Authority['domain_role'] })"
-      />
-      <div class="authority-status">
-        <strong>Status</strong
-        ><label :for="`${prefix}-enabled`"
-          ><input
-            :id="`${prefix}-enabled`"
-            :aria-describedby="`${prefix}-enabled-help`"
-            type="checkbox"
-            :checked="modelValue.enabled !== false"
-            :disabled="disabled"
-            @change="update({ enabled: ($event.target as HTMLInputElement).checked })"
-          />Agent enabled</label
-        ><small>Only selected permissions can be used, within existing restrictions.</small>
-      </div>
-    </div>
-    <McpToolPermissions
-      :model-value="modelValue.permissions ?? []"
-      :tools="tools"
-      :prefix="prefix"
+        @input="update({ name: ($event.target as HTMLInputElement).value })"
+    /></label>
+    <AppSelect
+      size="compact"
+      :id="`${prefix}-domain`"
+      label="Accountable Data Domain"
+      :model-value="modelValue.domain_id || null"
+      :options="domains.map((domain) => ({ value: domain.id, label: domain.name }))"
+      required
       :disabled="disabled"
-      :domain-role="modelValue.domain_role"
-      @update:model-value="update({ permissions: $event })"
+      placeholder="Select a domain"
+      @update:model-value="update({ domain_id: $event ?? 0 })"
     />
+    <AppSelect
+      size="compact"
+      :id="`${prefix}-role`"
+      label="Domain role"
+      :model-value="modelValue.domain_role ?? 'reader'"
+      :options="[
+        { value: 'reader', label: 'Reader' },
+        { value: 'steward', label: 'Steward' },
+        { value: 'lead_data_steward', label: 'Lead Data Steward' },
+      ]"
+      :disabled="disabled"
+      @update:model-value="update({ domain_role: $event as Authority['domain_role'] })"
+    />
+    <label class="application-config__enabled"
+      ><span>Enabled</span
+      ><span class="application-config__switch">
+        <input
+          :id="`${prefix}-enabled`"
+          type="checkbox"
+          role="switch"
+          aria-label="Agent enabled"
+          :checked="modelValue.enabled !== false"
+          :disabled="disabled"
+          @change="update({ enabled: ($event.target as HTMLInputElement).checked })" /><span
+          aria-hidden="true"
+        ></span></span
+    ></label>
+    <label
+      class="application-config__field application-config__description"
+      :for="`${prefix}-description`"
+      >Description <span class="application-config__required" aria-hidden="true">*</span
+      ><textarea
+        :id="`${prefix}-description`"
+        aria-label="Description"
+        :value="modelValue.description"
+        required
+        maxlength="4000"
+        rows="1"
+        placeholder="What will this agent do?"
+        :disabled="disabled"
+        @input="update({ description: ($event.target as HTMLTextAreaElement).value })"
+      />
+    </label>
   </div>
+  <McpToolPermissions
+    :model-value="modelValue.permissions ?? []"
+    :tools="tools"
+    :prefix="prefix"
+    :disabled="disabled"
+    :domain-role="modelValue.domain_role"
+    @update:model-value="update({ permissions: $event })"
+  />
 </template>
+<style scoped src="./access-configuration.css"></style>
 <style scoped>
-.agent-authority {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  min-width: 0;
-}
-.authority-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(10rem, 0.8fr);
-  gap: var(--space-4);
-  align-items: start;
-}
-.authority-status {
-  display: grid;
-  gap: var(--space-2);
-  font-size: var(--font-size-small);
-}
-.authority-status label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.authority-status input {
-  flex: 0 0 auto;
-  width: var(--space-4);
-  height: var(--space-4);
-  accent-color: var(--action-bg);
-}
-.authority-status small {
-  color: var(--fg-secondary);
-  font-size: var(--font-size-caption);
-}
-@media (width <= 40rem) {
-  .authority-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (height <= 50rem) and (width > 40rem) {
-  .authority-status small {
-    display: none;
+@container application-config (width >= 38rem) {
+  .agent-details {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   }
 }
 </style>
