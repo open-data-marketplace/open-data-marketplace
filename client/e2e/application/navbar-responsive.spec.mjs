@@ -13,7 +13,6 @@ const items = [
 ]
 const ids = items.map((item) => item.section)
 const candidates = items.filter((item) => !item.dropdownOnly).map((item) => item.section)
-const output = 'test-results/navbar-responsive'
 const mainWidths = [1920, 1680, 1440, 1280, 1024, 900, 768, 640, 375]
 
 async function settled(page) {
@@ -113,11 +112,36 @@ async function partition(page) {
   return visible.length
 }
 
+test('desktop Home sits closer to the installation branding', async ({ page }, testInfo) => {
+  await uxCatalogue(page, { preset: 'orange' })
+  await page.goto('/#discover')
+  const header = page.locator('.global-header')
+  const home = header.getByRole('link', { name: 'Home', exact: true })
+  for (const theme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: theme })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    for (const width of [1440, 1920]) {
+      await resize(page, width)
+      await expect(home).toBeVisible()
+      // Measure the rendered gap from the brand link to the start of the Home control.
+      const gap = await header.evaluate((element) => {
+        const brand = element.querySelector('.brand').getBoundingClientRect()
+        const home = element.querySelector('.primary-navigation > a').getBoundingClientRect()
+        return home.left - brand.right
+      })
+      expect(gap).toBeGreaterThan(0)
+      expect(gap).toBeLessThanOrEqual(96)
+      await header.screenshot({ path: testInfo.outputPath(`navbar-${theme}-${width}.png`) })
+    }
+  }
+})
+
 test('measured partitions, every transition boundary and resize stress across themes', async ({
   page,
-}) => {
+}, testInfo) => {
   test.setTimeout(180000)
   await uxCatalogue(page)
+  const output = testInfo.outputPath('screenshots')
   await mkdir(output, { recursive: true })
   await page.goto('/?navbar-responsive#discover')
   await page.evaluate(() => document.fonts.ready)

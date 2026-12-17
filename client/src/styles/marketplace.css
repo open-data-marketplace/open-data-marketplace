@@ -110,7 +110,8 @@
   gap: var(--space-4);
   min-width: 0;
   flex-shrink: 0;
-  margin-left: var(--space-10);
+  /* Keep Home closer to the installation branding on wide headers. */
+  margin-left: var(--space-9);
 }
 .navigation-link,
 .more-trigger {

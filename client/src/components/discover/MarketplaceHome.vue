@@ -1242,10 +1242,6 @@ onUnmounted(() => document.removeEventListener('pointerdown', outsideSearch));
   line-height: 1.45;
 }
 
-.start-exploring {
-  padding-top: var(--space-4);
-}
-
 .start-exploring__header h2 {
   margin: 0;
   color: var(--fg-heading);
@@ -1370,6 +1366,10 @@ onUnmounted(() => document.removeEventListener('pointerdown', outsideSearch));
 @media (max-width: 1023px) {
   .welcome .marketplace-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* The stacked layout needs its own gap between the feature and discovery tiles. */
+  .start-exploring {
+    padding-top: var(--space-4);
   }
 }
 

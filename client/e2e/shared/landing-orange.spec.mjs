@@ -62,6 +62,10 @@ test('landing discovery cards precede benefits and keep actions aligned', async 
         expect(container.x).toBe((width - container.width) / 2)
         expect(container.padding).toBe(width <= 540 ? '20px' : width <= 1023 ? '24px' : '32px')
       }
+      // The spotlight and the exploration heading share a single spacing step at every width.
+      const feature = await page.locator('.marketplace-feature').boundingBox()
+      const heading = await page.getByRole('heading', { name: 'Start exploring' }).boundingBox()
+      expect(heading.y - (feature.y + feature.height)).toBeCloseTo(16, 1)
       const explore = await page.locator('.explore-grid').boundingBox()
       const benefits = await page.locator('.value-strip').boundingBox()
       expect(explore.y + explore.height).toBeLessThanOrEqual(benefits.y)
