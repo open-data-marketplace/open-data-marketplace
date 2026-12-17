@@ -1,0 +1,1047 @@
+{
+  "business_term_create_draft": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "business_term_create_draft": [
+        [
+          "business_term_create_draft",
+          "glossary_get_context"
+        ],
+        []
+      ]
+    }
+  },
+  "business_term_get": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "business_term_get": [
+        [
+          "business_term_get"
+        ],
+        []
+      ]
+    }
+  },
+  "business_term_get_workspace": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "business_term_get_workspace": [
+        [
+          "business_term_get_workspace",
+          "glossary_get_context"
+        ],
+        []
+      ]
+    }
+  },
+  "business_term_publish": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "business_term_publish": [
+        [
+          "business_term_publish",
+          "glossary_get_context",
+          "business_term_get_workspace"
+        ],
+        []
+      ]
+    }
+  },
+  "business_term_search": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "business_term_search": [
+        [
+          "business_term_search"
+        ],
+        []
+      ]
+    }
+  },
+  "business_term_update": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "business_term_update": [
+        [
+          "business_term_update",
+          "glossary_get_context",
+          "business_term_get_workspace"
+        ],
+        []
+      ]
+    }
+  },
+  "cde_list_product_quality_gaps": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "cde_list_product_quality_gaps": [
+        [
+          "cde_list_product_quality_gaps",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "cde_search": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "cde_search": [
+        [
+          "cde_search"
+        ],
+        []
+      ]
+    }
+  },
+  "data_asset_delete_lineage": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "data_asset_delete_lineage": [
+        [
+          "data_asset_delete_lineage",
+          "data_asset_get",
+          "data_asset_get_lineage"
+        ],
+        []
+      ]
+    }
+  },
+  "data_asset_get": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_asset_get": [
+        [
+          "data_asset_get"
+        ],
+        []
+      ]
+    }
+  },
+  "data_asset_get_lineage": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_asset_get_lineage": [
+        [
+          "data_asset_get_lineage"
+        ],
+        []
+      ]
+    }
+  },
+  "data_asset_search": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_asset_search": [
+        [
+          "data_asset_search"
+        ],
+        []
+      ]
+    }
+  },
+  "data_asset_update_description": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "data_asset_update_description": [
+        [
+          "data_asset_update_description",
+          "data_asset_get"
+        ],
+        []
+      ]
+    }
+  },
+  "data_asset_update_lineage": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "data_asset_update_lineage": [
+        [
+          "data_asset_update_lineage",
+          "data_asset_get",
+          "data_asset_get_lineage"
+        ],
+        []
+      ]
+    }
+  },
+  "data_asset_update_ownership": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "data_asset_update_ownership": [
+        [
+          "data_asset_update_ownership",
+          "data_asset_get"
+        ],
+        []
+      ]
+    }
+  },
+  "data_domain_analyze_maturity": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_domain_analyze_maturity": [
+        [
+          "data_domain_analyze_maturity",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_domain_list_disabled_stewards": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_domain_list_disabled_stewards": [
+        [
+          "data_domain_list_disabled_stewards",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_domain_list_responsibilities": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "data_domain_list_responsibilities": [
+        [
+          "data_domain_list_responsibilities"
+        ],
+        []
+      ]
+    }
+  },
+  "data_issue_add_comment": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_issue_add_comment": [
+        [
+          "data_issue_add_comment"
+        ],
+        [
+          "Steward",
+          "Lead Data Steward"
+        ]
+      ]
+    }
+  },
+  "data_issue_add_evidence": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "data_issue_add_evidence": [
+        [
+          "data_issue_add_evidence",
+          "data_issue_get_workspace"
+        ],
+        []
+      ]
+    }
+  },
+  "data_issue_create": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_issue_create": [
+        [
+          "data_issue_create"
+        ],
+        [
+          "Steward",
+          "Lead Data Steward"
+        ]
+      ]
+    }
+  },
+  "data_issue_find_similar": {
+    "callers": [
+      "human"
+    ],
+    "permissions": {
+      "data_issue_find_similar": [
+        [],
+        []
+      ]
+    }
+  },
+  "data_issue_get": {
+    "callers": [
+      "human"
+    ],
+    "permissions": {
+      "data_issue_get": [
+        [],
+        []
+      ]
+    }
+  },
+  "data_issue_get_workspace": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "data_issue_get_workspace": [
+        [
+          "data_issue_get_workspace"
+        ],
+        []
+      ]
+    }
+  },
+  "data_issue_list": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "data_issue_list": [
+        [
+          "data_issue_list",
+          "data_issue_get_workspace"
+        ],
+        []
+      ]
+    }
+  },
+  "data_issue_list_evidence": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "data_issue_list_evidence": [
+        [
+          "data_issue_list_evidence",
+          "data_issue_get_workspace"
+        ],
+        []
+      ]
+    }
+  },
+  "data_issue_report": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "data_issue_report": [
+        [
+          "data_issue_report",
+          "data_issue_get_workspace"
+        ],
+        []
+      ]
+    }
+  },
+  "data_issue_search": {
+    "callers": [
+      "human"
+    ],
+    "permissions": {
+      "data_issue_search": [
+        [],
+        []
+      ]
+    }
+  },
+  "data_issue_update_progress": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "data_issue_update_progress": [
+        [
+          "data_issue_update_progress",
+          "data_issue_get_workspace"
+        ],
+        []
+      ]
+    }
+  },
+  "data_management_analyze_maturity_record": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_management_analyze_maturity_record": [
+        [
+          "data_management_analyze_maturity_record",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_management_get_governance_context": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_management_get_governance_context": [
+        [
+          "data_management_get_governance_context",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_management_get_maturity": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_management_get_maturity": [
+        [
+          "data_management_get_maturity",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_management_get_metric": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_management_get_metric": [
+        [
+          "data_management_get_metric",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_management_get_responsibilities": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_management_get_responsibilities": [
+        [
+          "data_management_get_responsibilities",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_management_list_governance_gaps": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_management_list_governance_gaps": [
+        [
+          "data_management_list_governance_gaps"
+        ],
+        []
+      ]
+    }
+  },
+  "data_management_list_maturity_indicators": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_management_list_maturity_indicators": [
+        [
+          "data_management_list_maturity_indicators",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_management_list_maturity_records": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_management_list_maturity_records": [
+        [
+          "data_management_list_maturity_records",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_management_list_overlapping_gaps": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_management_list_overlapping_gaps": [
+        [
+          "data_management_list_overlapping_gaps",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_management_list_related_entities": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_management_list_related_entities": [
+        [
+          "data_management_list_related_entities"
+        ],
+        []
+      ]
+    }
+  },
+  "data_management_search": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_management_search": [
+        [
+          "data_management_search"
+        ],
+        []
+      ]
+    }
+  },
+  "data_product_analyze_contract_coverage": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_analyze_contract_coverage": [
+        [
+          "data_product_analyze_contract_coverage",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_product_create_publication_draft": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_create_publication_draft": [
+        [
+          "data_product_create_publication_draft",
+          "data_product_publish.nominate_owner",
+          "data_product_publish"
+        ],
+        [
+          "Lead Data Steward"
+        ]
+      ]
+    }
+  },
+  "data_product_execute_access_request": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_execute_access_request.prepare": [
+        [
+          "data_product_execute_access_request.prepare"
+        ],
+        []
+      ],
+      "data_product_execute_access_request.submit": [
+        [
+          "data_product_execute_access_request.submit"
+        ],
+        []
+      ]
+    }
+  },
+  "data_product_get": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_get": [
+        [
+          "data_product_get"
+        ],
+        []
+      ]
+    }
+  },
+  "data_product_get_release": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_get_release": [
+        [
+          "data_product_get_release"
+        ],
+        []
+      ]
+    }
+  },
+  "data_product_list_access_requests": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_list_access_requests": [
+        [
+          "data_product_list_access_requests"
+        ],
+        []
+      ]
+    }
+  },
+  "data_product_list_limited_reuse": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_list_limited_reuse": [
+        [
+          "data_product_list_limited_reuse",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_product_list_low_quality": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_list_low_quality": [
+        [
+          "data_product_list_low_quality",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_product_list_quality_gaps": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_list_quality_gaps": [
+        [
+          "data_product_list_quality_gaps",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "data_product_list_releases": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_list_releases": [
+        [
+          "data_product_list_releases"
+        ],
+        []
+      ]
+    }
+  },
+  "data_product_publish": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_publish": [
+        [
+          "data_product_publish",
+          "data_product_publish.nominate_owner"
+        ],
+        [
+          "Lead Data Steward"
+        ]
+      ],
+      "data_product_publish.nominate_owner": [
+        [
+          "data_product_publish.nominate_owner"
+        ],
+        [
+          "Lead Data Steward"
+        ]
+      ]
+    }
+  },
+  "data_product_search": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_search": [
+        [
+          "data_product_search"
+        ],
+        []
+      ]
+    }
+  },
+  "data_product_validate_publication": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_product_validate_publication": [
+        [
+          "data_product_validate_publication",
+          "data_product_publish.nominate_owner"
+        ],
+        [
+          "Lead Data Steward"
+        ]
+      ]
+    }
+  },
+  "data_quality_create_check": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "data_quality_create_check": [
+        [
+          "data_quality_create_check"
+        ],
+        []
+      ]
+    }
+  },
+  "data_quality_get_asset": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_quality_get_asset": [
+        [
+          "data_quality_get_asset"
+        ],
+        []
+      ]
+    }
+  },
+  "data_quality_get_check_history": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_quality_get_check_history": [
+        [
+          "data_quality_get_check_history"
+        ],
+        []
+      ]
+    }
+  },
+  "data_quality_list_checks": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "data_quality_list_checks": [
+        [
+          "data_quality_list_checks"
+        ],
+        []
+      ]
+    }
+  },
+  "glossary_create": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "glossary_create": [
+        [
+          "glossary_create",
+          "glossary_get_context"
+        ],
+        []
+      ]
+    }
+  },
+  "glossary_get_context": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "glossary_get_context": [
+        [
+          "glossary_get_context"
+        ],
+        []
+      ]
+    }
+  },
+  "glossary_update": {
+    "callers": [
+      "external_agent"
+    ],
+    "permissions": {
+      "glossary_update": [
+        [
+          "glossary_update",
+          "glossary_get_context"
+        ],
+        []
+      ]
+    }
+  },
+  "source_system_analyze_maturity": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "source_system_analyze_maturity": [
+        [
+          "source_system_analyze_maturity",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "source_system_get": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "source_system_get": [
+        [
+          "source_system_get"
+        ],
+        []
+      ]
+    }
+  },
+  "source_system_list_disabled_asset_owners": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "source_system_list_disabled_asset_owners": [
+        [
+          "source_system_list_disabled_asset_owners",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "source_system_list_quality_gaps": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "source_system_list_quality_gaps": [
+        [
+          "source_system_list_quality_gaps",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "source_system_search": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "source_system_search": [
+        [
+          "source_system_search"
+        ],
+        []
+      ]
+    }
+  },
+  "use_case_create": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "use_case_create": [
+        [
+          "use_case_create"
+        ],
+        [
+          "Steward",
+          "Lead Data Steward"
+        ]
+      ]
+    }
+  },
+  "use_case_get": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "use_case_get": [
+        [
+          "use_case_get"
+        ],
+        []
+      ]
+    }
+  },
+  "use_case_list_quality_risks": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "use_case_list_quality_risks": [
+        [
+          "use_case_list_quality_risks",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "use_case_list_value_gaps": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "use_case_list_value_gaps": [
+        [
+          "use_case_list_value_gaps",
+          "data_management_maturity:read",
+          "data_management_maturity:enterprise_read"
+        ],
+        []
+      ]
+    }
+  },
+  "use_case_search": {
+    "callers": [
+      "human",
+      "external_agent"
+    ],
+    "permissions": {
+      "use_case_search": [
+        [
+          "use_case_search"
+        ],
+        []
+      ]
+    }
+  }
+}

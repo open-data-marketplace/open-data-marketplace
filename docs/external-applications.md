@@ -388,3 +388,37 @@ for Columns, the intended `parent_global_asset_name`. Renaming a Table or View
 updates its Column names atomically. Archive its Columns before archiving the
 parent. All these operations preserve Asset IDs, and Asset history records the
 person or Application responsible for each change.
+
+## Run the application API regression suite
+
+Run the socket-level HTTP suite from `server/` against a disposable local
+PostgreSQL database ending in `_test`. The suite migrates fixture schemas,
+signs in as a fixture administrator to issue application tokens, and runs the
+API operations with separate bearer-only clients. Each tested operation checks
+the current generated OpenAPI response schema. The inventory test compares the
+tested operations with both the registered caller dependencies and the published
+application reference. The second command exercises the equivalent `/api` mount.
+
+```bash
+DB_NAME=marketplace_app_http_test uv run pytest tests/external_applications/http_contract
+DB_NAME=marketplace_app_http_test ODM_HTTP_API_PREFIX=/api uv run pytest tests/external_applications/http_contract
+```
+
+The fixture credentials include a full grant set, a read-only grant set, a single
+Asset read grant, no grants, another Data Domain, and disabled, expired and
+revoked credentials. A Manual Source grant is issued separately. Use the existing
+development database configuration for the connection and provide a dedicated
+test database. Keep destructive test runs on a shared database sequential.
+
+The seeded catalogue check runs separately against a disposable database ending
+in `_demo_test`. Start with an empty test database and run the complete demo
+seed there. The check compares visible Assets, Glossaries, Products and release
+YAML with database records and records timing and query counts separately from
+functional assertions. Use a fresh copy of the seeded database for each run.
+
+```bash
+export DB_NAME=marketplace_app_demo_test
+uv run alembic upgrade head
+uv run python -m scripts.seed_demo --confirm
+uv run pytest tests/external_applications/demo_http.py
+```

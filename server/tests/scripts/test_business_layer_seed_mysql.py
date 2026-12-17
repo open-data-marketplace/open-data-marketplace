@@ -34,11 +34,12 @@ pytestmark = pytest.mark.skipif(
 
 
 @pytest.fixture
-def db(mysql_catalogue) -> Generator[Session, None, None]:
+def db(migration_catalogue, catalogue_routing) -> Generator[Session, None, None]:
     """Keep reference data, CDEs and the new model inside a disposable transaction."""
-    isolated, _config = mysql_catalogue
+    # Each scenario starts with a fresh catalogue so earlier seed rollbacks cannot slow relationship reads.
     with (
-        isolated.connect() as connection,
+        catalogue_routing(migration_catalogue),
+        engine.connect() as connection,
         connection.begin() as transaction,
         Session(
             bind=connection,

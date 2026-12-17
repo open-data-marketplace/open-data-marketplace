@@ -55,6 +55,11 @@ All updates require the current Issue `expected_version`; stale versions return 
 
 Progress commands other than start-triage require a reason. Closed Issues reject edits/evidence. Existing transition rules still apply. Applications cannot set status directly, assign owners, approve plans, approve verification, close/reopen Issues, mark duplicates or accept risk. Those decisions remain in the human workflow. Adding `VERIFICATION` evidence and submitting for verification do not approve verification.
 
+After an Application starts triage, a responsible User can plan the Issue through
+`POST /data-issues/{issue_id}/plan`. The human
+`POST /data-issues/{issue_id}/complete-triage` operation starts from a NEW Issue,
+so use it when the User is handling triage from the beginning.
+
 All writes respect contribution pauses and recheck live application/credential grants through commit. Reads remain available while contributions are paused. Invalid/inactive credentials return 401; missing grants and contribution pauses return 403; missing/hidden context returns 404; stale versions, conflicting retries and invalid states return 409; invalid input returns 422. Responses use `Cache-Control: no-store`.
 
 The full Swagger reference at `/docs`, the Developer portal's Issues group and exported application OpenAPI derive supported callers, required permissions, domain conditions and human decisions from backend metadata. The portal includes example request bodies for every Issue write.

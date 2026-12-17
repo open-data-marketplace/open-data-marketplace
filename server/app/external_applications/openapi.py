@@ -31,6 +31,22 @@ from app.external_applications.permission_catalogue import (
 )
 
 
+def document_application_authorization_errors(entry: dict) -> None:
+    # Application operations share bearer rejection and permission errors, including the per-source Manual API.
+    for status, description in (
+        ("401", "Missing, invalid, expired or inactive application credential"),
+        (
+            "403",
+            "Application permission or permitted workflow requirement not satisfied",
+        ),
+    ):
+        response = entry["responses"].setdefault(status, {"description": description})
+        response.setdefault("content", {}).setdefault(
+            "application/json",
+            {"schema": {"$ref": "#/components/schemas/ApplicationAuthorizationError"}},
+        )
+
+
 def configure_application_openapi(app: FastAPI) -> None:
     # Presentation examples preserve published guide links but never determine operation eligibility.
     original = app.openapi
@@ -61,6 +77,25 @@ def configure_application_openapi(app: FastAPI) -> None:
                 "OperationAccess": OperationAccess.model_json_schema(
                     ref_template="#/components/schemas/{model}"
                 ),
+                "ApplicationAuthorizationError": {
+                    "type": "object",
+                    "required": ["detail"],
+                    "properties": {
+                        "detail": {
+                            "oneOf": [
+                                {"type": "string"},
+                                {
+                                    "type": "object",
+                                    "required": ["code", "message"],
+                                    "properties": {
+                                        "code": {"type": "string"},
+                                        "message": {"type": "string"},
+                                    },
+                                },
+                            ]
+                        }
+                    },
+                },
             }
         )
         components["schemas"]["OperationAccess"].pop("$defs", None)
@@ -212,6 +247,7 @@ def configure_application_openapi(app: FastAPI) -> None:
                     entry["x-application-scope"] = application.domain_scope
                 # Per-source Manual maintenance is supported without a global application capability.
                 if application is not None:
+                    document_application_authorization_errors(entry)
                     if context.path.startswith("/application/lineage/edges"):
                         # Ownership fills only unassigned lineage scope; it never broadens ordinary Asset discovery.
                         application.domain_scope = "Both Assets must be in the application's exact Data Domain, or have no effective Data Domain and an unambiguous effective Data Owner on that domain's responsibility roster. Explicit foreign assignments are rejected. Only this application's own edges can be maintained."

@@ -180,6 +180,47 @@ assertions check the canonical tool name and status for known denials, the fixed
 label for unknown names and author attribution for successful calls. Run against
 an isolated PostgreSQL test database with fixture-owned schemas.
 
+### External Agent HTTP acceptance
+
+Run the socket-level suite from `server/` using a disposable local PostgreSQL
+database ending in `_test`. It starts the normal ODM application and registers
+agents through the administrator HTTP routes. The standards-compatible SDK
+clients send bearer credentials independently of the browser session. MCP uses
+External Agent credentials. Application API credentials have their own caller
+boundary and cannot execute MCP tools.
+
+```bash
+mkdir -p ../test-results/mcp-integration
+DB_NAME=marketplace_mcp_http_test uv run --no-sync pytest \
+  tests/mcp/http_contract --junitxml=../test-results/mcp-integration/modern.xml
+DB_NAME=marketplace_mcp_http_legacy_test ODM_MCP_TEST_BASELINE=legacy uv run --no-sync pytest \
+  tests/mcp/http_contract --junitxml=../test-results/mcp-integration/legacy.xml
+```
+
+The seeded discovery and analysis checks use fresh copies of the complete demo
+database. Prepare the isolated template with `uv run --no-sync alembic upgrade head`
+and `uv run --no-sync python -m scripts.seed_demo --confirm`. Run the following
+on a fresh copy ending in `_demo_test` for each baseline. Use the same
+`ODM_MCP_TEST_BASELINE` setting as the corresponding HTTP run.
+
+```bash
+DB_NAME=marketplace_mcp_copy_demo_test uv run --no-sync pytest \
+  tests/mcp/http_contract/demo_http.py --junitxml=../test-results/mcp-integration/demo.xml
+uv run --no-sync python -m tests.mcp.http_contract.coverage_receipts \
+  --output ../test-results/mcp-integration \
+  ../test-results/mcp-integration/modern.xml ../test-results/mcp-integration/demo.xml
+```
+
+The coverage command compares passing workflow, authorization and schema
+receipts against the runtime inventory. Run it for each transport baseline.
+Supported grants and their prerequisites are checked against the reviewed test
+inventory. The human-only Issue similarity test requires the pinned embedding
+runtime and a separate vector index populated from the same cloned database.
+Provision those services before running `tests/mcp/http_contract/semantic_demo_http.py`
+and include its JUnit report in the coverage command. On an offline development
+run, `--allow-missing-embedding` explicitly records the verified similarity
+outage as blocked. It does not certify positive semantic retrieval.
+
 ## How MCP and the built-in chat relate
 
 The built-in [Ask the Agent](agentic-chat.md) experience uses one discovery agent with native Python tools. External MCP clients use the Marketplace FastMCP endpoint. Both reuse existing domain services, but their tool sets and search paths differ.

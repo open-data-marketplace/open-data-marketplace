@@ -53,8 +53,11 @@ def recover(world):
         )
     assert (
         fail_stale_syncs(JobSettings(stale_run_seconds=60), session_factory=factory)
-        == 1
+        >= 1
     )
+    # Recovery is global, so confirm this exact fixture-owned run was requeued.
+    with factory() as session:
+        assert session.get_one(SourceSystemSyncRun, identifier).status == "queued"
     result = sync_service.run_source_system_sync(identifier, session_factory=factory)
     assert result.started_at == started
     db.expire_all()

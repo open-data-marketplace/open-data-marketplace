@@ -28,7 +28,7 @@ from app.audit.changes import (
 )
 from app.audit.context import AuditContext
 from app.audit.coverage import AuditModelPolicy, Row, SubjectSpec, polymorphic_target
-from app.audit.events import AuditEvent, AuditSubject
+from app.audit.events import MAX_DESCRIPTION_CHARS, AuditEvent, AuditSubject
 from app.audit.metrics import record_metric
 from app.audit.policy import FieldPolicy, resolve_field_policy
 from app.audit.vocabulary import AuditOperation
@@ -293,15 +293,18 @@ def describe(
     governance: Mapping[str, object],
 ) -> str:
     """Human-readable summary kept in the legacy format for existing consumers."""
-    return (
-        f"{operation} {table} [{identity}]"
-        + (f"; fields: {', '.join(sorted(fields))}" if fields else "")
-        + (
-            f"; governance: {json.dumps(governance, sort_keys=True, default=str)}"
-            if governance
-            else ""
-        )
-    )
+    summary = f"{operation} {table} [{identity}]"
+    if fields:
+        summary += f"; fields: {', '.join(sorted(fields))}"
+    if governance:
+        details = f"; governance: {json.dumps(governance, sort_keys=True, default=str)}"
+        if len(summary) + len(details) <= MAX_DESCRIPTION_CHARS:
+            return summary + details
+        # Keep large authority changes in structured audit fields without rejecting the business write.
+        summary += "; see structured changes for governance details"
+    if len(summary) > MAX_DESCRIPTION_CHARS:
+        return summary[: MAX_DESCRIPTION_CHARS - 3] + "..."
+    return summary
 
 
 def build_event(
