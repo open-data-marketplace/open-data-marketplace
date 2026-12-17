@@ -552,11 +552,17 @@ def test_real_postgresql_connector_to_repository_end_to_end(context) -> None:
 def test_head_schema_preserves_assets_runs_and_timestamp_precision(context) -> None:
     # The complete migration chain defines the schema supported by today's application.
     config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"))
-    command.upgrade(config, "head")
+    with engine.begin() as connection:
+        # Use the fixture's active schema even if an earlier test changed the process search path.
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")
     result = context.run()
     before = {asset.id for asset in context.assets().values()}
     # Reapplying deployment migrations must preserve catalogue identities and scan history.
-    command.upgrade(config, "head")
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")
+        command.check(config)
     assert {asset.id for asset in context.assets().values()} == before
     with SessionLocal() as db:
         run = db.get(SourceSystemSyncRun, result.id)
@@ -585,7 +591,6 @@ def test_head_schema_preserves_assets_runs_and_timestamp_precision(context) -> N
                 )
                 == 6
             )
-    command.check(config)
 
 
 def test_existing_qualified_name_only_identity_is_reused(context) -> None:

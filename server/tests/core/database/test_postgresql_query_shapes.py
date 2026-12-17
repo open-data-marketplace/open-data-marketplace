@@ -16,6 +16,7 @@ from app.application_domains.service import (
     lock_application_domain_hierarchy,
     validate_parent_application_domain,
 )
+from app.assets.model import Asset
 from app.business_rules import repository as business_rules
 from app.classifications.discovery import catalogue_relation, effective_relation
 from app.comments import repository as comments
@@ -81,7 +82,7 @@ def test_recursive_classification_kind_matches_inherited_unbounded_text():
 def test_quality_check_lock_excludes_nullable_catalogue_details(monkeypatch):
     # Asset locks precede Check locks; eagerly loaded nullable context does not need a row lock.
     db = Mock(spec=Session)
-    db.scalar.side_effect = [7, DataQualityCheck(id=13, asset_id=7)]
+    db.scalar.side_effect = [7, DataQualityCheck(id=13, asset_id=7, asset=Asset(id=7))]
     monkeypatch.setattr(quality_service, "lock_quality_assets", Mock())
     quality_service._check(db, 13, lock=True)
     statement = db.scalar.call_args.args[0]

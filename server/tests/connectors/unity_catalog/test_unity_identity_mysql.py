@@ -164,7 +164,7 @@ def provider(world, *, tls: ssl.SSLContext | None = None):
         thread.join(timeout=2)
 
 
-def scan(world):
+def scan(world, *, resume_queued=True):
     # The ordinary queue/worker path pins policy/grants and uses real HTTP; no registry or successful response is mocked.
     db, factory, _, source, _ = world
     db.refresh(source)
@@ -172,7 +172,7 @@ def scan(world):
     db.commit()
     result = run_source_system_sync(run.id, session_factory=factory)
     # Staged scans can return to the queue at a discovery boundary and resume the same run.
-    for _ in range(20):
+    for _ in range(20 if resume_queued else 0):
         if result.status != "queued":
             break
         result = run_source_system_sync(run.id, session_factory=factory)

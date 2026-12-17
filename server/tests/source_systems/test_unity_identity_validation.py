@@ -1,6 +1,7 @@
 """Global identity streams use real PostgreSQL and disposable source-owned fixtures."""
 
 from hashlib import sha256
+from itertools import count
 
 import pytest
 from sqlalchemy import select, text
@@ -449,10 +450,12 @@ def test_parent_queue_resumes_multiple_validation_quanta(world, monkeypatch):
             validator._save(db, state, v)
 
     monkeypatch.setattr(validator, "freeze", tiny_units)
+    # Expire the quantum after each unit so queue takeover is tested even on fast databases.
+    monkeypatch.setattr(validator, "monotonic", count(step=3).__next__)
     with provider(world):
-        result = scan(world)
+        result = scan(world, resume_queued=False)
         resumes = 0
-        while result.status == "queued" and resumes < 20:
+        while result.status == "queued" and resumes < 64:
             result = run_source_system_sync(result.id, session_factory=world[1])
             resumes += 1
         assert resumes >= 1

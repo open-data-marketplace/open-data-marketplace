@@ -403,13 +403,24 @@ def test_prepared_categories_do_not_authorize_cancelled_or_expired_commit(
                     fail_stale_syncs(
                         JobSettings(stale_run_seconds=60), session_factory=world[1]
                     )
-                    == 1
+                    >= 1
                 )
+                # Check the interrupted run even when the stale-job sweep also recovers another fixture.
+                with world[1]() as db:
+                    assert (
+                        db.get_one(SourceSystemSyncRun, store.context.run_id).status
+                        == "queued"
+                    )
         return result
 
     monkeypatch.setattr(staging_store.StagingStore, "_next_replay", prepare)
     with provider(world):
-        result = scan(world)
+        result = scan(world, resume_queued=False)
+        # Advance ordinary discovery yields until the revocation hook runs. Inspect its queue state before recovery.
+        for _ in range(20):
+            if interrupted or result.status != "queued":
+                break
+            result = run_source_system_sync(result.id, session_factory=world[1])
         assert interrupted and result.status == (
             "cancelled" if fault == "cancel" else "queued"
         )

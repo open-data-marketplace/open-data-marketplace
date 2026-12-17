@@ -205,7 +205,8 @@ def test_api_startup_consumes_an_authorized_scan_in_a_separate_process(
     database = isolated.url.database
     assert database is not None
     monkeypatch.setenv("DB_NAME", database)
-    monkeypatch.setenv("PGOPTIONS", str(isolated.url.query["options"]))
+    # Catalogue routing already sets the child search path. A second owner can restore a dropped schema.
+    assert os.environ["PGOPTIONS"] == isolated.url.query["options"]
     monkeypatch.setenv("DB_USER", username)
     monkeypatch.setenv("DB_PASSWORD", password)
     app.dependency_overrides[get_db] = session
