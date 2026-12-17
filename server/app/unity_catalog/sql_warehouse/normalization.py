@@ -30,8 +30,9 @@ def column_values(row: dict[str, str | None]) -> dict[str, JsonValue]:
 
 def fill_missing(
     db: Session, asset: Asset, phase: str, row: dict[str, str | None]
-) -> None:
+) -> bool:
     # Shared attribute services validate values; explicit existing values, including zero/false, always win.
+    changed = False
     if phase == "columns":
         definitions = build_attributes(asset, db).items
         proposed = column_values(row)
@@ -41,10 +42,10 @@ def fill_missing(
             if item.value is None and item.attribute_type.code in proposed
         }
         if missing:
-            upsert_asset_attributes(db, asset, missing)
+            changed = upsert_asset_attributes(db, asset, missing)
     owner = (asset.metadata_json or {}).get("_source_sync")
     if not isinstance(owner, dict):
-        return
+        return changed
     fields = owner.get("field_ownership")
     fields = fields if isinstance(fields, dict) else {}
     comment = row.get("comment")
@@ -57,3 +58,5 @@ def fill_missing(
             "field_ownership": {**fields, "description": "sql"},
         }
         asset.metadata_json = metadata
+        return True
+    return changed

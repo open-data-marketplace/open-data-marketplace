@@ -99,8 +99,29 @@ null and an empty normalized string are equal. Internal whitespace, indentation
 and paragraph breaks remain significant. This normalization does not rewrite the
 live description or change channel-specific persistence contracts.
 
+The same history policy applies to existing Assets from all metadata connectors.
+Each connector supplies the levels and fields the source exposes.
+
+| Asset | Examples of scan changes that create a revision |
+| --- | --- |
+| Catalog | A Definition or source comment added or revised, such as a Unity Catalog catalog comment |
+| Database | A Definition or source comment added or revised, such as a PostgreSQL database comment |
+| Schema | A Definition or source comment added or revised, such as a PostgreSQL schema comment |
+| Table or View | A Definition or source comment added or revised, a table or view type change, or a supported key or index change |
+| Column | A Definition or source comment added or revised, `data_type` or `native_type` changes such as `INT` to `BIGINT`, and accepted structural changes such as nullability, precision and scale |
+
+The Asset's Definition and the provider's comment are separate historical fields.
+A provider can add or revise a comment while the Asset keeps a steward's
+Definition. An omitted comment preserves the last observation on connectors that
+report comments as descriptions. MySQL reports native table and column comments
+in source Properties. ODBC uses the remarks returned for tables, views and columns
+by the driver. Standalone Databricks SQL enrichment keeps its comment and column
+type observations under separate provenance even when an existing value takes
+precedence in the catalogue. First discovery and equal repeat observations create
+no revision.
+
 Provider JSON is curated, never copied wholesale. Version 1 retains approved
-identity/continuity, field ownership, source description only while source-owned,
+identity/continuity, field ownership, and source descriptions independently of ownership,
 structural type/property and key/index/constraint names and columns. Mongo declared
 constraints retain reviewed names, not literal bounds, patterns or enum bodies.
 The internal lifecycle-before-missing receipt is excluded; lifecycle status itself

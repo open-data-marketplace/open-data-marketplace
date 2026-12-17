@@ -232,20 +232,61 @@ def test_custom_persisted_attributes_and_reviewed_raw_mirrors() -> None:
 
 
 @pytest.mark.parametrize("owner", ["steward", "preserved", "unknown", None])
-def test_ignored_source_description_is_not_historical(owner: str | None) -> None:
-    # A blocked source update does not overwrite the steward's historical meaning.
+def test_source_description_has_history_under_any_ownership(owner: str | None) -> None:
+    # A provider change has its own field and preserves the historical Marketplace Definition.
     def state(text: str) -> Snapshot:
         return snapshot(
+            description="Curated definition",
             metadata={
                 "_source_sync": {
                     "field_ownership": {"description": owner},
                     "source_description": text,
                 }
-            }
+            },
         )
 
-    assert not differences(state("first"), state("second"))
-    assert "source_description" not in state("ignored").document_json
+    changes = differences(state("first"), state("second"))
+    assert changes == {
+        "/asset/metadata_json/_source_sync/source_description": {
+            "old_present": True,
+            "new_present": True,
+            "old": "first",
+            "new": "second",
+        }
+    }
+    assert change_category(changes) == "business_metadata"
+    assert not differences(state(" "), state(""))
+
+
+def test_sql_enrichment_records_only_reported_comment_and_types() -> None:
+    # Retain SQL evidence without importing its clocks, arbitrary properties or source SQL.
+    before = snapshot(
+        metadata={
+            "_databricks_sql": {
+                "columns": {"data_type": "INT", "full_data_type": "int"},
+            }
+        }
+    )
+    after = snapshot(
+        metadata={
+            "_databricks_sql": {
+                "_provenance": {"run_id": 12},
+                "columns": {
+                    "comment": " Comment ",
+                    "data_type": "BIGINT",
+                    "full_data_type": "bigint",
+                    "default_expression": "program text",
+                },
+            }
+        }
+    )
+    diff = differences(before, after)
+    assert set(diff) == {
+        "/asset/metadata_json/_databricks_sql/columns/comment",
+        "/asset/metadata_json/_databricks_sql/columns/data_type",
+        "/asset/metadata_json/_databricks_sql/columns/full_data_type",
+    }
+    assert change_category(diff) == "mixed"
 
 
 def test_source_description_and_stewardship_are_independently_meaningful() -> None:

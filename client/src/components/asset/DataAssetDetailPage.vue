@@ -74,6 +74,7 @@ const AssetDefinitionImportDialog = lazyComponent(
 const ManualAssetEditor = lazyComponent(() => import('./ManualAssetEditor.vue'));
 const AssetLineagePanel = lazyComponent(() => import('./AssetLineagePanel.vue'));
 const DataExplorer = lazyComponent(() => import('../explorer/DataExplorer.vue'));
+const AssetHistory = lazyComponent(() => import('./AssetHistory.vue'));
 const AssetDataQualityPanel = lazyComponent(
   () => import('../data_quality/AssetDataQualityPanel.vue'),
 );
@@ -150,10 +151,12 @@ type DetailTab =
   | 'data-product'
   | 'lineage'
   | 'explorer'
+  | 'history'
   | 'data-quality';
 // Defer Asset-only URL parsing until this page opens.
 const routeTab = computed<DetailTab>(() => {
   const tab = new URLSearchParams(props.routeQuery ?? '').get('tab');
+  if (tab === 'history' && supportsDefinitions.value) return 'history';
   return tab === 'explorer' || tab === 'lineage' || tab === 'data-quality' ? tab : 'overview';
 });
 type RelationshipState = {
@@ -321,6 +324,7 @@ const tabs = computed(() => {
   if (experienceEnabled('quality_remediation_enabled'))
     available.push({ id: 'data-quality', label: 'Data quality' });
   available.push({ id: 'explorer', label: 'Data Explorer' });
+  if (supportsDefinitions.value) available.push({ id: 'history', label: 'History' });
   return available;
 });
 const relationshipError = computed(
@@ -691,7 +695,8 @@ function selectTab(tab: DetailTab) {
   // Keep the quality deep link shareable without disturbing existing tab navigation.
   const [route, query] = location.hash.split('?');
   const params = new URLSearchParams(query);
-  if (tab === 'data-quality' || tab === 'lineage' || tab === 'explorer') params.set('tab', tab);
+  if (tab === 'data-quality' || tab === 'lineage' || tab === 'explorer' || tab === 'history')
+    params.set('tab', tab);
   else params.delete('tab');
   const hash = `${route}${params.size ? `?${params}` : ''}`;
   if (location.hash !== hash && route === `#assets/${props.assetId}`) location.hash = hash;
@@ -717,7 +722,10 @@ watch(
 // Asset hash-query navigation must update the view even when the same record remains mounted.
 watch(routeTab, (tab) => {
   // Routed panels follow Back/Forward while local Overview sections keep their selected state.
-  if (tab !== 'overview' || ['data-quality', 'lineage', 'explorer'].includes(activeTab.value))
+  if (
+    tab !== 'overview' ||
+    ['data-quality', 'lineage', 'explorer', 'history'].includes(activeTab.value)
+  )
     activeTab.value = tab;
   if (tab === 'data-quality') qualityVisited.value = true;
 });
@@ -895,15 +903,22 @@ const pageNavigationItems = computed(() =>
         @saved="closeColumnEditor" />
       <MarketplaceDetailLayout
         sidebar="expanded"
-        v-else-if="activeTab === 'overview'"
-        id="asset-panel-overview"
+        v-else-if="activeTab === 'overview' || activeTab === 'history'"
+        :id="`asset-panel-${activeTab}`"
         class="asset-detail-overview marketplace-detail-cards"
         :class="{ 'asset-detail-overview--compact-about': isTable || isContainer }"
         role="tabpanel"
-        aria-labelledby="asset-tab-overview"
+        :aria-labelledby="`asset-tab-${activeTab}`"
         tabindex="0"
       >
-        <div class="asset-detail-overview__main">
+        <AssetHistory
+          v-if="activeTab === 'history'"
+          :key="asset.id"
+          :asset-id="asset.id"
+          :system-id="asset.source_system_id"
+          class="marketplace-detail-card asset-detail-card"
+        />
+        <div v-else class="asset-detail-overview__main">
           <DocumentFields class="marketplace-detail-card" v-if="documentStructure" :asset="asset" />
           <!-- Table and Column readers get a coherent overview before the existing Product and discussion panels. -->
           <article

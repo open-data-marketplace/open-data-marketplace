@@ -1,4 +1,4 @@
-"""Keep opted-in provider observations separate from Marketplace stewardship intent."""
+"""Keep provider observations separate from Marketplace stewardship intent."""
 
 from pydantic import JsonValue
 from sqlalchemy import event, inspect
@@ -9,26 +9,34 @@ from app.connectors.models import DiscoveredAsset
 
 
 def provider_fields(
-    previous: dict[str, JsonValue], item: DiscoveredAsset, *, new: bool
+    previous: dict[str, JsonValue],
+    item: DiscoveredAsset,
+    *,
+    new: bool,
+    retain_unavailable: bool = True,
 ) -> dict[str, JsonValue]:
     # Absent provenance never proves that an existing description belongs to the provider.
     ownership = previous.get("field_ownership")
     fields = dict(ownership) if isinstance(ownership, dict) else {}
-    fields.setdefault("description", "source" if new else "preserved")
+    if new or retain_unavailable:
+        fields.setdefault("description", "source" if new else "preserved")
     # SQL may fill unavailable provider text, but a later nonempty REST observation regains primary authority.
     if fields.get("description") == "sql" and item.description:
         fields["description"] = "source"
-    result = dict(previous)
-    result["field_ownership"] = fields
-    # Omission means unavailable; explicit values, including null and empty, remain distinct observations.
+    result = dict(previous) if retain_unavailable else {}
+    if fields:
+        result["field_ownership"] = fields
+    # Keep each connector's existing structural replacement rules; a missing comment always preserves the last observation.
     for key, incoming in (
         ("properties", item.metadata_json or {}),
         ("attributes", item.attributes),
     ):
-        old = previous.get(key)
+        old = previous.get(key) if retain_unavailable else None
         result[key] = {**(old if isinstance(old, dict) else {}), **incoming}
     if "description" in item.model_fields_set:
         result["source_description"] = item.description
+    elif "source_description" in previous:
+        result["source_description"] = previous["source_description"]
     return result
 
 

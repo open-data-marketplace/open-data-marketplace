@@ -23,6 +23,7 @@ from app.source_systems.scan_service import chain_for_name
 from app.unity_catalog.connector.mapping import qualified_name
 from app.unity_catalog.sql_warehouse.client import DatabricksSqlError
 from app.unity_catalog.sql_warehouse.model import DatabricksAuditEvent
+from app.unity_catalog.sql_warehouse.normalization import fill_missing
 from app.unity_catalog.sql_warehouse.schemas import SqlPhaseOutcome
 
 if TYPE_CHECKING:
@@ -155,7 +156,7 @@ def enrich(
             if (value := row_locator(context.source_code, phase, row))
         },
     )
-    changed = []
+    changed: set[int] = set()
     for row in rows:
         asset = index.get(row_locator(context.source_code, phase, row) or "")
         if asset is None:
@@ -187,14 +188,16 @@ def enrich(
             metadata["_databricks_sql"] = sql
             asset.metadata_json = metadata
             asset.metadata_updated_at = datetime.now(UTC).replace(tzinfo=None)
-            changed.append(asset.id)
-        from app.unity_catalog.sql_warehouse.normalization import fill_missing
-
-        fill_missing(db, asset, phase, row)
+            changed.add(asset.id)
+        # A refill must finalize even when the provider receipt is unchanged.
+        if fill_missing(db, asset, phase, row):
+            changed.add(asset.id)
         outcome.matched += 1
     if changed:
         db.flush()
-        finalize_history_unit(db, asset_ids=changed, seal_source_id=context.source_id)
+        finalize_history_unit(
+            db, asset_ids=sorted(changed), seal_source_id=context.source_id
+        )
 
 
 def event_times(

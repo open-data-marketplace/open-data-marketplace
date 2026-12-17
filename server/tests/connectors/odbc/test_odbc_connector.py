@@ -3,7 +3,7 @@
 import os
 from collections import Counter
 from datetime import datetime
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pyodbc
 import pytest
@@ -103,6 +103,34 @@ def test_scan_policy_keeps_exact_ancestry(parts: tuple[str, ...]) -> None:
     assert not policy.includes_missing(
         "column", column, {"connector_type": "odbc"}, {"db"}
     )
+
+
+def test_driver_remarks_and_types_are_discovered_without_credentials() -> None:
+    # The standard catalog row positions carry descriptions even without named driver fields.
+    adapter = connector(password="credential")
+    connection = MagicMock()
+    connection.getinfo.return_value = "sales"
+    cursor = connection.cursor.return_value
+    cursor.tables.return_value = [("sales", "public", "orders", "TABLE", "Orders")]
+    column: list[str | int | None] = [None] * 17
+    column[:6] = ["sales", "public", "orders", "id", 0, "BIGINT"]
+    column[11], column[16] = "Identifier credential", 1
+    cursor.columns.return_value = [column]
+    with patch.object(adapter, "_connect") as connect:
+        connect.return_value.__enter__.return_value = connection
+        assets = [
+            asset
+            for batch in adapter.discover(DiscoveryScope())
+            for asset in batch.assets
+        ]
+    assert adapter.capabilities.supports_comments
+    assert [asset.description for asset in assets] == [
+        None,
+        None,
+        "Orders",
+        "Identifier [redacted]",
+    ]
+    assert assets[-1].attributes["data_type"] == "BIGINT"
 
 
 @pytest.mark.parametrize(

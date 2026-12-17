@@ -71,7 +71,7 @@ class ODBCMetadataConnector(MetadataConnector):
 
     @property
     def capabilities(self) -> ConnectorCapabilities:
-        # The baseline intentionally uses only structural catalog metadata.
+        # Catalog APIs include optional remarks for relations and columns.
         return ConnectorCapabilities(
             supports_connection_test=True,
             supports_catalogs=False,
@@ -82,7 +82,7 @@ class ODBCMetadataConnector(MetadataConnector):
             supports_primary_keys=False,
             supports_foreign_keys=False,
             supports_indexes=False,
-            supports_comments=False,
+            supports_comments=True,
             supports_row_count=False,
             supports_incremental_scan=False,
         )
@@ -127,14 +127,23 @@ class ODBCMetadataConnector(MetadataConnector):
         parent: DiscoveredAsset | None = None,
         *,
         attributes: dict[str, JsonValue] | None = None,
+        remarks: str | None = None,
     ) -> DiscoveredAsset:
         # Use the same exact locator for identity, containment and repeat scans.
         qualified_name = locator(self.source, *parts)
+        # Empty driver remarks are unavailable text; never persist the active connection password.
+        description = {}
+        if isinstance(remarks, str) and remarks.strip():
+            secret = self.password.get_secret_value()
+            description["description"] = (
+                remarks.replace(secret, "[redacted]") if secret else remarks
+            )
         return DiscoveredAsset(
             asset_type_code=kind,
             external_id=identity_id(qualified_name),
             external_qualified_name=qualified_name,
             name=name,
+            **description,
             attributes=attributes or {},
             parent_external_qualified_name=parent.external_qualified_name
             if parent
@@ -208,7 +217,7 @@ class ODBCMetadataConnector(MetadataConnector):
                         raise ConnectorDiscoveryError()
                     continue
                 parts += (kind, name)
-                asset = self._asset(kind, name, parts, parent)
+                asset = self._asset(kind, name, parts, parent, remarks=row[4])
                 relations[key] = (asset, parts)
                 yield asset
 
@@ -236,6 +245,7 @@ class ODBCMetadataConnector(MetadataConnector):
                     (*parts, "column", name),
                     relation,
                     attributes=attributes,
+                    remarks=row[11],
                 )
 
     def discover(self, scope: DiscoveryScope) -> Iterator[DiscoveryBatch]:

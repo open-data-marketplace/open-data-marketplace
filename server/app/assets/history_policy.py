@@ -267,12 +267,37 @@ def structural_metadata(value: Mapping[str, JsonValue]) -> dict[str, JsonValue]:
     return result
 
 
+def _sql_enrichment(value: JsonValue) -> dict[str, JsonValue]:
+    # Keep reported SQL comments and types with their own provenance and omit operational receipts.
+    result: dict[str, JsonValue] = {}
+    if isinstance(value, dict):
+        for phase in ("catalogs", "schemata", "tables", "columns", "views"):
+            row = value.get(phase)
+            if not isinstance(row, dict):
+                continue
+            facts = (
+                _scalars(row, frozenset(("data_type", "full_data_type")))
+                if phase == "columns"
+                else {}
+            )
+            comment = row.get("comment")
+            if isinstance(comment, str) and (
+                normalized := normalize_description(comment)
+            ):
+                facts["comment"] = normalized
+            if facts:
+                result[phase] = facts
+    return result
+
+
 def _metadata(value: object, persisted_codes: frozenset[str]) -> dict[str, JsonValue]:
     # Unknown provider paths and operational receipts are excluded by default.
     if not isinstance(value, dict):
         return {}
     metadata = cast(dict[str, JsonValue], value)
     result = structural_metadata(metadata)
+    if sql := _sql_enrichment(metadata.get("_databricks_sql")):
+        result["_databricks_sql"] = sql
     source = metadata.get("_source_sync")
     if not isinstance(source, dict):
         return result
@@ -281,11 +306,20 @@ def _metadata(value: object, persisted_codes: frozenset[str]) -> dict[str, JsonV
     owner = ownership.get("description") if isinstance(ownership, dict) else None
     if owner in ("source", "steward", "preserved"):
         projected["field_ownership"] = {"description": owner}
-    if owner == "source" and "source_description" in source:
-        projected["source_description"] = normalize_description(
-            source["source_description"]
-        )
     properties = source.get("properties")
+    # Source comments are evidence in their own right, even when a steward owns the live Definition.
+    description = source.get("source_description")
+    if (
+        "source_description" not in source
+        and source.get("connector_type") == "mysql"
+        and isinstance(properties, dict)
+    ):
+        # MySQL already stores native comments in Properties, including on Assets scanned before this policy.
+        description = properties.get("column_comment", properties.get("table_comment"))
+    if isinstance(description, str) and (
+        normalized := normalize_description(description)
+    ):
+        projected["source_description"] = normalized
     if isinstance(properties, dict):
         selected = structural_metadata(properties)
         if selected:
@@ -432,11 +466,16 @@ def change_category(changes: Mapping[str, JsonValue]) -> str:
         if root == "attributes":
             categories.add("technical_metadata")
         elif root == "asset":
-            if field in ("description", "display_name", "data_owner_id") or parts[
-                2:
-            ] in (
-                ["_source_sync", "field_ownership", "description"],
-                ["_source_sync", "source_description"],
+            if (
+                field in ("description", "display_name", "data_owner_id")
+                or parts[2:]
+                in (
+                    ["_source_sync", "field_ownership", "description"],
+                    ["_source_sync", "source_description"],
+                    ["_source_sync", "properties", "table_comment"],
+                    ["_source_sync", "properties", "column_comment"],
+                )
+                or (parts[2:3] == ["_databricks_sql"] and parts[-1] == "comment")
             ):
                 categories.add("business_metadata")
             elif field in _ASSIGNMENT_FIELDS:

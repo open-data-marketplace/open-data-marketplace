@@ -102,6 +102,42 @@ def test_scalar_transition_preserves_complete_previous_state_and_revision(world,
     assert rows[0].change_source == "user"
 
 
+def test_history_endpoint_filters_and_limits_disclosure(world, asset):
+    # Exercise the authenticated route against real committed changes.
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.assets.router import router
+    from app.core.database.session import get_db
+    from app.core.dependencies import get_current_user
+
+    db, _, actor, _, _ = world
+    api = FastAPI()
+    api.include_router(router)
+    api.dependency_overrides[get_db] = lambda: db
+    client = TestClient(api)
+    path = f"/assets/{asset.id}/history"
+    assert client.get(path).status_code == 401
+    api.dependency_overrides[get_current_user] = lambda: actor
+    assert client.get(path).json()["items"] == []
+    update_asset(asset.id, AssetUpdate(description="Supplier"), db, actor)
+    update_asset(asset.id, AssetUpdate(name="renamed"), db, actor)
+    rows = client.get(path).json()["items"]
+    assert [row["revision"] for row in rows] == [2, 1]
+    assert rows[1]["changes"] == [
+        {"field": "Definition", "previous": None, "current": "Supplier"}
+    ]
+    assert "previous_state_json" not in rows[0]
+    assert (
+        client.get(path + "?field=Definition&days=30&source=user").json()["items"]
+        == rows[1:]
+    )
+    assert client.get(path + "?before=2").json()["items"] == rows[1:]
+    assert client.get(path + "?source=scan").json()["items"] == []
+    assert client.get(path + "?field=invalid").status_code == 422
+    assert client.get("/assets/0/history").status_code == 404
+
+
 def test_description_normalization_and_owner_date(world, asset):
     db, _factory, actor, _source, _domains = world
     update_asset(asset.id, AssetUpdate(description=" a\r\nb "), db, actor)

@@ -9,6 +9,7 @@ from app.assets import (
     relationship_service,
     service,
 )
+from app.assets.history_read import AssetHistoryPage, HistorySource, history_page
 from app.assets.lineage_schemas import (
     LineageGraphResponse,
     LineageLevel,
@@ -177,6 +178,20 @@ def list_assets(
         data_domain_ids=data_domain_ids,
         include_unassigned_domains=include_unassigned_domains,
     )
+
+
+@router.get("/assets/{asset_id}/history")
+def read_asset_history(
+    asset_id: int,
+    db: DatabaseSession,
+    current_user: CurrentUser,
+    field: Annotated[str | None, Query(max_length=80)] = None,
+    source: HistorySource | None = None,
+    days: Annotated[int | None, Query(ge=1, le=3650)] = None,
+    before: Annotated[int | None, Query(gt=0)] = None,
+) -> AssetHistoryPage:
+    # History reads never recontact a scanner or expose the stored snapshot.
+    return history_page(db, current_user, asset_id, field, source, days, before)
 
 
 @router.get("/assets/{asset_id}", response_model=AssetDetailRead)

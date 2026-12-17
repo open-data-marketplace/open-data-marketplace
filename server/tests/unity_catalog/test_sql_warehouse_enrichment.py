@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 
 from app.assets import source_sync_service as sync
 from app.assets.attribute_service import build_attributes
+from app.assets.history_model import AssetHistory
 from app.assets.model import Asset, AssetRelationship, AssetRelationshipType, AssetType
 from app.assets.source_metadata import provider_fields
 from app.connectors.models import DiscoveredAsset
@@ -123,6 +124,7 @@ def test_sql_missing_attributes_and_comment_precedence(world, runtime, monkeypat
     }
     assert before.get("precision") is None and before.get("scale") is None
     original = DatabricksSqlClient.execute
+    reported_type = "INT"
 
     def execute(client, statement, *args, **kwargs):
         # These typed information-schema values exercise the real shared attribute and comment writers.
@@ -133,8 +135,8 @@ def test_sql_missing_attributes_and_comment_precedence(world, runtime, monkeypat
                     "table_schema": "sales",
                     "table_name": "first",
                     "column_name": "id",
-                    "data_type": "BIGINT",
-                    "full_data_type": "bigint",
+                    "data_type": reported_type,
+                    "full_data_type": reported_type.lower(),
                     "numeric_precision": "64",
                     "numeric_scale": "0",
                     "is_nullable": "YES",
@@ -171,6 +173,43 @@ def test_sql_missing_attributes_and_comment_precedence(world, runtime, monkeypat
     assert after["data_type"] == before["data_type"]
     assert table.description == "Steward description"
     assert view.description == "SQL fallback description"
+    # The SQL observations have their own history even when REST or stewardship owns the effective field.
+    history = {
+        row.asset_id: row.changed_fields_json
+        for row in db.scalars(
+            select(AssetHistory).where(AssetHistory.scan_run_id == run.id)
+        )
+    }
+    assert history[table.id]["/asset/metadata_json/_databricks_sql/tables/comment"][
+        "new"
+    ] == ("SQL cannot replace stewardship")
+    assert "/asset/description" not in history[table.id]
+    assert (
+        history[column.id]["/asset/metadata_json/_databricks_sql/columns/data_type"][
+            "new"
+        ]
+        == "INT"
+    )
+    # A new SQL type report advances its own revision while the effective REST type remains authoritative.
+    reported_type = "BIGINT"
+    refreshed = run_sql(world)
+    assert refreshed.status == "succeeded", refreshed.error_message
+    revision = db.scalar(
+        select(AssetHistory).where(
+            AssetHistory.asset_id == column.id, AssetHistory.scan_run_id == refreshed.id
+        )
+    )
+    assert revision is not None
+    type_change = revision.changed_fields_json[
+        "/asset/metadata_json/_databricks_sql/columns/data_type"
+    ]
+    assert type_change == {
+        "old_present": True,
+        "new_present": True,
+        "old": "INT",
+        "new": "BIGINT",
+    }
+    assert "/attributes/data_type" not in revision.changed_fields_json
     assert view.metadata_json is not None
     owner = view.metadata_json["_source_sync"]
     assert owner["field_ownership"]["description"] == "sql"

@@ -100,7 +100,7 @@ async function load() {
     if (!current.signal.aborted) loading.value = false;
   }
 }
-async function open(operation: ScanHistoryRead) {
+async function open(operation: Pick<ScanHistoryRead, 'id'>) {
   detailOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   // A newer detail request supersedes previous navigation.
   detailController?.abort();
@@ -146,6 +146,9 @@ watch(
 
     offset.value = 0;
     void load();
+    // Follow an Asset revision to the authorized operation within this Source.
+    const id = Number(new URLSearchParams(location.hash.split('?')[1]).get('operation'));
+    if (Number.isSafeInteger(id) && id > 0) void open({ id });
   },
   { immediate: true },
 );

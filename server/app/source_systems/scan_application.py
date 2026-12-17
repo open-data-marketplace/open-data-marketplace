@@ -17,6 +17,7 @@ from app.assets.model import (
 )
 from app.assets.relationship_service import validate_relationship
 from app.assets.source_batch import current_batch, locator_lookup
+from app.assets.source_metadata import provider_fields
 from app.authorization.contribution_catalogue import ContributionSubject as CS
 from app.authorization.contributions import ContributionScope
 from app.connectors.models import (
@@ -198,34 +199,28 @@ def apply_asset(
             if isinstance(previous_owner, dict)
             else {}
         )
+        # Source definitions refresh independently of the connector's structural replacement rules.
+        observed = provider_fields(
+            previous_owner if isinstance(previous_owner, dict) else {},
+            item,
+            new=existing is None,
+            retain_unavailable=context.policy.managed_field_ownership,
+        )
         owner: dict[str, JsonValue] = {
+            **observed,
             "connector_type": context.configuration.connector_type,
             "scope_root": scope_root,
             "container_type": container_type,
             "identity_base": context.policy.identity_base(item, external_id),
         }
         description = item.description if existing is None else sync.UNSET
-        if context.policy.managed_field_ownership:
-            from app.assets.source_metadata import provider_fields
-
-            # Keep existing curated text, unavailable technical values and retained definitions across scans.
-            observed = provider_fields(
-                previous_owner if isinstance(previous_owner, dict) else {},
-                item,
-                new=existing is None,
-            )
-            owner = {**observed, **owner}
-            fields = observed["field_ownership"]
-            if (
-                isinstance(fields, dict)
-                and fields.get("description") == "source"
-                and "description" in item.model_fields_set
-            ):
-                description = item.description
-        else:
-            owner.update(
-                properties=item.metadata_json or {}, attributes=item.attributes
-            )
+        fields = observed.get("field_ownership")
+        if (
+            isinstance(fields, dict)
+            and fields.get("description") == "source"
+            and "description" in item.model_fields_set
+        ):
+            description = item.description
         from app.data_products.release_compatibility import connector_schema_facts
 
         # Health checks use only facts actually reported in this run, never older retained provider values.

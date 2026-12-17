@@ -139,6 +139,7 @@
       "read_asset_attribute_type",
       "read_asset_attributes",
       "read_asset_data_explorer",
+      "read_asset_history",
       "read_asset_relationship",
       "read_asset_relationship_type",
       "read_asset_type",
