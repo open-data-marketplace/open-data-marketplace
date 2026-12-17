@@ -22,10 +22,10 @@ async def data_quality_get_check_history(
 ) -> QualityHistoryPage:
     """PURPOSE: Return one check definition, current authoritative outcome and bounded historical Results with execution timestamps/status.
     WHEN TO USE: Explain an observed check outcome and its history.
-    INPUTS: data_quality_check_id from data_quality_list_checks.items[].id or quality-insight check references; offset/limit page newest executed_at/ID first.
+    INPUTS: data_quality_check_id from data_quality_list_checks.items[].id, data_quality_create_check.check_id or quality-insight check references; offset/limit page newest executed_at/ID first.
     OUTPUTS: check, items (Result ID, outcome, actual values, thresholds, executed_at), scoped executions, observation evidence and next_offset.
     WORKS WITH: check.asset_id -> data_asset_get.asset_id; repeat with offset=next_offset when has_more. Execution contexts contain no sibling Results.
-    LIMITATIONS: archived outcomes are historical; absent/stale evidence is not passing quality. Thresholds are provider facts, not inferred rules. Oversize fields are explicitly omitted. Current catalogue authorization and individual external-agent grant/Asset scope apply; reauthorize before replay. Source references are not durable receipts."""
+    LIMITATIONS: archived outcomes are historical; absent/stale evidence is not passing quality. Thresholds are provider facts, not inferred rules. Oversize fields are explicitly omitted. An External agent needs this read grant and either ordinary catalogue access or its own Check on a currently eligible Asset in its exact effective Data Domain. Reauthorize before replay. Source references are not durable receipts."""
     # Invoke checked reads through the existing authenticated execution boundary.
     return await runtime._execute(
         "data_quality_get_check_history",

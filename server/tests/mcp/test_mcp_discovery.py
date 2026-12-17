@@ -31,7 +31,7 @@ def test_mcp_tools_resolve_http_request_without_exposing_it_as_input() -> None:
 
     tools = asyncio.run(mcp.get_tools())
 
-    assert len(tools) == 52
+    assert len(tools) == 70
     for tool in tools.values():
         assert "request" not in tool.parameters.get("properties", {})
     assert any(getattr(route, "path", None) == settings.path for route in app.routes)
@@ -44,7 +44,7 @@ def test_mcp_catalogue_has_one_documented_module_per_tool() -> None:
     registered = asyncio.run(mcp.get_tools())
     folder = Path(catalogue.__file__).parent
     modules = {path.stem for path in folder.glob("*.py") if path.stem != "__init__"}
-    assert len(modules) == 52
+    assert len(modules) == 70
     from app.mcp.naming import IMPLEMENTATION_NAMES, TOOL_NAMES
 
     assert modules == set(TOOL_NAMES) | {
@@ -216,6 +216,12 @@ def test_mcp_registers_all_discovery_tools_with_input_contracts() -> None:
     tools = asyncio.run(mcp.get_tools())
 
     assert set(tools) == {
+        "data_domain_list_responsibilities",
+        "data_asset_update_description",
+        "data_asset_update_ownership",
+        "data_asset_update_lineage",
+        "data_quality_create_check",
+        "data_asset_delete_lineage",
         "data_product_get_release",
         "data_product_list_releases",
         "data_product_publish",
@@ -234,6 +240,18 @@ def test_mcp_registers_all_discovery_tools_with_input_contracts() -> None:
         "data_management_list_governance_gaps",
         "data_product_list_access_requests",
         "business_term_get",
+        "business_term_create_draft",
+        "data_issue_list",
+        "data_issue_get_workspace",
+        "data_issue_list_evidence",
+        "data_issue_report",
+        "data_issue_add_evidence",
+        "data_issue_update_progress",
+        "business_term_get_workspace",
+        "business_term_update",
+        "business_term_publish",
+        "glossary_create",
+        "glossary_update",
         "data_management_get_governance_context",
         "data_management_list_overlapping_gaps",
         "source_system_analyze_maturity",

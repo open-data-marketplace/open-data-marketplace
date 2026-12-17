@@ -323,7 +323,7 @@ def authenticated_store(monkeypatch):
     return user, agent, token, operation
 
 
-def tool_call(client, session, headers, path="/mcp/"):
+def tool_call(client, session, headers, path="/mcp/", *, envelope=False):
     # This calls a registered tool through the real mounted protocol, not the Origin helper directly.
     from tests.mcp.test_mcp_contract_audit import response_body
 
@@ -340,7 +340,8 @@ def tool_call(client, session, headers, path="/mcp/"):
             },
         },
     )
-    return response_body(response)["result"]
+    body = response_body(response)
+    return body if envelope else body["result"]
 
 
 @pytest.mark.parametrize("kind", ["human", "agent"])
@@ -402,8 +403,17 @@ def test_origin_approval_never_replaces_authorization(
         else:
             headers["Authorization"] = "Bearer invalid"
             mounted_client.cookies.set("marketplace_session", create_session_token(7))
-    result = tool_call(mounted_client, session, headers)
-    assert result["isError"] is True
+    result = tool_call(
+        mounted_client, session, headers, envelope=denial == "missing-grant"
+    )
+    if denial == "missing-grant":
+        assert result["error"] == {
+            "code": -32602,
+            "message": "Tool not found or not available.",
+        }
+        assert "result" not in result
+    else:
+        assert result["isError"] is True
     assert "Private object detail" not in json.dumps(result)
     if denial != "object-denial":
         operation.assert_not_called()

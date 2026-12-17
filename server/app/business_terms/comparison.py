@@ -68,6 +68,7 @@ def _compared(db: Session, revision: BusinessTermRevision) -> ComparedRevision:
         created_at=revision.created_at,
         created_by=_editor(db, revision.created_by_id),
         creator_application_id=revision.creator_application_id,
+        creator_agent_id=revision.creator_agent_id,
         published_at=revision.published_at,
     )
 

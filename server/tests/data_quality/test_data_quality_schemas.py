@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.assets.model import Asset
 from app.authorization.principal import AgentPrincipal
+from app.data_quality.model import DataQualityCheck
 from app.data_quality.schemas import (
     DataQualityCheckCreate,
     DataQualityCheckRead,
@@ -118,7 +119,8 @@ def test_ingestion_agent_is_limited_to_its_exact_data_domain() -> None:
     )
 
     require_tool(agent, "data_quality", "ingest")
-    _authorize_ingestion(Session(), agent, [asset])
+    check = DataQualityCheck(asset=asset, name="Imported check", provider="soda")
+    _authorize_ingestion(Session(), agent, [check])
 
     out_of_scope_agent = AgentPrincipal(
         agent_id=1,
@@ -129,4 +131,4 @@ def test_ingestion_agent_is_limited_to_its_exact_data_domain() -> None:
         permissions=frozenset({"data_quality.ingest"}),
     )
     with pytest.raises(HTTPException, match="Privileged Data Quality ingestion access"):
-        _authorize_ingestion(Session(), out_of_scope_agent, [asset])
+        _authorize_ingestion(Session(), out_of_scope_agent, [check])

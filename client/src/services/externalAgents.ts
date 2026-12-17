@@ -6,6 +6,9 @@ import { request } from './auth'
 import type { ExternalAgentTokenRead } from './generated/external_agent_token_read'
 import type { ExternalAgentTokenCreate } from './generated/external_agent_token_create'
 import type { ExternalAgentTokenCreated } from './generated/external_agent_token_created'
+import type { ExternalAgentRead } from './generated/external_agent_read'
+import type { ExternalAgentCredentialCreate } from './generated/external_agent_credential_create'
+import type { McpReference } from './generated/mcp_reference'
 
 // Server settings use browser sessions; agent credentials are accepted only by MCP.
 const path = '/admin/external-agent-tokens'
@@ -30,3 +33,18 @@ export const configureExternalAgent = (id: number, data: AgentConfiguration) =>
 export const rotateExternalAgent = (id: number) =>
   request<ExternalAgentTokenCreated>(`${path}/${id}/rotate`, 'POST')
 export const listAgentInvocations = () => request<AgentInvocationRead[]>(`${path}/audit`, 'GET')
+
+// Registration is independent of the compatible credential endpoints above.
+const registrations = '/admin/external-agents'
+export const listAgentRegistrations = () => request<ExternalAgentRead[]>(registrations, 'GET')
+export const registerExternalAgent = (data: AgentConfiguration) =>
+  request<ExternalAgentRead>(registrations, 'POST', data)
+export const updateAgentRegistration = (id: number, data: AgentConfiguration) =>
+  request<ExternalAgentRead>(`${registrations}/${id}`, 'PUT', data)
+export const archiveAgentRegistration = (id: number) =>
+  request<void>(`${registrations}/${id}`, 'DELETE')
+export const generateRegisteredAgentCredential = (
+  id: number,
+  data: ExternalAgentCredentialCreate,
+) => request<ExternalAgentTokenCreated>(`${registrations}/${id}/tokens`, 'POST', data)
+export const getMcpReference = () => request<McpReference>('/developer/mcp-reference', 'GET')

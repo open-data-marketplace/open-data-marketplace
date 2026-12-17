@@ -135,6 +135,8 @@ def test_feature_routers_register_each_operation_once() -> None:
     modules.append("app.logical_data_models.ai_mapping.router")
     # The administrator MCP log has a browser-session router separate from the mounted tool protocol.
     modules.append("app.mcp.log_router")
+    # External agent identity and credential operations have their own administrative router.
+    modules.append("app.external_agents.registration_router")
     # Account-owned bookmark operations are separate from catalogue CRUD.
     modules.append("app.data_products.favorites")
     modules.append("app.data_products.publication_router")
@@ -177,6 +179,7 @@ def test_feature_routers_register_each_operation_once() -> None:
     for module, router_name in (
         ("app.data_quality.router", "asset_router"),
         ("app.assets.manual_router", "grants_router"),
+        ("app.external_agents.registration_router", "reference_router"),
     ):
         for route in getattr(import_module(module), router_name).routes:
             assert isinstance(route, APIRoute)

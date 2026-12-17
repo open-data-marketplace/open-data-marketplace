@@ -530,7 +530,7 @@ def test_real_external_mcp_authorship_and_revocation(persisted_issue, mcp_client
     from app.external_agents import service as credentials
     from app.external_agents.model import AgentInvocation
     from app.external_agents.schemas import ExternalAgentTokenCreate
-    from tests.mcp.test_mcp_contract_audit import call, response_body
+    from tests.mcp.test_mcp_contract_audit import call, call_envelope, response_body
 
     owner_id, issue_id, _unused_agent_id = persisted_issue
     with Session(engine) as db:
@@ -583,11 +583,13 @@ def test_real_external_mcp_authorship_and_revocation(persisted_issue, mcp_client
     )["result"]["tools"]
     assert "data_issue_add_comment" not in {tool["name"] for tool in advertised}
     for key in (data["request_key"], str(uuid4())):
-        denied = call(
+        denied = call_envelope(
             mcp_client, "data_issue_add_comment", {**data, "request_key": key}
         )
-        assert denied["isError"]
-        assert "domain_contribution_disabled" in denied["content"][0]["text"]
+        assert denied["error"] == {
+            "code": -32602,
+            "message": "Tool not found or not available.",
+        }
     with Session(engine) as db:
         configuration = db.get(DomainFeatureScope, domain_id)
         assert configuration is not None
@@ -599,8 +601,11 @@ def test_real_external_mcp_authorship_and_revocation(persisted_issue, mcp_client
         assert stored is not None
         stored.permissions = []
         db.commit()
-    denied = call(mcp_client, "data_issue_add_comment", data)
-    assert denied["isError"]
+    denied = call_envelope(mcp_client, "data_issue_add_comment", data)
+    assert denied["error"] == {
+        "code": -32602,
+        "message": "Tool not found or not available.",
+    }
     with Session(engine) as db:
         assert (
             db.scalar(

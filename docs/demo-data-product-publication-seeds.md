@@ -8,12 +8,16 @@ Published seed Products use the application's generation, ODPS validation and
 atomic publication services. No seed writes a Published row or a release directly,
 attaches placeholder YAML, or bypasses publication validation.
 
+The reference and domain Product seeds load curated examples without scheduling
+advisory AI reviews. Ordinary Product submissions still use the configured review
+queue. Seeded releases go through the full publication checks.
+
 ## Seed paths
 
 | Path | Publication behavior |
 | --- | --- |
 | `scripts.seed_reference_data` → `scripts.seed_data_products` | A successful real source scan precedes allocation. The phase seeds domain DAP registrations and 47 distinct synthetic table Assets in dedicated reference catalogues. All 15 Products reserve only outputs whose Source System Data Domain matches the Product domain; domainless real scan Assets are not outputs. The first six Products are published using the ordinary steward save/generation service in the Product-phase transaction. Other examples remain Design, Build or Retired without releases. |
-| `scripts.seed_domain_data_products` | Twenty Products with explicit domain-aligned DAP tables: 17 new examples are published through the ordinary steward save/generation service after linking outputs; three remain Build without formal declarations. Existing statuses are preserved on rerun. A rerun preserves a subsequently published Product and checks its immutable definition and membership instead of relinking its outputs. |
+| `scripts.seed_domain_data_products` | Forty-four Products with explicit domain-aligned DAP tables. Twenty-five are published through the steward save and generation service after linking outputs. Eleven remain Build and eight remain Design. A rerun preserves existing statuses and validates the immutable definition and membership of any published Product. |
 | `scripts.prepare_product_publication_ui` | Generated steward publications, submitted programmatic YAML, an unpublished Build Product, shared v1/v2 table outputs, and initial/patch/minor/major history. Columns remain table children, never direct Product memberships. |
 | `scripts.ui_product_fixtures` | Shared by comment, tag and business-value walkthroughs. Creates working Products and publishes requested Published examples through application services with synthetic schema outputs and eligible ownership. |
 

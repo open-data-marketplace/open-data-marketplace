@@ -164,7 +164,7 @@ def test_http_cookie_and_bearer_status_are_isolated_and_audited(world):
                         )
                     )
                 )
-                return payload["result"]
+                return payload
 
             client.cookies.set(
                 SESSION_COOKIE,
@@ -172,17 +172,17 @@ def test_http_cookie_and_bearer_status_are_isolated_and_audited(world):
                     world.actor.id, session_version=world.actor.session_version
                 ),
             )
-            own = call({})
+            own = call({})["result"]
             assert (
                 own["structuredContent"]["items"][0]["contract_id"]
                 == receipt.contract_id
             )
             headers["Authorization"] = f"Bearer {secret}"
-            agent = call({})
+            agent = call({})["result"]
             assert agent["structuredContent"]["total"] == 0
-            assert call({"contract_id": receipt.contract_id})["isError"]
+            assert call({"contract_id": receipt.contract_id})["result"]["isError"]
             headers["Authorization"] = "Bearer invalid"
-            assert call({})["isError"]
+            assert call({})["result"]["isError"]
             headers["Authorization"] = f"Bearer {secret}"
             credentials.configure_agent(
                 world.db,
@@ -195,14 +195,22 @@ def test_http_cookie_and_bearer_status_are_isolated_and_audited(world):
                     permissions=[],
                 ),
             )
-            assert call({})["isError"]
+            # Revocation hides the operation during lookup, before its handler can run.
+            assert call({}) == {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "error": {
+                    "code": -32602,
+                    "message": "Tool not found or not available.",
+                },
+            }
         world.db.rollback()
         world.db.expire_all()
         logs = list(
             world.db.scalars(
-                select(AgentInvocation).where(
-                    AgentInvocation.agent_id == token.agent_id
-                )
+                select(AgentInvocation)
+                .where(AgentInvocation.agent_id == token.agent_id)
+                .order_by(AgentInvocation.id)
             )
         )
         assert [row.status_code for row in logs] == [200, 404, 403]

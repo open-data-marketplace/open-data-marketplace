@@ -74,7 +74,7 @@ def test_merge_upgrades_either_retained_history_without_replacing_applications(
     # One shared ledger head exposes both features while preserving identity and selected grants.
     with engine.connect() as connection:
         assert MigrationContext.configure(connection).get_current_heads() == (
-            "pg_0009_merge_application_access",
+            "pg_0011_agent_term_publication",
         )
         assert "data_format" in {
             column["name"] for column in inspect(connection).get_columns("data_product")

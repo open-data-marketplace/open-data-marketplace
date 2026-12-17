@@ -167,7 +167,7 @@ bound values. No operator-provided arbitrary SQL execution endpoint is exposed.
 | Volumes          | `system.information_schema.volumes`                                               | Existing Volume Asset enrichment                                         |
 | View definitions | `system.information_schema.views`                                                 | Existing View Asset enrichment                                           |
 | Constraints      | `table_constraints`, `key_column_usage`, `referential_constraints`                | Reported declaration/usage metadata on resolved Assets                   |
-| Tags             | `catalog_tags`, `schema_tags`, `table_tags`, `column_tags`                        | Sourced metadata plus shared Marketplace Tags                            |
+| Tags             | `catalog_tags`, `schema_tags`, `table_tags`, `column_tags`                        | Sourced evidence on resolved Assets                                     |
 | Privileges       | `catalog_privileges`, `schema_privileges`, `table_privileges`                     | Reported privilege metadata on resolved Assets                           |
 | Table lineage    | `system.access.table_lineage`                                                     | Independent observations supporting shared Data Flow edges               |
 | Column lineage   | `system.access.column_lineage`                                                    | Observed Column-to-Column Data Flow edges                                |

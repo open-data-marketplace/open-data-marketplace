@@ -30,7 +30,46 @@ GLOBAL_READ_TOOLS = (
     "use_case_list_value_gaps",
 )
 
+# Integration maintenance uses effective-domain API scope, separately from existing Product-membership reads.
+ASSET_WRITE_TOOLS = ("data_asset_update_description", "data_asset_update_ownership")
+GLOSSARY_WRITE_TOOLS = (
+    "glossary_create",
+    "glossary_update",
+    "business_term_create_draft",
+)
+TERM_WORKSPACE_TOOLS = (
+    "business_term_get_workspace",
+    "business_term_update",
+    "business_term_publish",
+)
+ISSUE_API_READ_TOOLS = (
+    "data_issue_list",
+    "data_issue_get_workspace",
+    "data_issue_list_evidence",
+)
+ISSUE_API_WRITE_TOOLS = (
+    "data_issue_report",
+    "data_issue_add_evidence",
+    "data_issue_update_progress",
+)
+ISSUE_API_TOOLS = (*ISSUE_API_READ_TOOLS, *ISSUE_API_WRITE_TOOLS)
+LINEAGE_READ_PREREQUISITES = ("data_asset_get", "data_asset_get_lineage")
+LINEAGE_WRITE_TOOLS = ("data_asset_update_lineage", "data_asset_delete_lineage")
+QUALITY_CHECK_CREATE = "data_quality_create_check"
+API_POLICY_TOOLS = (
+    QUALITY_CHECK_CREATE,
+    *LINEAGE_WRITE_TOOLS,
+    *ISSUE_API_TOOLS,
+    *TERM_WORKSPACE_TOOLS,
+    "data_domain_list_responsibilities",
+    *ASSET_WRITE_TOOLS,
+    *GLOSSARY_WRITE_TOOLS,
+)
+
 READ_TOOLS = (
+    *ISSUE_API_READ_TOOLS,
+    "business_term_get_workspace",
+    "data_domain_list_responsibilities",
     "data_quality_list_checks",
     "data_quality_get_asset",
     "data_quality_get_check_history",
@@ -61,6 +100,13 @@ REQUEST_ACTIONS = (
     "data_product_execute_access_request.submit",
 )
 WRITE_TOOLS = (
+    QUALITY_CHECK_CREATE,
+    *LINEAGE_WRITE_TOOLS,
+    *ISSUE_API_WRITE_TOOLS,
+    "business_term_update",
+    "business_term_publish",
+    *GLOSSARY_WRITE_TOOLS,
+    *ASSET_WRITE_TOOLS,
     "use_case_create",
     "data_issue_create",
     "data_issue_add_comment",

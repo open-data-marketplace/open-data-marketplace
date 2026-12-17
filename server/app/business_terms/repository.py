@@ -171,12 +171,19 @@ def insert_revision(
     properties: list[tuple[str, str]],
     actor_id: int | None = None,
     creator_application_id: int | None = None,
+    creator_agent_id: int | None = None,
     publisher_application_id: int | None = None,
     published_at=None,
     kind: BusinessTermKind | None = None,
 ) -> BusinessTermRevision:
     # Imported meaning records its verified application, never the accountable human owner.
-    if (actor_id is None) == (creator_application_id is None):
+    if (
+        sum(
+            value is not None
+            for value in (actor_id, creator_application_id, creator_agent_id)
+        )
+        != 1
+    ):
         raise ValueError("A revision requires exactly one creator actor")
     if publisher_application_id is not None and (
         state != "published" or actor_id is not None
@@ -201,6 +208,7 @@ def insert_revision(
         state=state,
         created_by_id=actor_id,
         creator_application_id=creator_application_id,
+        creator_agent_id=creator_agent_id,
         publisher_application_id=publisher_application_id,
         published_by_id=actor_id if state == "published" else None,
         published_at=published_at,

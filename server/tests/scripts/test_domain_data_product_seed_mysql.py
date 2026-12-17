@@ -26,6 +26,7 @@ from app.data_products.model import (
     DataProductBusinessTerm,
     DataProductRelease,
 )
+from app.data_products.review_model import DataProductReview
 from app.domains.model import Domain
 from app.main import app
 from app.source_systems.model import SourceSystem
@@ -194,6 +195,15 @@ def test_seed_creates_twenty_domain_owned_products_with_distinct_dap_tables(
         "design": 8,
     }
     seeded_product_ids = [product.id for product in seeded_products]
+    # The complete demo loads its curated Products without filling the live advisory queue.
+    assert (
+        db.scalar(
+            select(DataProductReview.id)
+            .where(DataProductReview.data_product_id.in_(seeded_product_ids))
+            .limit(1)
+        )
+        is None
+    )
     releases = list(
         db.scalars(
             select(DataProductRelease).where(

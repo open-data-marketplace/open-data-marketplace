@@ -1,7 +1,8 @@
-"""Characterize the unresolved installed-SDK protocol error conversion (M07)."""
+"""Verify protocol lookup errors and safe registered-tool execution failures."""
 
 import asyncio
 import json
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
@@ -77,10 +78,8 @@ def dispatch(client: TestClient, name: str, arguments: dict | None = None) -> di
 
 
 @pytest.mark.parametrize("version", PROTOCOLS)
-def test_unknown_tool_currently_uses_wrong_execution_error_channel(
-    mounted_client, monkeypatch, version
-):
-    # This records the upstream defect, not conformance: change it when a supported fix is available.
+def test_unknown_tool_uses_protocol_error_channel(mounted_client, monkeypatch, version):
+    # An unknown name is a protocol failure without reflecting the name or rejected arguments.
     negotiate(mounted_client, version)
     execution = MagicMock()
     monkeypatch.setattr(service, "run_authenticated", execution)
@@ -90,16 +89,10 @@ def test_unknown_tool_currently_uses_wrong_execution_error_channel(
         "not_a_marketplace_tool",
         {"input": {"credential": "SECRET-CREDENTIAL"}},
     )
-    print("M07_UNKNOWN " + json.dumps({"version": version, "response": response}))
     assert response == {
         "jsonrpc": "2.0",
         "id": 22,
-        "result": {
-            "content": [
-                {"type": "text", "text": "Unknown tool: 'not_a_marketplace_tool'"}
-            ],
-            "isError": True,
-        },
+        "error": {"code": -32602, "message": "Tool not found or not available."},
     }
     execution.assert_not_called()
     assert "SECRET-CREDENTIAL" not in json.dumps(response)
@@ -146,13 +139,13 @@ def test_registered_invalid_arguments_remain_sanitized_execution_errors(
 
 
 def test_in_process_protocol_and_direct_python_unknown_lookup():
-    # An in-memory MCP client has the same defect; the direct Python API instead raises NotFoundError.
+    # In-memory clients share the protocol contract; raw adapter lookup keeps its Python exception.
     async def scenario():
         async with Client(runtime.mcp) as client:
-            result = await client.call_tool_mcp("not_a_marketplace_tool", {})
-            assert result.is_error is True
-            assert result.content[0].type == "text"
-            assert result.content[0].text == "Unknown tool: 'not_a_marketplace_tool'"
+            with pytest.raises(MCPError) as error:
+                await client.call_tool_mcp("not_a_marketplace_tool", {})
+            assert error.value.code == -32602
+            assert error.value.message == "Tool not found or not available."
         with pytest.raises(NotFoundError):
             await runtime.mcp.call_tool("not_a_marketplace_tool", {})
 
@@ -185,7 +178,7 @@ def test_tool_middleware_preserves_explicit_protocol_error():
     reason="requires an isolated PostgreSQL *_test database",
 )
 def test_real_mounted_lookup_grants_revocation_and_receipts(mounted_client, world):
-    # Keep real human/agent authentication and required receipts observable while recording M07's open concealment gap.
+    # Live authority controls lookup, execution and required receipts on an already-open session.
     negotiate(mounted_client, PROTOCOLS[-1])
     mounted_client.headers["Origin"] = ORIGIN
     arguments = {"input": {"use_case_id": world.item_id}}
@@ -213,20 +206,17 @@ def test_real_mounted_lookup_grants_revocation_and_receipts(mounted_client, worl
         mounted_client, "data_asset_get", {"input": {"asset_id": 2**31 - 1}}
     )
     unknown = dispatch(mounted_client, "not_a_marketplace_tool")
-    assert hidden["result"]["isError"] and unknown["result"]["isError"]
-    assert (
-        json.loads(hidden["result"]["content"][0]["text"])["code"]
-        == "not_found_or_forbidden"
-    )
-    # These distinguishable responses are an unresolved registration oracle, not concealment acceptance.
-    assert hidden != unknown
+    assert hidden == unknown
+    assert hidden["error"] == {
+        "code": -32602,
+        "message": "Tool not found or not available.",
+    }
+    # Malformed hidden arguments cannot reveal a registered schema before the grant decision.
+    assert dispatch(mounted_client, "data_asset_get", {"SECRET": "SECRET"}) == unknown
     with world.sessions.begin() as db:
         db.get_one(ExternalAgent, world.agent_id).permissions = []
     revoked_grant = dispatch(mounted_client, "use_case_get", arguments)
-    assert (
-        json.loads(revoked_grant["result"]["content"][0]["text"])["code"]
-        == "not_found_or_forbidden"
-    )
+    assert revoked_grant == unknown
     with world.sessions.begin() as db:
         db.get_one(ExternalAgentToken, world.token_id).revoked_at = datetime.now(
             UTC
@@ -244,6 +234,8 @@ def test_real_mounted_lookup_grants_revocation_and_receipts(mounted_client, worl
             ("use_case_get", 200),
             ("use_case_get", 200),
             ("data_asset_get", 403),
+            ("unknown", 404),
+            ("data_asset_get", 403),
             ("use_case_get", 403),
         ]
         assert receipts[0].caller_kind == "user"
@@ -255,3 +247,35 @@ def test_real_mounted_lookup_grants_revocation_and_receipts(mounted_client, worl
             and row.username is None
             for row in receipts[1:]
         )
+
+
+@pytest.mark.parametrize("name", ["data_asset_get", "SECRET-UNKNOWN"])
+@pytest.mark.skipif(
+    engine.dialect.name != "postgresql"
+    or not (engine.url.database or "").endswith("_test"),
+    reason="requires an isolated PostgreSQL *_test database",
+)
+def test_lookup_receipt_failure_is_safe_and_does_not_execute(
+    mounted_client, world, monkeypatch, name
+):
+    # Neither a hidden nor unknown name may bypass a required receipt during an audit outage.
+    @contextmanager
+    def broken_receipt(*args, **kwargs):
+        raise RuntimeError("SECRET-AUDIT-DETAIL")
+        yield
+
+    monkeypatch.setattr(service, "invocation_log", broken_receipt)
+    execute = MagicMock()
+    monkeypatch.setattr(service, "run_authenticated", execute)
+    mounted_client.headers["Authorization"] = world.request("agent").headers[
+        "authorization"
+    ]
+    negotiate(mounted_client, PROTOCOLS[-1])
+    response = dispatch(mounted_client, name, {"SECRET": "SECRET"})
+    assert "error" not in response
+    assert response["result"]["isError"] is True
+    problem = json.loads(response["result"]["content"][0]["text"])
+    assert problem["code"] == "unavailable" and problem["retryable"] is True
+    assert problem["correlation_id"]
+    assert "SECRET" not in json.dumps(response)
+    execute.assert_not_called()

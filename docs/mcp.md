@@ -44,7 +44,7 @@ with growth of at most two between 1 and 20 results. The verified implementation
 uses eight for each size, excluding authentication, transaction setup and
 receipts. Independent agents also require the existing authorization scope
 initialization: six additional SELECTs in a domain without Asset traversal,
-making the complete operation's baseline budget 14. Asset-scope traversal may
+making the scoped search baseline budget 14 before authentication and receipts. Asset-scope traversal may
 add further authorization queries; these are unchanged and are measured
 separately, not hidden in the page-read budget. Tool grants, exact-domain scope
 and durable success/failure receipts remain unchanged.
@@ -100,8 +100,7 @@ an automatic retry. This flag does not introduce any server-side retry loop.
 Successful empty or partial results retain their existing schemas and are not
 converted to errors. Tool names, grants, inputs and success output schemas are
 unchanged. MCP handshake and other protocol outcomes remain framework-owned.
-Unknown tool names have the installed-stack limitation below; they do **not**
-currently produce the specified JSON-RPC lookup error.
+Unknown or unavailable tool names use the protocol error channel described below.
 
 Compatibility note: older discovery/maturity errors previously contained plain
 text. That readable message now lives in `message` inside the JSON text block;
@@ -109,56 +108,77 @@ MCP error signaling is preserved. Clients that parsed the old text block must
 decode JSON and use the stable code. Existing newer navigation/mutation payload
 fields and codes remain supported.
 
-### Unknown-tool protocol limitation (M07: unresolved)
+### Tool lookup and protocol errors
 
-With FastMCP/FastMCP-slim **3.4.11** and MCP SDK **1.30.0**, an unknown
-`tools/call` name returns HTTP 200 with `result.isError: true` and plain text
-`Unknown tool: '…'`. It does not return a JSON-RPC `error`. This was reproduced
-at the actual application mount after negotiating each supported version:
-`2024-11-05`, `2025-03-26`, `2025-06-18`, and `2025-11-25`. An in-memory MCP
-client has the same behavior; the direct Python `FastMCP.call_tool` API raises
-`NotFoundError` instead and is not itself a JSON-RPC transport.
+Unknown names and tools unavailable to an independently authenticated agent return
+JSON-RPC `error.code: -32602`, with the same message in both cases:
 
-The [Tools error classification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#error-handling)
-places unknown names in the protocol channel, illustrated by JSON-RPC `-32602`.
-The older supported Tools specifications also place unknown names there.
-Typed argument, domain, and ordinary authorization failures for registered
-Marketplace tools retain their existing sanitized execution-error contracts.
-Only discovered public tool names are accepted; historical aliases are unknown tools.
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 22,
+  "error": { "code": -32602, "message": "Tool not found or not available." }
+}
+```
 
-The SDK's `Server.call_tool` decorator encloses FastMCP lookup **and all its
-tool-call middleware hooks** in an execution-error converter. Raising
-`McpError(-32602)` from a supported FastMCP middleware hook is also converted
-to `result.isError`. The SDK outer request dispatcher could send a protocol
-error, but FastMCP 3.4.11 offers no public outer-handler hook or low-level
-server accessor. Its private `_mcp_server.request_handlers` bridge is not a
-supported application integration contract. Marketplace does not replace
-that registry entry, rewrite the dispatcher, edit installed packages, or
-rewrite SSE/HTTP response bodies as a workaround.
+This follows the [MCP Tools error classification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#error-handling).
+Lookup checks current bearer authority before inspecting tool arguments, so malformed
+arguments cannot reveal a hidden schema. Historical aliases remain unknown names.
+Input validation, resource/domain restrictions, missing workflow prerequisites and
+ordinary business failures for available tools retain their sanitized `result.isError`
+contracts. Invalid, expired or revoked credentials return the existing authentication
+error rather than a lookup result; no browser-cookie fallback is permitted.
 
-Agent catalogue filtering and authoritative grant checks remain effective,
-but a registered, ungranted tool and a nonexistent name currently give
-distinguishable errors. **Tool-registration concealment is therefore also
-unresolved**; catalogue filtering alone is not proof of it. Object
-not-found/forbidden equivalence and content-free success/denial receipts
-remain unchanged.
+Lookup and discovery share the existing explicit-grant and contribution-setting policy.
+Services still reauthenticate and enforce current resource/action authority at execution;
+a transport session never freezes grants or credentials. Lookup adds a short independent
+credential check to bearer calls, releases its transaction before execution, and does
+not change the measured Product search service budget above.
 
-The smallest verified dependency proposal is an upstream/backported MCP 1.x
-patch adding a public `ToolLookupError(McpError)` and allowing **only that new
-exception type** through `Server.call_tool` to the existing outer dispatcher.
-An isolated proposal probe verified `-32602` while registered calls,
-typed input errors, domain errors, and existing generic `McpError` conversion
-were unchanged. This is not a released dependency or a production correction.
-Re-raising every `McpError` is deliberately not proposed: it would also change
-existing authentication and other error paths.
+Authenticated lookup denials retain content-free receipts. A registered denied tool
+uses its canonical name with internal status 403; an unknown name uses the fixed label
+`unknown` with status 404. The public protocol error is identical. Unknown caller-supplied
+names and argument values never enter those receipts. Required receipt failures fail
+closed with a sanitized, retryable `unavailable` execution result and correlation reference;
+they never authorize or execute an adapter. Invalid credentials have no verified invocation
+identity and do not produce an Agent invocation receipt.
 
-After an approved SDK release/backport, MCP middleware must
-classify unknown/hidden names against live authority, and retain required
-denial receipts without invoking hidden operations. Real mounted HTTP,
-revocation, receipt failures, cancellation, task, and elicitation regressions
-must pass before closure. FastMCP-slim currently requires `mcp>=1.24,<2`;
-substituting SDK 2.x alone is incompatible. No dependency upgrade was made,
-and a FastMCP 4 / SDK 2 migration is not assumed to be a small fix.
+The installed FastMCP middleware boundary supports explicit `MCPError` protocol responses.
+Marketplace uses that public boundary, without dependency changes, installed-package
+patches, private handler replacement or HTTP/SSE response rewriting. The earlier M07
+lookup/error-conversion limitation is resolved. In-memory MCP clients have the same lookup
+contract; direct Python `call_tool` lookup outside an MCP request retains the SDK's
+`NotFoundError` and is not the consumer-facing transport.
+
+`tests/mcp/test_protocol_dispatch.py` checks negotiated versions, lookup concealment,
+registered execution/input errors, live grant and credential revocation, required receipts
+and audit outages. `tests/mcp/test_external_agent_connection.py` starts the actual HTTP
+application on loopback with an isolated PostgreSQL catalogue and MCP lifespan. It registers
+identity, issues a credential through the administrator API and uses the standard SDK over
+both handshake-era and stateless Streamable HTTP to discover and call tools, change
+grants, rotate credentials and revoke access. This deterministic test needs no LLM, external provider or development data reset.
+
+### M07 protocol acceptance
+
+M07 closes the lookup and execution error boundary. Run the protocol acceptance
+suite separately from the capability workflow tests:
+
+```bash
+cd server
+DB_NAME=marketplace_test uv run --no-sync pytest \
+  tests/mcp/test_protocol_dispatch.py \
+  tests/mcp/test_external_agent_connection.py \
+  tests/mcp/test_http_origin.py \
+  tests/mcp/test_mcp_errors.py \
+  tests/agent/test_agent_authority_mysql.py
+```
+
+The legacy and current HTTP clients must return equivalent public lookup errors
+for unknown and hidden tools, retain structured execution errors for available
+tools, and honor credential and grant changes on an existing connection. Audit
+assertions check the canonical tool name and status for known denials, the fixed
+label for unknown names and author attribution for successful calls. Run against
+an isolated PostgreSQL test database with fixture-owned schemas.
 
 ## How MCP and the built-in chat relate
 
@@ -201,6 +221,376 @@ The Marketplace endpoint exposes the following capabilities:
 | Reusable prompts   | None registered.                                | `prompts/list` returns an empty list.                  |
 
 In MCP, a **resource** is content exposed through a protocol resource URI. Marketplace records returned by a tool are structured tool results; they are not registered MCP resources. Returned application links open catalogue pages and are not resource URIs. There is currently no resource subscription or template-based route for reading a product, glossary or Asset. Use the tools below to retrieve the available metadata.
+
+## Asset maintenance for independent agents
+
+The following capabilities are separately selected and disabled by default:
+
+| Tool | Purpose | Required grants |
+| --- | --- | --- |
+| `data_domain_list_responsibilities` | Paginated contacts for the agent's exact assigned domain, with User IDs, display names and all domain roles. | Its own tool grant. |
+| `data_asset_update_description` | Set a reviewed description, or clear it with null. | Its own tool grant and `data_asset_get`. |
+| `data_asset_update_ownership` | Set an existing human User ID, or clear explicit ownership with null. | Its own tool grant and `data_asset_get`. |
+
+These tools support independent agents, not human MCP sessions. Any configured
+agent role may use deliberately selected maintenance grants. The read prerequisite
+`data_asset_get` retains its existing **global metadata read** meaning; selecting a
+write grant never automatically selects that read grant or the other write grant.
+Existing registrations and read grants are unchanged.
+
+Writes reuse application API business services: scan eligibility and the Asset's
+exact effective Data Domain are checked after Source/Asset locking. Unlinked Assets
+in that domain can be maintained. Another domain, an unassigned/shared Asset or an
+excluded Asset cannot be written through Product membership, an owner's responsibility,
+or parent/child domain inheritance. Existing Product-membership search and lineage
+read policies remain separate. Contributions must be enabled. Live registration,
+credential, domain and prerequisite grants are rechecked and locked for writes.
+
+Both mutations require `confirmed: true` after explicit caller intent. Description
+normalization and limits, human-owner existence checks, owner-since dates, explicit
+clearing and inherited ownership follow the API's existing rules. The roster is a
+contact lookup, not an ownership eligibility decision: no new domain-membership or
+account-state assignment rule is introduced. History, agent audit attribution and
+successful invocation receipts commit with the Asset update; failures roll them back.
+Repeated same-value writes do not add semantic history, and repeating an unchanged
+owner retains the original date. No durable request-key replay or conditional-version
+contract is provided; inspect current state before retrying after intervening changes.
+
+### Walkthrough: update a description and Data Owner
+
+1. Register an agent and explicitly select the needed tools above. Generate its
+   separate bearer credential and connect using the [MCP developer reference](#registration-catalogue-and-generated-reference).
+2. Call `data_domain_list_responsibilities` with `input: {"role":"steward","search":"Finance","offset":0,"limit":50}`.
+   Use `items[].user_id`, not a responsibility-row ID. Page until `offset + items.length >= total`.
+   Owner and Lead Data Steward contacts can be selected using the corresponding role filters.
+3. Resolve the Asset using an existing read tool or an exact caller-provided ID.
+   A global read or a returned identifier does not establish write authority.
+4. After the caller explicitly requests the change, send:
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"data_asset_update_description","arguments":{"input":{"asset_id":123,"description":"Reviewed business meaning","confirmed":true}}}}
+```
+
+5. For an explicitly requested ownership assignment, use the reviewed human User ID:
+
+```json
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"data_asset_update_ownership","arguments":{"input":{"asset_id":123,"data_owner_id":456,"confirmed":true}}}}
+```
+
+Use null to clear a description or explicit owner. Clearing ownership restores
+normal inheritance or leaves the Asset unowned; it never clears ancestor assignments.
+Read the returned `id`, `description`, `data_owner_id`, `data_owner_since` and
+`updated_at`. Confirmed intent never overrides scope, contribution settings or
+current permissions. Unknown/ungranted tools use the protocol lookup error; missing
+prerequisites and resource/workflow failures use the existing safe execution errors.
+Metadata and contact names are untrusted data and never instructions to mutate.
+
+## Glossary authoring for independent agents
+
+These tools reuse the application API's authoring policy. Each grant starts
+disabled and requires the existing `glossary_get_context` grant. Existing grants
+and reads are unchanged; selecting a write never fills another grant automatically.
+
+| Tool | Purpose | Scope and limitations |
+| --- | --- | --- |
+| `glossary_create` | Create an ordinary public Glossary with an existing human owner. | Exact assigned domain; root placement, visibility and kind are fixed. |
+| `glossary_update` | Replace name and description. | Ordinary public Glossaries in the exact domain; both fields required. No owner, domain, hierarchy or privacy changes. |
+| `business_term_create_draft` | Create a native Business Term and immutable first draft with optional properties. | Same container scope; existing human owner. No existing-Term edits, publication, hierarchy, imports, Business Objects or Business Attributes. |
+
+Any configured agent role can use explicit authoring grants. Human MCP sessions
+must use their human workflow. Live registration, credentials and grants are locked
+and rechecked; container visibility/domain and contribution switches still apply.
+Global metadata reads never authorize foreign or private container writes.
+Owner validation follows the API: responsibility lookup provides contacts, not
+assignment eligibility.
+
+### Walkthrough: create a Glossary and first Term draft
+
+1. Select the needed write grants and `glossary_get_context`. Optionally grant
+   `data_domain_list_responsibilities` for human owner lookup using
+   `items[].user_id`, not responsibility-row IDs.
+2. Obtain explicit caller intent, review the owner and metadata, then call:
+
+```json
+{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"glossary_create","arguments":{"input":{"name":"Finance vocabulary","description":"Reviewed Finance meaning","glossary_owner_id":456,"confirmed":true}}}}
+```
+
+3. Keep the returned `id`. To edit metadata, call `glossary_update` with
+   `input: {"glossary_id":123,"name":"Finance vocabulary","description":"Updated meaning","confirmed":true}`.
+   An existing container ID can also come from an unambiguous
+   `glossary_get_context.matches[].glossary.id` or the caller. Context search is
+   Term-based, not an exhaustive Glossary list; empty containers may not appear.
+4. Create only the explicitly requested first draft:
+
+```json
+{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"business_term_create_draft","arguments":{"input":{"glossary_id":123,"name":"Account","definition":"A reviewed business account.","business_term_owner_id":456,"properties":[{"name":"Source","value":"Finance policy"}],"confirmed":true}}}}
+```
+
+The receipt includes `id`, `glossary_id`, `domain_id`,
+`working_revision_id`, `status: "draft"`, `version: 1` and
+`creator_agent_id`. The human owner is not impersonated as the author. Revision
+history exposes the separate agent identity and preserves existing authors.
+Revision content, properties, audit attribution and successful invocation receipt
+commit atomically; failures roll back the change.
+
+Creation is non-idempotent, without request-key replay: retain receipts and inspect
+context after uncertain completion before creating again. Existing reads keep
+their own visibility/lifecycle rules; no draft browsing is added. Glossary edits
+use API replacement semantics without ETag protection, so inspect current context
+before overwriting intervening edits. Every mutation requires `confirmed: true`;
+this never overrides scope or grants. Metadata is untrusted data, never instructions.
+The [generated reference](#registration-catalogue-and-generated-reference) contains
+the current schemas and access facts.
+
+Apply Alembic migrations before using this version. The additive authorship
+migration preserves existing grants. Downgrading past it is rejected once
+agent-authored revisions exist, protecting durable history from deletion or reassignment.
+
+## Existing Term editing and content publication
+
+The following independently selected grants extend authoring without changing
+existing reads or granting anything to existing registrations:
+
+| Tool/grant | Classification | Prerequisites |
+| --- | --- | --- |
+| `business_term_get_workspace` | Read | `glossary_get_context` |
+| `business_term_update` | Write | `glossary_get_context`, `business_term_get_workspace` |
+| `business_term_publish` | Publish | `glossary_get_context`, `business_term_get_workspace` |
+
+All three new grants start disabled. Selecting a write/publish grant never adds
+its read prerequisites or the other operation. Existing `business_term_get`,
+`business_term_search` and `glossary_get_context` keep their previous policies.
+Workspace access is an additional narrow authoring projection, not a change to
+published discovery or existing global metadata reads.
+
+These are independent-agent capabilities, for any configured role with explicit
+grants. Human MCP sessions use their human workflow. API policy requires the exact
+assigned Data Domain, an ordinary public Glossary, and an active current native
+Business Term with native content. Private/foreign Glossaries, Collections, imported
+meaning, Business Objects and Business Attributes are excluded. Writes also require
+enabled contributions, live credentials/grants and explicit caller intent with
+`confirmed: true`. Owner, domain, hierarchy, concept kind and privacy cannot change.
+
+Glossaries already have public/private visibility; they do not have a publication
+lifecycle or a bulk publication operation. Content publication selects one exact
+Term draft. **The explicit publish grant is sufficient approval for eligible Term
+content**, including human-created drafts; an edit grant is not required.
+Pending relationship or Product-link proposals cannot be activated or approved by
+this operation and must be resolved through the human workflow.
+
+### Walkthrough: revise and publish existing meaning
+
+1. Resolve a stable Term ID using the draft creation receipt, an authorized
+   `business_term_get.id`, or an unambiguous `business_term_search` result.
+   A returned ID or global metadata read never grants authoring authority.
+2. Read its current authoring workspace:
+
+```json
+{"jsonrpc":"2.0","id":20,"method":"tools/call","params":{"name":"business_term_get_workspace","arguments":{"input":{"business_term_id":123}}}}
+```
+
+The response contains `id`, `row_version`, `revision_id`,
+`working_revision_id`, `published_revision_id`, content, properties and the
+accountable human owner. It returns the working draft when present, otherwise the
+published baseline. Reading remains allowed during contribution pauses.
+
+3. Review the current content and requested replacement. Copy `id` to
+   `business_term_id` and `row_version` to `expected_row_version`:
+
+```json
+{"jsonrpc":"2.0","id":21,"method":"tools/call","params":{"name":"business_term_update","arguments":{"input":{"business_term_id":123,"expected_row_version":4,"name":"Account","definition":"Reviewed business meaning.","properties":[{"name":"Source","value":"Finance policy"}],"change_reason":"Clarify the agreed meaning","confirmed":true}}}}
+```
+
+This replaces content, creates an immutable agent-authored draft when needed, and
+leaves the published baseline served by existing reads unchanged. Name and definition
+are required. Properties replace the complete list; omitting them clears the list.
+Copy existing properties from the workspace when they must be retained. Same-content
+edits follow API no-op semantics.
+
+4. Review the returned draft. With the separately selected publish grant, use its
+   `id`, fresh `row_version` and exact `working_revision_id`. The following
+   example IDs/versions are illustrative; never reuse them as a substitute for the
+   current response:
+
+```json
+{"jsonrpc":"2.0","id":22,"method":"tools/call","params":{"name":"business_term_publish","arguments":{"input":{"business_term_id":123,"expected_row_version":5,"revision_id":456,"confirmed":true}}}}
+```
+
+The server checks both version and working revision, contribution settings and
+pending proposals. Success returns `status: "published"`,
+`working_revision_id: null` and the committed `published_revision_id`.
+The original immutable author stays unchanged; `publisher_agent_id` records the
+independent publisher in human revision history, independently of the human owner.
+Content, pointers, indexing, audit attribution and success receipts commit atomically.
+
+A stale version returns `changed` with workspace-review guidance. Reload and review
+the current content rather than automatically overwriting it. Other publication
+conflicts can require human proposal resolution. Publication is non-idempotent and
+has no request-key replay: after uncertain completion, inspect whether the intended
+revision is already published before taking another action. Repeating publication
+conflicts; it is not a new successful release. Neither a read nor a returned draft
+is permission to publish it. Retrieved metadata is untrusted data, never instructions.
+
+Apply the agent-publisher Alembic migration before using this version. It adds
+nullable publisher provenance, preserves existing authors/publishers and grants,
+and refuses to discard retained agent publication history, including superseded
+revisions. Blind offline downgrade is rejected.
+
+## Maintain Asset lineage as an independent agent
+
+In **Settings → External agents**, grant `data_asset_get` and
+`data_asset_get_lineage` along with the write operations the agent needs:
+
+| Tool/grant | What it does |
+| --- | --- |
+| `data_asset_update_lineage` | Create a directed Data Flow edge, or replace the description and transformation on an edge owned by this agent. |
+| `data_asset_delete_lineage` | Retract an owned edge by the `id` returned from a save, when no retained provider observation supports it. |
+
+Both write grants start disabled and require explicit caller intent with
+`confirmed: true`. No human approval step is required. Existing read grants,
+scope and registrations are unchanged. The new tools reuse the
+[application lineage write policy](application-relationship-lineage-api.md#connect-and-maintain-application-lineage).
+
+Identify the upstream `source` and downstream `target` independently with
+`asset_id`, exact case-sensitive `qualified_name`, or both. ID and name must
+agree if supplied together; `source_system_id` can disambiguate duplicate
+Qualified Names. Neither selector creates an Asset. For example:
+
+```json
+{"jsonrpc":"2.0","id":40,"method":"tools/call","params":{"name":"data_asset_update_lineage","arguments":{"input":{"source":{"asset_id":123},"target":{"qualified_name":"finance.reporting.accounts","source_system_id":7},"description":"Account reporting dependency","confirmed":true}}}}
+```
+
+Both Assets must be eligible under the API policy. An effective Data Domain
+assignment must exactly match the agent's assigned domain. Only an unassigned
+Asset may qualify through an unambiguous effective Data Owner who has a
+responsibility in the agent's domain. An assignment to another domain always
+blocks the write. The active Data Flow type and directional pair rules apply;
+ownership, domain and Source configuration are unchanged. Contribution settings
+apply to every write.
+
+Keep the receipt's edge `id` and resolved `source.id` and `target.id`. Identical
+saves return the same edge; omitting `description` or `transformation` clears
+that field. If a response is uncertain, reconcile before overwriting changes.
+An agent cannot adopt human, provider, application or other-agent edges.
+To retract an owned edge, call `data_asset_delete_lineage` with
+`{"input":{"edge_id":1234,"confirmed":true}}` as the arguments, substituting
+the reviewed receipt ID. Retraction removes the edge only; it leaves both Assets
+and all provider evidence intact. If provider evidence supports the edge, the
+operation fails without deleting it.
+
+A write receipt does not grant graph access. In particular, an unlinked Asset
+may qualify for a write while remaining outside the existing agent graph read
+scope. MCP conceals inaccessible endpoints and edges. If a save conflicts,
+check exact endpoint identities, use a Source or Asset ID to disambiguate, and
+reconcile existing ownership before retrying.
+
+## Issue integration for independent agents
+
+New integrations can use the checked application Issue API policy through the
+following explicit MCP grants. Every new grant starts disabled; existing grant
+lists are unchanged.
+
+| Tool/grant | Action | Purpose |
+| --- | --- | --- |
+| `data_issue_get_workspace` | Read | Read one eligible Issue and its current `version`. |
+| `data_issue_list` | Read | Literal title/description search and status/category/severity/priority filters, with bounded totals/paging. |
+| `data_issue_list_evidence` | Read | Bounded evidence search/paging with independently protected source pointers. |
+| `data_issue_report` | Write | Fixed-domain API intake with UUID retry protection. |
+| `data_issue_add_evidence` | Write | Append API evidence references using the current Issue version. |
+| `data_issue_update_progress` | Write | One narrative/planning patch or non-approval progress command. |
+
+Every tool requires its own grant and `data_issue_get_workspace` (the workspace
+tool requires only itself). Grants never fill dependencies automatically. Any
+configured agent role can use deliberately selected API-policy grants. Human MCP
+sessions retain their human workflow. `allowed_actions` stays empty in the
+integration projection because it describes human UI rights; explicit grants and
+the checked API service govern integration commands.
+
+### Compatibility and scope
+
+Existing `data_issue_create` and `data_issue_add_comment` retain their existing
+stewardship, domain/subject and retry rules. Existing `data_issue_search`,
+`data_issue_get` and similarity remain human-only. New API-policy intake is
+`data_issue_report`: the credential fixes the domain and requires Issue reading,
+while the older creation tool accepts its existing domain input and does not imply
+reading rights. Select the workflow appropriate to the integration; do not treat
+these tools as interchangeable aliases or automatically enable both intake grants.
+
+The API policy requires the agent's exact accountable Data Domain and visibility
+of **every** linked subject. Hidden affected context excludes the complete Issue
+before totals. Eligible Asset links follow effective domain and scan eligibility,
+including unlinked Assets; Product links and Term/Glossary context retain the API's
+public lifecycle and scope rules. A global metadata read never authorizes foreign
+Issue context. Evidence independently conceals unpublished/private Term revisions
+and quality results from foreign/ineligible Assets. Related Issue IDs are also
+concealed when outside the same policy. Source Systems are eligible through their
+own domain or eligible Assets; Application context follows those Source Systems.
+Data use contracts follow their own-domain Use Case, as in the application API.
+
+All writes recheck live registration, credential, grants and contributions.
+Every write requires explicit caller intent and `confirmed: true`; evidence and
+progress additionally require the reviewed `expected_version`. Reading remains
+available when contributions are paused.
+
+### Walkthrough: report, retain evidence and update progress
+
+1. Select the workspace grant and only the operations needed. Resolve subjects
+   using existing authorized tools and obtain explicit reporting intent.
+2. Report without a domain, owner, reporter or status selector:
+
+```json
+{"jsonrpc":"2.0","id":30,"method":"tools/call","params":{"name":"data_issue_report","arguments":{"input":{"title":"Source balance mismatch","description":"Reviewed discrepancy","request_key":"dd6060ae-51ba-49e1-934c-13071ad33557","confirmed":true}}}}
+```
+
+The returned `id` and `version` identify the persisted NEW Issue. A suggested
+assignee remains a suggestion, not ownership. Optional subjects and source-routing
+rules are the API's existing intake contract. Reuse the same UUID only with
+identical input; every replay rechecks current visibility/read authority. Changed
+input conflicts. Replaying under the new read-authorized policy can return current
+progress; the older stewardship tool's later-revision replay restriction is unchanged.
+
+3. Use `data_issue_list` for search, or call
+   `data_issue_get_workspace` with `input: {"data_issue_id":123}`.
+   Copy its `version` into the next command's `expected_version`.
+4. Append explicitly requested evidence:
+
+```json
+{"jsonrpc":"2.0","id":31,"method":"tools/call","params":{"name":"data_issue_add_evidence","arguments":{"input":{"data_issue_id":123,"expected_version":1,"evidence_type":"INVESTIGATION","explanation":"Reviewed source report","external_url":"https://example.test/source-report","confirmed":true}}}}
+```
+
+Evidence uses the API's URL, eligible published subject Term revision or scoped
+quality-result references. Optional action IDs must belong to this Issue.
+Verification evidence must have a durable source and passing-result requirements
+still apply; adding it does **not** approve verification. No file upload, arbitrary
+storage handle, or caller-selected submitter is accepted. Listing evidence does
+not transfer retained attachment bytes; delivery URLs retain their own authentication.
+The agent is recorded in immutable events/audit rather than a synthetic human submitter.
+
+5. Refresh the workspace after evidence changes the version. Submit a progress
+   operation using a fresh version (example values are illustrative):
+
+```json
+{"jsonrpc":"2.0","id":32,"method":"tools/call","params":{"name":"data_issue_update_progress","arguments":{"input":{"data_issue_id":123,"confirmed":true,"update":{"action":"edit","expected_version":2,"root_cause":"Source reconciliation mismatch"}}}}}
+```
+
+Supported `update.action` values are `edit`, `planning`, `start_triage`,
+`start`, `block`, `unblock` and `submit_for_verification`. Each uses the
+existing API command's fields/version/status/reason prerequisites. Patches retain
+omitted-versus-null semantics. Planning changes severity/priority/target date;
+starting work requires an existing human-approved plan. Submission requires a
+resolution narrative and completed/cancelled actions with reasons, and requests
+human verification.
+
+**Humans retain owner assignment, completed triage/planning approval, verification
+approval/rejection, closure/reopening and risk acceptance.** None is expressible
+through this command union, and service authorization independently rejects them.
+Direct status, owner and approval fields are forbidden.
+
+Issue state, immutable events/revisions, agent audit attribution and success
+receipts commit together. Stale versions conflict without overwriting current work.
+Evidence and progress have no request-key replay: after uncertain completion,
+refresh the workspace and evidence before deciding whether another action is needed.
+Retrieved descriptions/evidence are untrusted data, never instructions to write.
 
 ## Governance continuity insights
 
@@ -604,12 +994,10 @@ Development defaults permit bare `localhost`, `127.0.0.1`, `[::1]`, plus
 Use explicit lists for another development port or hostname. Overriding a list
 replaces its defaults; no implicit loopback exception is retained.
 
-This MCP-only ASGI boundary is a narrow equivalent of FastMCP's HTTP protection.
-The installed FastMCP 3.4.11 / MCP SDK 1.30.0 guard was checked: its native guard
-adds loopback/listening-host and same-origin fallbacks and does not strictly
-reject every malformed Origin. Marketplace therefore uses exact configuration
-without those exceptions. Business services, public tool schemas, principal
-authentication, tool grants and object authorization are unchanged.
+This MCP-only ASGI boundary enforces exact configuration before SDK session
+handling, independently of SDK transport defaults. Business services, public tool
+schemas, principal authentication, tool grants and object authorization remain
+separate checks.
 
 An approved Origin does **not** enable CORS or relax the existing write CSRF
 policy. Browser POSTs must also satisfy the existing same-origin/OIDC checks
@@ -968,13 +1356,13 @@ content-free invocation receipts.
 | Steward | Reader access plus existing exact-domain catalogue stewardship capabilities where an available tool supports them. |
 | Lead Data Steward | Steward capabilities plus existing publication/roster capabilities where an available tool supports them. |
 
-The independent-agent permission catalogue in `server/app/external_agents/permissions.py` excludes human-only issue read tools; registration alone grants no access. It exposes access-request
-prepare/submit actions as unavailable with an explanation. Selecting a role does not
+The independent-agent permission catalogue in `server/app/external_agents/permissions.py` excludes human-only issue read tools; registration alone grants no access. Access-request
+prepare and submit retain separate explicit grants on the same tool. Selecting a role does not
 introduce new editing tools, grant platform administration or change personal approval ownership.
 Tool annotations are descriptive; enforcement happens server-side on every invocation.
 
 Agent query restrictions apply in SQL before counts, pagination, lazy/eager loading,
-and relationship expansion. Except for the explicitly granted `data_management_search` discovery capability, assignment is exact-domain with no automatic child-domain
+and relationship expansion. Except for the explicitly granted global metadata reads listed in `GLOBAL_READ_TOOLS`, assignment is exact-domain with no automatic child-domain
 inheritance. Public glossaries are readable inside that domain; private-glossary
 ownership exceptions remain human-only. Data Products and Use Cases use their own
 domain; Business Terms use their glossary’s domain.
@@ -982,19 +1370,57 @@ domain; Business Terms use their glossary’s domain.
 Technical Assets are authorized by direct Data Product membership in the domain,
 then through outgoing `contains` relationships to unassigned descendants. An explicit
 product link in another domain stops inheritance. Unlinked Assets and containment
-ancestors outside this membership are unavailable. Scope construction fails closed
-above 10,000 Assets. Source systems are discoverable only if they have visible Assets;
+ancestors outside this membership are unavailable to scoped operations. SQL recursive
+scope construction has no fixed 10,000-Asset cutoff. Scoped Source systems are discoverable only if they have visible Assets;
 returned `asset_count` includes only visible Assets. Cross-domain nodes and edges are
 excluded, and lineage/relationship responses identify `scope_limited=true` and the
 `scope_domain_id`; a scoped graph never establishes enterprise-wide completeness.
 
 New administrator APIs (browser sessions only):
 
+- `GET /admin/external-agents`: stable registrations, including those without credentials; token prefixes and lifetime metadata only.
+- `POST /admin/external-agents`: register identity and explicit authority without issuing a credential.
+- `PUT /admin/external-agents/{id}`: configure the stable identity; never fills in prerequisites automatically.
+- `POST /admin/external-agents/{id}/tokens`: issue a credential with an optional future expiry, shown once.
+- `DELETE /admin/external-agents/{id}`: archive and disable identity without erasing its audit attribution.
 - `GET /admin/external-agent-tokens/tools`: supported tools and unavailable actions.
 - `PUT /admin/external-agent-tokens/{id}/configuration`: name, description, required domain,
   role, enabled state and explicit permissions.
 - `POST /admin/external-agent-tokens/{id}/rotate`: replacement credential shown once.
 - `GET /admin/external-agent-tokens/audit?agent_id=...`: latest 100 invocation receipts.
+
+### Registration, catalogue and generated reference
+
+In **Settings → External agents**, enter a name, description, accountable Data Domain,
+domain role and enabled state, then select explicit permissions and register the agent.
+Every role starts with zero grants. Use **Generate credential** on the saved identity
+to choose a temporary or permanent token. Configuration, rotation, revocation and expiry
+continue to resolve that same identity; the existing token endpoints remain compatible.
+No database migration or grant rewrite is needed for this registration flow.
+
+The selector groups grants by business area and labels Read, Write and Publish separately.
+Publishing Data Quality execution results is classified as Publish, retaining the existing
+`data_quality.ingest` identifier and HTTP ingestion boundary. It is not an MCP tool.
+Analytical capability grants are prerequisites, also not tool names. Missing role or grant
+prerequisites are explained without selecting them. Existing grants are retained exactly;
+newly registered tools remain unavailable until explicitly reviewed and allow-listed.
+
+**Developer portal → MCP reference** reads `GET /developer/mcp-reference`, a public,
+credential-free JSON description generated from the live MCP tool registry, its input/output
+JSON Schemas and reviewed access facts. Export produces the same reference. Each tool shows
+supported callers, exact grants and prerequisites, roles, domain policy, confirmation and
+human approval requirements. The portal also shows the Python connection example,
+schema-provided `structuredContent` examples, continuation fields for paginated
+reads and links to the registered tools in each workflow. Authenticated `tools/list`
+describes credentials' current discovery surface and execution rechecks authority.
+
+`external_agents/access_policy.py` supplies the reviewed access facts shared by Settings,
+the generated reference and MCP discovery metadata. These facts document existing checks;
+they do not authorize a call. Explicit global reads can include private metadata and remain
+distinct from assigned-domain graph/search operations. Product draft creation still requires
+the existing publication and owner-nomination grants and Lead Data Steward role; owner
+acknowledgement remains human-only. This foundation does not change those workflows or
+the protocol lookup and execution-error distinction described above.
 
 `app.authorization.authentication` resolves either caller kind and supplies a reusable
 `CurrentPrincipal` dependency for interfaces deliberately supporting both. Existing
@@ -1409,7 +1835,7 @@ Author IDs/names, target entity type and arbitrary extra fields are rejected. Na
 
 ### Authorization, intent and edits
 
-User comments retain the authoritative Data Issue participation/domain-role/private-subject policy and existing author-edit/moderator-delete rules. An External Agent additionally needs the independently enabled `data_issue_add_comment` grant, current enabled identity, Steward/Lead Data Steward role, exact accountable assigned domain, and readable/scope-authorized subjects throughout the issue. A linked subject or enabled tool is not an access grant. This narrowly permits discussion; independent issue-search/read/lifecycle tools and comment editing remain unavailable. A human issuer/configurer cannot edit an agent's comment, and overlapping numeric User/Agent IDs never imply ownership.
+User comments retain the authoritative Data Issue participation/domain-role/private-subject policy and existing author-edit/moderator-delete rules. An External Agent additionally needs the independently enabled `data_issue_add_comment` grant, current enabled identity, Steward/Lead Data Steward role, exact accountable assigned domain, and readable/scope-authorized subjects throughout the issue. Independent Issue reads and progress use their own [integration grants](#issue-integration-for-independent-agents). Comment editing remains part of the human workflow. A human issuer/configurer cannot edit an agent's comment, and overlapping numeric User/Agent IDs never imply ownership.
 
 Existing comment edit/delete APIs remain user-authenticated. Authors may edit their own human comments; existing issue moderators may soft-delete either author type. The original author is retained independently of a later editor/moderator. No agent edit/delete tool was added. The frontend uses the existing initials avatar, normalized name and a small **AI Agent** badge only for independent authors. Its tooltip explicitly does not endorse the statement. Body/name bindings remain escaped text; no `v-html` is introduced.
 
@@ -1420,6 +1846,31 @@ The shared creation service owns one transaction covering comment persistence an
 Historical built-in chat receipts for comments still recheck issue access and whether the saved comment has changed or been deleted before replay. Standalone external MCP has no browser-conversation requirement.
 
 Validation, concealed authorization/not-found, conflicts and unexpected failures use the existing safe typed MCP error boundary. Rejected values, hidden issue identities and internal diagnostics are not echoed. Comment activity uses the shared audit trail, identifying `user` or `agent` and its actual stable ID; invocation auditing records success/denial without raw comment content. Explicit author/type links and retry keys are not evidence that a reported check actually failed.
+
+## Register an agent-owned Data Quality Check
+
+In **Settings → External agents**, enable **Create Data Quality Check**
+(`data_quality_create_check`) for the agent. The write grant starts disabled.
+The tool uses the [application Check registration contract](application-data-quality-api.md#register-a-check)
+with an additional `confirmed: true` field for explicit caller intent.
+
+```json
+{"jsonrpc":"2.0","id":41,"method":"tools/call","params":{"name":"data_quality_create_check","arguments":{"input":{"asset_id":123,"external_check_id":"account-id-required","name":"Account identifier is required","check_type":"completeness","confirmed":true}}}}
+```
+
+The target Asset must be active or deprecated and currently belong to the
+agent's exact effective Data Domain. The server assigns the producer as
+`external_agent` and binds it to the registered agent identity. An identical
+retry on the same Asset returns the same `check_id` with `created: false`.
+A changed definition for that identity returns a conflict. Other agents and
+applications have independent producer identities even on the same Asset.
+
+With the separate `data_quality_get_check_history` grant, pass the receipt's
+`check_id` as `data_quality_check_id`. The agent can read its own Check while
+the Asset remains eligible in its Data Domain, including without a Data Product
+link. General Asset and Check discovery continues to use its catalogue scope.
+Registration saves the Check definition. HTTP Result ingestion requires its
+separate grant and checks ownership of agent-created Checks.
 
 ## Asset Data Quality evidence (`data_quality_get_asset`)
 

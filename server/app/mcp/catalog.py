@@ -6,10 +6,17 @@ from typing import Literal, cast, get_type_hints
 from fastmcp.tools import Tool
 from pydantic import BaseModel, Field
 
+from app.external_agents.access_policy import access_facts
 from app.external_agents.permissions import (
+    API_POLICY_TOOLS,
     CALLER_READ_TOOLS,
     GLOBAL_READ_TOOLS,
+    GLOSSARY_WRITE_TOOLS,
+    ISSUE_API_TOOLS,
+    LINEAGE_WRITE_TOOLS,
+    QUALITY_CHECK_CREATE,
     SUPPORTED_PERMISSIONS,
+    TERM_WORKSPACE_TOOLS,
 )
 from app.mcp.naming import IMPLEMENTATION_NAMES, TOOL_ACTION_EXCEPTIONS, primary_subject
 
@@ -44,6 +51,7 @@ IDENTIFIERS = {
     "business_term_ids": "business_term",
     "cde_id": "critical_data_element",
     "data_issue_id": "data_issue",
+    "issue_id": "data_issue",
     "data_quality_check_id": "data_quality_check",
     "check_id": "data_quality_check",
     "execution_id": "data_quality_execution",
@@ -61,6 +69,8 @@ IDENTIFIERS = {
     "owner_ids": "user",
     "user_id": "user",
     "data_owner_id": "user",
+    "glossary_owner_id": "user",
+    "business_term_owner_id": "user",
     "use_case_owner_id": "user",
     "data_product_owner_id": "user",
     "metric_id": "metric_definition",
@@ -93,10 +103,12 @@ MODEL_IDENTITIES = {
     "ExecutionContext": "data_quality_execution",
     "IssueSummary": "data_issue",
     "IssueDetail": "data_issue",
+    "IssueListItem": "data_issue",
     "AssetSearchDataProduct": "data_product",
     "CreateUseCaseResponse": "use_case",
     "SourceSystemSummary": "source_system",
     "AssetReference": "data_asset",
+    "ApplicationRelatedAsset": "data_asset",
     "AssetContext": "data_asset",
     "ParentAssetContext": "data_asset",
     "ProductContext": "data_product",
@@ -179,6 +191,7 @@ class Capability(BaseModel):
     required_identifiers: list[Identifier]
     returned_identifiers: list[Identifier]
     authorization: list[str]
+    access: list[dict[str, object]] = Field(default_factory=list)
     side_effect: Literal["read_only", "mutating"]
     completeness_fields: list[str]
     completeness: str
@@ -387,6 +400,30 @@ def _authorization(name: str) -> list[str]:
     policy = [
         "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes."
     ]
+    if name in ISSUE_API_TOOLS:
+        return policy + [
+            "Independent-agent Issue API policy: live exact tool grant plus data_issue_get_workspace, exact domain and every linked subject/evidence boundary. Writes require confirmation and API version guards. Human assignment/approval, verification decisions, closure/reopening and risk acceptance are excluded. Existing legacy Issue tools/grants remain unchanged."
+        ]
+    if name in LINEAGE_WRITE_TOOLS:
+        return policy + [
+            "Independent agents only; live separate write grant, data_asset_get and data_asset_get_lineage, and confirmed=true. Both Assets follow API lineage eligibility: exact effective domain, or unambiguous in-domain effective owner for unassigned Assets only. Saves validate the technical type pair; retraction preserves provider observations. The agent cannot maintain another producer's edge. Current contribution settings apply; legacy graph reads are unchanged."
+        ]
+    if name in TERM_WORKSPACE_TOOLS:
+        return policy + [
+            "Independent agents only; live context/workspace and separate operation grants; exact-domain public ordinary Glossary, active current native Term. Writes use API row-version checks; exact content publication also rejects pending relationship/Product proposals. Explicit publish grant is sufficient approval; owner/hierarchy/kind remain fixed."
+        ]
+    if name in GLOSSARY_WRITE_TOOLS:
+        return policy + [
+            "Independent agents only; glossary_get_context and the separate write grant, confirmed=true; exact assigned domain, public ordinary Glossaries, API contribution and human-owner validation. First-draft Terms only, no publication or existing Term edits."
+        ]
+    if name == QUALITY_CHECK_CREATE:
+        return policy + [
+            "Independent agents only. Live create grant and confirmed=true. The API requires an active or deprecated Asset in the exact effective Data Domain. Retries are scoped to the registering agent, the Asset and the external Check identity. History requires its own grant."
+        ]
+    if name in API_POLICY_TOOLS:
+        return policy + [
+            "Independent agents only; live explicit grants. Integration API exact effective-domain write policy or exact-domain responsibility lookup, without Product-membership scope. Asset writes require data_asset_get and confirmed=true; human owner and contribution checks remain enforced."
+        ]
     if name in {
         "data_product_publish",
         "data_product_validate_publication",
@@ -544,6 +581,11 @@ def build_catalog(
             required_identifiers=[i for i in accepted if i.required],
             returned_identifiers=produced,
             authorization=_authorization(name),
+            access=[
+                {"permission": permission, **access_facts(permission)}
+                for permission in SUPPORTED_PERMISSIONS
+                if permission.partition(".")[0] == name
+            ],
             side_effect="read_only"
             if tool.annotations and tool.annotations.read_only_hint
             else "mutating",

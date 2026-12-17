@@ -63,6 +63,7 @@ function update(change: Partial<Authority>) {
       :tools="tools"
       :prefix="prefix"
       :disabled="disabled"
+      :domain-role="modelValue.domain_role"
       @update:model-value="update({ permissions: $event })"
     />
   </div>

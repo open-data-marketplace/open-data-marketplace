@@ -336,6 +336,8 @@ def controlled_provider(monkeypatch):
 
     def get(self, path, query, **_kwargs):
         # Raw REST objects retain opaque identities without bypassing staging or reconciliation.
+        if "/entity-tag-assignments/" in path:
+            return {"tag_assignments": []}
         operation = path.rsplit("/", 1)[-1]
         if operation == "catalogs":
             return {
@@ -361,6 +363,8 @@ def controlled_provider(monkeypatch):
 
     def query(self, statement, parameters):
         # Native SQL responses are injected before SQL-to-metadata normalization, not as prebuilt Assets.
+        if "AS entity_path" in statement:
+            return []
         params = {p["name"]: p["value"] for p in parameters}
         if "information_schema.catalogs" in statement:
             return [{"catalog_name": c} for c in ["main", "secondary"]]

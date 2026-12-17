@@ -38,7 +38,10 @@ const updated = computed(() => {
     : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(
         date,
       );
-  const editor = newer.created_by?.display_name;
+  // Integration authors are distinct from accountable human owners; retain their recorded identity.
+  const editor =
+    newer.created_by?.display_name ||
+    (newer.creator_agent_id == null ? undefined : `External agent #${newer.creator_agent_id}`);
   return `${day} · ${editor ? `Updated by ${editor}` : 'Editor not recorded'}`;
 });
 

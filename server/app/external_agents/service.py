@@ -22,6 +22,52 @@ from app.external_agents.schemas import (
 from app.users.model import User
 
 
+def current_agent(
+    db: Session, actor: AgentPrincipal, permissions: set[str], *, lock: bool = False
+) -> AgentPrincipal:
+    # Fence integration writes against concurrent grant, domain, enabled-state and credential changes.
+    if not isinstance(actor, AgentPrincipal):
+        raise HTTPException(403, "An independent External agent is required")
+    agent = db.get(
+        ExternalAgent,
+        actor.agent_id,
+        populate_existing=True,
+        with_for_update={"key_share": True} if lock else False,
+    )
+    # Revocation and expiry apply to the presented credential independently of the agent's registration.
+    token = db.get(
+        ExternalAgentToken,
+        actor.credential_id,
+        populate_existing=True,
+        with_for_update={"of": ExternalAgentToken} if lock else False,
+    )
+    now = datetime.now(UTC).replace(tzinfo=None)
+    if (
+        agent is None
+        or agent.deleted_at is not None
+        or not agent.enabled
+        or agent.domain_id != actor.domain_id
+        or token is None
+        or token.agent_id != agent.id
+        or token.revoked_at is not None
+        or token.expires_at is not None
+        and token.expires_at <= now
+        or db.get(Domain, actor.domain_id) is None
+    ):
+        raise HTTPException(401, "Invalid or inactive agent credential")
+    # A previously authenticated principal cannot retain grants removed from the stored allow-list.
+    if not permissions.issubset(agent.permissions):
+        raise HTTPException(403, "Required agent permission is missing")
+    return AgentPrincipal(
+        agent.id,
+        token.id,
+        agent.name,
+        actor.domain_id,
+        agent.domain_role,
+        frozenset(agent.permissions),
+    )
+
+
 def require_admin(actor: Principal) -> None:
     # Server configuration belongs exclusively to platform administrators.
     if not policy.is_admin(actor):

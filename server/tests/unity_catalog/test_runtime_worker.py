@@ -81,7 +81,10 @@ def runtime(world, monkeypatch):
             )
         if path.endswith("/cancel"):
             return httpx.Response(200, json={})
-        if path.endswith("/catalogs"):
+        if "/entity-tag-assignments/" in path:
+            # The fixture has no direct source Tags for its observed Assets.
+            data = {"tag_assignments": []}
+        elif path.endswith("/catalogs"):
             data = {"catalogs": [{"name": "main", "id": "main"}]}
         elif path.endswith("/schemas"):
             data = {"schemas": [{"name": "sales", "id": "sales"}]}

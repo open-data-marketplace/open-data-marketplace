@@ -1325,5 +1325,16 @@
     "@profile_update": [
       "update_user"
     ]
+  },
+  "app.external_agents.registration_router": {
+    "can_manage_external_agents": [
+      "archive_registration",
+      "create_registration",
+      "list_registrations",
+      "update_registration"
+    ],
+    "can_manage_external_agent_tokens": [
+      "issue_registered_credential"
+    ]
   }
 }

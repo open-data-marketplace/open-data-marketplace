@@ -102,9 +102,11 @@ from app.data_products.model import DataProduct
 from app.data_quality.model import DataQualityCheck, DataQualityResult
 from app.data_use_contracts.models import DataUseContract
 from app.domains.model import Domain
+from app.external_agents.issue_principal import IssueAgentPrincipal
 from app.external_agents.model import ExternalAgent, ExternalApplication
 from app.external_agents.permissions import require_tool
 from app.external_applications import issue_scope
+from app.external_applications.issue_scope import API_ISSUE_ACTORS
 from app.glossaries.model import Glossary
 from app.glossaries.repository import reference_visibility_clause, restrict_to_visible
 from app.glossaries.service import get_readable_glossary
@@ -418,7 +420,7 @@ def permissions(
 
 def require(
     db: Session,
-    actor: User | ApplicationPrincipal,
+    actor: User | ApplicationPrincipal | IssueAgentPrincipal,
     issue: DataIssue,
     permission: IssuePermission,
 ) -> None:
@@ -436,13 +438,13 @@ def require(
 
 def require_progress(
     db: Session,
-    actor: User | ApplicationPrincipal,
+    actor: User | ApplicationPrincipal | IssueAgentPrincipal,
     issue: DataIssue,
     permission: IssuePermission,
     grant: str = "issue_workflow_write",
 ) -> None:
     # Application progress never substitutes for owner assignment or independent approval.
-    if isinstance(actor, ApplicationPrincipal):
+    if isinstance(actor, API_ISSUE_ACTORS):
         issue_scope.authorize(db, actor, grant, lock=True)
         require_resource_contribution(db, actor, issue)
     else:
@@ -535,22 +537,22 @@ def visible_issues(actor: User):
 
 def checked_issue(
     db: Session,
-    actor: User | ApplicationPrincipal,
+    actor: User | ApplicationPrincipal | IssueAgentPrincipal,
     issue_id: int,
     *,
     lock: bool = False,
 ) -> DataIssue:
     # Hidden and missing issues share a 404 response, including direct IDs and child routes.
-    if isinstance(actor, ApplicationPrincipal):
+    if isinstance(actor, API_ISSUE_ACTORS):
         issue_scope.authorize(db, actor, "issue_read", lock=lock)
-    elif actor.is_disabled:
+    elif not isinstance(actor, User) or actor.is_disabled:
         raise HTTPException(403, "An enabled Marketplace user is required")
     statement = (
         select(DataIssue)
         .where(
             DataIssue.id == issue_id,
             issue_scope.visible_issues(actor)
-            if isinstance(actor, ApplicationPrincipal)
+            if isinstance(actor, API_ISSUE_ACTORS)
             else visible_issues(actor),
         )
         .options(selectinload(DataIssue.subjects))
@@ -603,7 +605,7 @@ def target(
     # Existing catalogue visibility, including private Glossaries, applies to every link.
     if subject_type not in TARGET_MODELS:
         raise HTTPException(422, "Unsupported Data Issue subject type")
-    if isinstance(actor, ApplicationPrincipal):
+    if isinstance(actor, API_ISSUE_ACTORS):
         return issue_scope.resolve_subject(
             db, actor, TARGET_MODELS[subject_type], subject_type, subject_id
         )
@@ -730,7 +732,7 @@ def _quality_recurrence(
             DataIssueQualityOccurrence.issue_id == issue.id,
             DataQualityResult.outcome.in_(QUALITY_FAILURE_OUTCOMES),
             DataQualityResult.id.in_(issue_scope.result_ids(actor))
-            if isinstance(actor, ApplicationPrincipal)
+            if isinstance(actor, API_ISSUE_ACTORS)
             else literal(True),
         )
     )
@@ -775,7 +777,7 @@ def issue_detail(db: Session, actor: IssueActor, issue: DataIssue) -> IssueDetai
 
     # Related Issue identities share the reader's visibility rather than leaking foreign references.
     def related(identity: int | None) -> int | None:
-        if identity is None or not isinstance(actor, ApplicationPrincipal):
+        if identity is None or not isinstance(actor, API_ISSUE_ACTORS):
             return identity
         return db.scalar(
             select(DataIssue.id).where(
@@ -826,7 +828,7 @@ def issue_detail(db: Session, actor: IssueActor, issue: DataIssue) -> IssueDetai
 
 
 def read_issue(
-    db: Session, actor: User | ApplicationPrincipal, issue_id: int
+    db: Session, actor: User | ApplicationPrincipal | IssueAgentPrincipal, issue_id: int
 ) -> IssueDetail:
     return issue_detail(db, actor, checked_issue(db, actor, issue_id))
 
@@ -898,7 +900,7 @@ def report_issue(
     request_key: UUID | None = None,
 ) -> IssueDetail:
     """Share governed intake and its atomic history across HTTP and MCP callers."""
-    if isinstance(actor, ApplicationPrincipal):
+    if isinstance(actor, API_ISSUE_ACTORS):
         issue_scope.authorize(db, actor, "issue_create", lock=True)
         if data.data_domain_id != actor.domain_id:
             raise HTTPException(404, "Data Domain not found")
@@ -968,7 +970,12 @@ def _report_request(
                     not caller.enabled
                     or caller.domain_id != actor.domain_id
                     or caller.domain_role != actor.domain_role
-                    or "data_issue_create" not in caller.permissions
+                    or (
+                        "data_issue_report"
+                        if isinstance(actor, IssueAgentPrincipal)
+                        else "data_issue_create"
+                    )
+                    not in caller.permissions
                 ):
                     raise HTTPException(403, "Caller authority changed")
             elif isinstance(caller, User) and caller.is_disabled:
@@ -1002,7 +1009,7 @@ def _report_request(
                 # Locking reads see the committed winner even when authentication opened an older snapshot.
                 issue = (
                     checked_issue(db, actor, previous.issue_id, lock=True)
-                    if isinstance(actor, (User, ApplicationPrincipal))
+                    if isinstance(actor, (User, *API_ISSUE_ACTORS))
                     else db.scalar(
                         select(DataIssue)
                         .where(DataIssue.id == previous.issue_id)
@@ -1015,7 +1022,9 @@ def _report_request(
                     and issue.data_domain_id != actor.domain_id
                 ):
                     raise HTTPException(404, "Data Issue not found")
-                if isinstance(actor, AgentPrincipal):
+                if isinstance(actor, AgentPrincipal) and not isinstance(
+                    actor, IssueAgentPrincipal
+                ):
                     # A creation grant can replay intake, never reveal later human remediation history.
                     current = db.scalar(
                         select(DataIssueRevision)
@@ -1171,7 +1180,7 @@ def _report_issue(
 
 def edit_issue(
     db: Session,
-    actor: User | ApplicationPrincipal,
+    actor: User | ApplicationPrincipal | IssueAgentPrincipal,
     issue_id: int,
     expected: int,
     data: IssuePatch,
@@ -1257,7 +1266,7 @@ def triage_issue(
 
 def start_triage(
     db: Session,
-    actor: User | ApplicationPrincipal,
+    actor: User | ApplicationPrincipal | IssueAgentPrincipal,
     issue_id: int,
     data: StartTriageCommand,
 ) -> IssueDetail:
@@ -1358,7 +1367,10 @@ def complete_triage(
 
 
 def edit_planning(
-    db: Session, actor: User | ApplicationPrincipal, issue_id: int, data: PlanningPatch
+    db: Session,
+    actor: User | ApplicationPrincipal | IssueAgentPrincipal,
+    issue_id: int,
+    data: PlanningPatch,
 ) -> IssueDetail:
     # Domain coordinators set priority and timing without changing the issue's lifecycle.
     with write_transaction(db, actor):
@@ -1410,7 +1422,7 @@ def assign_issue(
 
 def _command(
     db: Session,
-    actor: User | ApplicationPrincipal,
+    actor: User | ApplicationPrincipal | IssueAgentPrincipal,
     issue_id: int,
     data: ReasonCommand | None,
     operation: str,
@@ -1420,7 +1432,7 @@ def _command(
     # Simple transitions still require checked authority, version and an atomic event.
     with write_transaction(db, actor):
         issue = checked_issue(db, actor, issue_id, lock=True)
-        if isinstance(actor, ApplicationPrincipal) and operation != "IN_PROGRESS":
+        if isinstance(actor, API_ISSUE_ACTORS) and operation != "IN_PROGRESS":
             raise HTTPException(403, "This decision requires a human reviewer")
         require_progress(db, actor, issue, permission)
         assert data is not None
@@ -1558,13 +1570,19 @@ def complete_planning(
 
 
 def start_issue(
-    db: Session, actor: User | ApplicationPrincipal, issue_id: int, data: ReasonCommand
+    db: Session,
+    actor: User | ApplicationPrincipal | IssueAgentPrincipal,
+    issue_id: int,
+    data: ReasonCommand,
 ) -> IssueDetail:
     return _command(db, actor, issue_id, data, "IN_PROGRESS", "IN_PROGRESS")
 
 
 def block_issue(
-    db: Session, actor: User | ApplicationPrincipal, issue_id: int, data: BlockCommand
+    db: Session,
+    actor: User | ApplicationPrincipal | IssueAgentPrincipal,
+    issue_id: int,
+    data: BlockCommand,
 ) -> IssueDetail:
     # Blocking is independent of lifecycle status and can be cleared later.
     with write_transaction(db, actor):
@@ -1579,7 +1597,10 @@ def block_issue(
 
 
 def unblock_issue(
-    db: Session, actor: User | ApplicationPrincipal, issue_id: int, data: ReasonCommand
+    db: Session,
+    actor: User | ApplicationPrincipal | IssueAgentPrincipal,
+    issue_id: int,
+    data: ReasonCommand,
 ) -> IssueDetail:
     with write_transaction(db, actor):
         issue = checked_issue(db, actor, issue_id, lock=True)
@@ -1596,7 +1617,10 @@ def unblock_issue(
 
 
 def submit_for_verification(
-    db: Session, actor: User | ApplicationPrincipal, issue_id: int, data: ReasonCommand
+    db: Session,
+    actor: User | ApplicationPrincipal | IssueAgentPrincipal,
+    issue_id: int,
+    data: ReasonCommand,
 ) -> IssueDetail:
     # All action outcomes and a resolution narrative are required before independent review.
     with write_transaction(db, actor):
@@ -2158,7 +2182,10 @@ def list_evidence(db: Session, actor: User, issue_id: int) -> list[EvidenceRead]
 
 
 def add_evidence(
-    db: Session, actor: User | ApplicationPrincipal, issue_id: int, data: EvidenceCreate
+    db: Session,
+    actor: User | ApplicationPrincipal | IssueAgentPrincipal,
+    issue_id: int,
+    data: EvidenceCreate,
 ) -> EvidenceRead:
     # Evidence points to retained sources; raw failed rows and arbitrary file handles stay out.
     with write_transaction(db, actor):
@@ -2177,7 +2204,7 @@ def add_evidence(
             revision = db.get(BusinessTermRevision, data.business_term_revision_id)
             if revision is None:
                 raise HTTPException(404, "Business Term revision not found")
-            if isinstance(actor, ApplicationPrincipal):
+            if isinstance(actor, API_ISSUE_ACTORS):
                 if (
                     db.scalar(
                         select(BusinessTermRevision.id).where(
@@ -2209,7 +2236,7 @@ def add_evidence(
             if result is None:
                 raise HTTPException(404, "Data Quality result not found")
             if (
-                isinstance(actor, ApplicationPrincipal)
+                isinstance(actor, API_ISSUE_ACTORS)
                 and db.scalar(
                     select(DataQualityResult.id).where(
                         DataQualityResult.id == result.id,

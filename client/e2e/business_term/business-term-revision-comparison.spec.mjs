@@ -476,3 +476,36 @@ test.describe('business term revision comparison', () => {
     await page.screenshot({ path: testInfo.outputPath('revision-comparison-dark-1287x768.png') })
   })
 })
+
+for (const [label, width, height, theme] of [
+  ['desktop-light', 1536, 1024, 'light'],
+  ['desktop-dark', 1536, 1024, 'dark'],
+  ['mobile-light', 390, 844, 'light'],
+  ['mobile-dark', 390, 844, 'dark'],
+]) {
+  test(`retains agent authorship in revision history: ${label}`, async ({ page }, testInfo) => {
+    // Human comparison readers see the recorded integration author without substituting the owner.
+    await page.setViewportSize({ width, height })
+    await openTerm(page, {
+      theme,
+      comparisons: {
+        301: {
+          ...mockupComparison,
+          newer: { ...version2, created_by: null, creator_agent_id: 73 },
+        },
+        302: latestComparison,
+      },
+    })
+    await versionButton(page, 1).click()
+    const card = popover(page)
+    await expect(card).toContainText('Updated by External agent #73')
+    await expect(card).not.toContainText('Editor not recorded')
+    const box = await card.boundingBox()
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width)
+    expect(box.y + box.height).toBeLessThanOrEqual(height)
+    await page.screenshot({ path: testInfo.outputPath(`agent-author-${label}.png`) })
+    await page.keyboard.press('Escape')
+    await expect(card).not.toBeVisible()
+  })
+}

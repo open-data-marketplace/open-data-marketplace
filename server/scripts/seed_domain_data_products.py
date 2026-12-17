@@ -692,7 +692,7 @@ def seed(db: Session) -> SeedResult:
                         status=definition.initial_status,
                     )
                     product = product_service.create_data_product(
-                        data, db, owner, commit=False
+                        data, db, owner, commit=False, review_on_submit=False
                     )
                     products_by_key[definition.key] = product
                     products_created += 1
@@ -738,6 +738,7 @@ def seed(db: Session) -> SeedResult:
                         db,
                         owner,
                         commit=False,
+                        review_on_submit=False,
                     )
         db.flush()
         seeded_products = list(

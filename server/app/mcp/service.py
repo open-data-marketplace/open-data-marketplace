@@ -59,6 +59,7 @@ from app.data_use_contracts.access_request_schemas import (
 )
 from app.domains.model import Domain
 from app.external_agents.permissions import (
+    API_POLICY_TOOLS,
     CALLER_READ_TOOLS,
     GLOBAL_READ_TOOLS,
     granted_tool_names,
@@ -1444,6 +1445,38 @@ def get_related_entities(
     )
 
 
+def agent_tool_lookup(
+    authorization: str | None,
+    tool_name: str,
+    *,
+    registered: bool,
+    correlation_id: str,
+) -> bool:
+    # Resolve current agent authority before input validation can reveal a hidden tool's schema.
+    if authorization is None:
+        return registered
+    with SessionLocal() as db:
+        actor = resolve_principal(db, None, authorization)
+        assert isinstance(actor, AgentPrincipal)
+        if registered and tool_name in _agent_catalogue_grants(db, actor):
+            return True
+        # Both lookup failures require a receipt, so an audit outage cannot become a registration oracle.
+        # Unknown names use a fixed label; attacker-supplied names and arguments never enter receipts.
+        denial = HTTPException(403 if registered else 404, "Tool not available")
+        try:
+            with invocation_log(
+                actor,
+                tool_name if registered else "unknown",
+                correlation_id=correlation_id,
+                business_session=db,
+            ):
+                raise denial
+        except HTTPException as error:
+            if error is not denial:
+                raise
+        return False
+
+
 def agent_tool_grants(authorization: str | None) -> frozenset[str] | None:
     """Return the tools an agent credential may use, or None when no agent credential is presented."""
     # Human sessions and anonymous discovery keep the full catalogue; every call is still authorized.
@@ -1453,17 +1486,22 @@ def agent_tool_grants(authorization: str | None) -> frozenset[str] | None:
     with SessionLocal() as db:
         actor = resolve_principal(db, None, authorization)
         assert isinstance(actor, AgentPrincipal)
-        grants = granted_tool_names(actor)
-        issue_tools = {"data_issue_create", "data_issue_add_comment"}
-        # A domain setting narrows advertised tools without modifying the saved agent grants.
-        if (
-            grants & issue_tools
-            and not availability(
-                db, actor, ContributionSubject.DATA_ISSUE, actor.domain_id
-            ).allowed
-        ):
-            return grants - issue_tools
-        return grants
+        return _agent_catalogue_grants(db, actor)
+
+
+def _agent_catalogue_grants(db: Session, actor: AgentPrincipal) -> frozenset[str]:
+    # Lookup and discovery share the existing contribution-aware catalogue boundary.
+    grants = granted_tool_names(actor)
+    issue_tools = {"data_issue_create", "data_issue_add_comment"}
+    # A domain setting narrows advertised tools without modifying the saved agent grants.
+    if (
+        grants & issue_tools
+        and not availability(
+            db, actor, ContributionSubject.DATA_ISSUE, actor.domain_id
+        ).allowed
+    ):
+        return grants - issue_tools
+    return grants
 
 
 def authorize_maturity_enterprise(actor: Principal) -> None:
@@ -1562,8 +1600,11 @@ def run_authenticated[ResultT](
                 if isinstance(actor, AgentPrincipal)
                 and tool_name
                 not in (
+                    *API_POLICY_TOOLS,
                     *GLOBAL_READ_TOOLS,
                     *CALLER_READ_TOOLS,
+                    # History selects either exact-domain Check ownership or legacy Asset scope.
+                    "data_quality_get_check_history",
                     "data_product_publish",
                     "data_product_validate_publication",
                     "data_product_create_publication_draft",

@@ -10,6 +10,7 @@ const props = defineProps<{
   tools: AgentToolOption[];
   prefix: string;
   disabled?: boolean;
+  domainRole?: string;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>();
 // Filters describe a view of the parent-owned draft, never a second permission store.
@@ -25,7 +26,7 @@ const detailPanel = ref<HTMLElement | null>(null);
 const detailTrigger = ref<HTMLElement | null>(null);
 const pending = ref<AgentToolOption[] | null>(null);
 const bulkTrigger = ref<HTMLElement | null>(null);
-const categories = [
+const legacyCategories = [
   { id: 'discovery', label: 'Discovery' },
   { id: 'products_assets', label: 'Data products & assets' },
   { id: 'quality', label: 'Data quality' },
@@ -33,6 +34,23 @@ const categories = [
   { id: 'workflows', label: 'Issues & workflows' },
   { id: 'other', label: 'Other tools' },
 ];
+// Current business groups come from the backend; old fixtures and saved metadata keep their fallback labels.
+const categories = computed(() => {
+  const areas = [
+    ...new Set(
+      props.tools.map((tool) => tool.business_area).filter((value): value is string => !!value),
+    ),
+  ];
+  if (
+    areas.length &&
+    props.modelValue.some((name) => !props.tools.some((tool) => tool.name === name)) &&
+    !areas.includes('Other')
+  )
+    areas.push('Other');
+  return areas.length
+    ? areas.map((label) => ({ id: label.toLowerCase().replace(/ /g, '-'), label }))
+    : legacyCategories;
+});
 const scopeLabels: Record<string, string> = {
   all_domains: 'All domains',
   assigned_domain: 'Assigned domain',
@@ -68,22 +86,41 @@ const allTools = computed(() => {
 });
 function groupOf(tool: AgentToolOption) {
   // Unknown metadata has a visible fallback instead of a guessed name-based classification.
-  return categories.some((item) => item.id === tool.category) ? tool.category! : 'other';
+  if (tool.business_area) return tool.business_area.toLowerCase().replace(/ /g, '-');
+  return categories.value.some((item) => item.id === tool.category) ? tool.category! : 'other';
 }
 function labelOf(id: string) {
   // A stable group label is used in search and accessible category controls.
-  return categories.find((item) => item.id === id)?.label ?? 'Other tools';
+  return categories.value.find((item) => item.id === id)?.label ?? 'Other tools';
 }
 function typeOf(tool: AgentToolOption) {
   // Missing classification is uncertainty, never implied read-only authority.
-  return typeLabels[tool.permission_type ?? 'unclassified'] ?? 'UNCLASSIFIED';
+  return tool.action
+    ? tool.action.toUpperCase()
+    : (typeLabels[tool.permission_type ?? 'unclassified'] ?? 'UNCLASSIFIED');
+}
+function blockers(tool: AgentToolOption) {
+  // Missing authority is explained without auto-selecting prerequisites or deleting a saved grant.
+  const missing = (tool.required_permissions ?? []).filter(
+    (code) => code !== tool.name && !selected.value.has(code),
+  );
+  const role = { reader: 'Reader', steward: 'Steward', lead_data_steward: 'Lead Data Steward' }[
+    props.domainRole ?? 'reader'
+  ];
+  const roles = tool.required_roles ?? [];
+  return [
+    missing.length ? `Requires permissions: ${missing.join(', ')}` : '',
+    roles.length && !roles.includes(role ?? '') ? `Requires role: ${roles.join(' or ')}` : '',
+  ]
+    .filter(Boolean)
+    .join('. ');
 }
 function scopeOf(tool: AgentToolOption) {
   // Scope text comes from reviewed metadata and does not authorize a request.
   return scopeLabels[tool.scope ?? 'unspecified'] ?? 'Scope unspecified';
 }
 const groups = computed(() =>
-  categories
+  categories.value
     .map((item) => ({
       ...item,
       tools: allTools.value.filter((tool) => groupOf(tool) === item.id),
@@ -416,7 +453,7 @@ async function clearFilters() {
               <span class="mcp-tool-badge" :class="tool.permission_type">{{ typeOf(tool) }}</span
               ><span class="mcp-tool-badge scope">{{ scopeOf(tool) }}</span>
               <span v-if="tool.available !== true" class="mcp-tool-badge">Unavailable</span>
-              <span v-if="tool.available !== true" class="mcp-tool-badge">Unavailable</span>
+              <small v-if="selected.has(tool.name) && blockers(tool)">{{ blockers(tool) }}</small>
             </div>
             <button
               type="button"
@@ -469,6 +506,25 @@ async function clearFilters() {
           <dd>{{ typeOf(currentDetail) }}</dd>
           <dt>Access scope</dt>
           <dd>{{ scopeOf(currentDetail) }}</dd>
+          <dt v-if="currentDetail.scope_policy">Scope policy</dt>
+          <dd v-if="currentDetail.scope_policy">{{ currentDetail.scope_policy }}</dd>
+          <dt v-if="currentDetail.transport">Transport</dt>
+          <dd v-if="currentDetail.transport">{{ currentDetail.transport }}</dd>
+          <dt v-if="currentDetail.confirmation">Confirmation</dt>
+          <dd v-if="currentDetail.confirmation">{{ currentDetail.confirmation }}</dd>
+          <dt v-if="currentDetail.human_approval?.length">Human approval</dt>
+          <dd v-if="currentDetail.human_approval?.length">
+            {{ currentDetail.human_approval.join(' ') }}
+          </dd>
+          <dt v-if="currentDetail.source_tool">Reference</dt>
+          <dd v-if="currentDetail.source_tool">
+            <a
+              :href="`/#developer-portal?section=mcp&tool=${encodeURIComponent(currentDetail.source_tool)}`"
+              target="_blank"
+              rel="noopener noreferrer"
+              >View affected MCP tool (opens in a new tab)</a
+            >
+          </dd>
           <template v-if="currentDetail.restrictions?.length"
             ><dt>Restrictions</dt>
             <dd>

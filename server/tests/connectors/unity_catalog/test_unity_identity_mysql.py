@@ -171,6 +171,11 @@ def scan(world):
     run = enqueue_source_sync(source, db)
     db.commit()
     result = run_source_system_sync(run.id, session_factory=factory)
+    # Staged scans can return to the queue at a discovery boundary and resume the same run.
+    for _ in range(20):
+        if result.status != "queued":
+            break
+        result = run_source_system_sync(run.id, session_factory=factory)
     db.expire_all()
     return result
 

@@ -15,8 +15,12 @@ You need Python 3.12, uv, a configured Marketplace development server, a public 
 An administrator creates the MCP credential in **Settings → Server settings → External agents**:
 
 1. Give the agent a name and description, select its domain, choose **Reader**, and enable the agent.
-2. Explicitly grant `search_data_products` for the search in this guide. Add `get_data_product` to inspect a result. For related Use Case questions, grant the relevant read tools, such as `search_use_cases` and `get_related_entities`.
-3. Choose an expiry appropriate for the demonstration and copy the token when it is shown once. Existing secrets cannot be recovered from their stored hashes.
+2. Explicitly grant `data_product_search` for the search in this guide. Add `data_product_get` to inspect a result. For related Use Case questions, grant the relevant read tools, such as `use_case_search` and `data_management_list_related_entities`. Every role starts with no selected permissions.
+3. Select **Register agent**. Registration creates a stable identity without credentials. On the saved registration, select **Generate credential**, choose an expiry appropriate for the demonstration and copy the token when it is shown once. Existing secrets cannot be recovered from their stored hashes.
+
+Use **Developer portal → MCP reference** for current registered tool names, JSON Schemas,
+grant prerequisites, supported callers and domain restrictions. The reference is generated
+from the backend registry; it does not execute tools or reveal a caller's credentials.
 
 The OpenAI API key and the Marketplace MCP token serve different purposes. Keep the OpenAI key in the demo's process configuration; enter the Marketplace token in the UI.
 

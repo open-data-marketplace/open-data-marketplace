@@ -9,8 +9,13 @@ from sqlalchemy.orm import Session, contains_eager
 
 from app.assets.model import Asset
 from app.audit.service import set_audit_actor
-from app.authorization.principal import ApplicationPrincipal
+from app.authorization.principal import AgentPrincipal, ApplicationPrincipal
 from app.data_quality import service as quality
+from app.data_quality.check_ownership import (
+    AGENT_CHECK_PROVIDER,
+    agent_check_instance,
+    check_registration_asset_scope,
+)
 from app.data_quality.model import (
     DataQualityCheck,
     DataQualityExecution,
@@ -23,6 +28,8 @@ from app.data_quality.schemas import (
     DataQualityResultRead,
 )
 from app.data_quality.scoring import lock_quality_assets, recalculate_asset_assessment
+from app.external_agents.permissions import QUALITY_CHECK_CREATE
+from app.external_agents.service import current_agent
 from app.external_applications.quality_evidence_schemas import (
     ApplicationCheckCreate,
     ApplicationCheckPage,
@@ -54,10 +61,14 @@ def _owned(check: DataQualityCheck, actor: ApplicationPrincipal) -> bool:
     return check.provider == PROVIDER and check.external_instance == instance(actor)
 
 
-def _read(check: DataQualityCheck, actor: ApplicationPrincipal) -> ApplicationCheckRead:
+def _read(
+    check: DataQualityCheck, actor: ApplicationPrincipal | AgentPrincipal
+) -> ApplicationCheckRead:
+    # Only the application API's publish permission is represented by this projection.
     return ApplicationCheckRead.model_validate(check).model_copy(
         update={
-            "can_publish_results": _owned(check, actor)
+            "can_publish_results": isinstance(actor, ApplicationPrincipal)
+            and _owned(check, actor)
             and check.asset.status in ("active", "deprecated")
             and check.status == "active"
             and "data_quality_result_publish" in actor.permissions
@@ -90,13 +101,13 @@ def _scope_locks(db: Session, asset_ids: list[int]) -> None:
         raise unavailable()
 
 
-def _asset(db: Session, actor: ApplicationPrincipal, asset_id: int) -> Asset:
+def _asset(db: Session, domain_id: int, asset_id: int) -> Asset:
+    # Use the same status and effective-domain rules for either integration producer.
     asset = db.scalar(
         select(Asset)
         .where(
             Asset.id == asset_id,
-            Asset.effective_domain_id == actor.domain_id,
-            Asset.status.in_(("active", "deprecated")),
+            check_registration_asset_scope(domain_id),
         )
         .execution_options(populate_existing=True)
     )
@@ -200,22 +211,40 @@ def check_detail(
     return _read(read_check(db, actor, check_id), actor)
 
 
+def _authorize_registration(
+    db: Session, actor: ApplicationPrincipal | AgentPrincipal, *, lock: bool = False
+) -> ApplicationPrincipal | AgentPrincipal:
+    # Each transport keeps its own grant and live credential validation.
+    if isinstance(actor, AgentPrincipal):
+        return current_agent(db, actor, {QUALITY_CHECK_CREATE}, lock=lock)
+    return require_operation(db, actor, "data_quality_check_create", lock=lock)
+
+
 def create_check(
-    db: Session, actor: ApplicationPrincipal, data: ApplicationCheckCreate
+    db: Session,
+    actor: ApplicationPrincipal | AgentPrincipal,
+    data: ApplicationCheckCreate,
 ) -> tuple[ApplicationCheckRead, bool]:
-    require_operation(db, actor, "data_quality_check_create")
-    _asset(db, actor, data.asset_id)
+    # Check both authorization boundaries again after taking the shared Asset and Source locks.
+    _authorize_registration(db, actor)
+    _asset(db, actor.domain_id, data.asset_id)
     _scope_locks(db, [data.asset_id])
-    require_operation(db, actor, "data_quality_check_create", lock=True)
-    _asset(db, actor, data.asset_id)
+    actor = _authorize_registration(db, actor, lock=True)
+    _asset(db, actor.domain_id, data.asset_id)
     set_audit_actor(db, actor)
+    provider, owner_instance = (
+        (AGENT_CHECK_PROVIDER, agent_check_instance(actor.agent_id))
+        if isinstance(actor, AgentPrincipal)
+        else (PROVIDER, instance(actor))
+    )
     fields = data.model_dump()
+    # A retry can only recover the caller's producer identity on the selected Asset.
     existing = db.scalar(
         select(DataQualityCheck)
         .where(
             DataQualityCheck.asset_id == data.asset_id,
-            DataQualityCheck.provider == PROVIDER,
-            DataQualityCheck.external_instance == instance(actor),
+            DataQualityCheck.provider.collate("C") == provider,
+            DataQualityCheck.external_instance.collate("C") == owner_instance,
             DataQualityCheck.external_check_id == data.external_check_id,
         )
         .with_for_update()
@@ -231,7 +260,7 @@ def create_check(
             )
         return _read(existing, actor), False
     check = DataQualityCheck(
-        **fields, provider=PROVIDER, external_instance=instance(actor)
+        **fields, provider=provider, external_instance=owner_instance
     )
     db.add(check)
     try:

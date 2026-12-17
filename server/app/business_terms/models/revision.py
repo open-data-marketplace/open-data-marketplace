@@ -35,6 +35,7 @@ IMMUTABLE_REVISION_COLUMNS = (
     "change_reason",
     "created_by_id",
     "creator_application_id",
+    "creator_agent_id",
 )
 IMMUTABLE_PROPERTY_COLUMNS = ("revision_id", "ordinal", "name", "value")
 
@@ -60,7 +61,7 @@ class BusinessTermRevision(Base):
         ),
         Index("ix_term_revision_term_state", "business_term_id", "state"),
         CheckConstraint(
-            "(created_by_id IS NOT NULL) <> (creator_application_id IS NOT NULL)",
+            "num_nonnulls(created_by_id, creator_application_id, creator_agent_id) = 1",
             name="ck_term_revision_creator_actor",
         ),
         CheckConstraint(
@@ -125,10 +126,28 @@ class BusinessTermRevision(Base):
         ),
         nullable=True,
     )
+    # Independent agent authors remain distinct from applications and accountable human owners.
+    creator_agent_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "external_agent.id",
+            name="fk_term_revision_creator_agent",
+            ondelete="RESTRICT",
+        ),
+        nullable=True,
+    )
     publisher_application_id: Mapped[int | None] = mapped_column(
         ForeignKey(
             "external_agent.id",
             name="fk_term_revision_publisher_application",
+            ondelete="RESTRICT",
+        ),
+        nullable=True,
+    )
+    # Publisher provenance is independent of the immutable content author.
+    publisher_agent_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "external_agent.id",
+            name="fk_term_revision_publisher_agent",
             ondelete="RESTRICT",
         ),
         nullable=True,

@@ -428,7 +428,12 @@ def test_http_bearer_calls_use_the_same_grants_scope_and_audit(world, identity):
                 },
             )
         )
-        assert denied["result"]["isError"]
+        # A registered tool hidden by the current grant uses the same lookup error as an unknown name.
+        assert denied == {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "error": {"code": -32602, "message": "Tool not found or not available."},
+        }
         # Discovery advertises exactly the granted tools to this agent credential.
         listed = body(
             client.post(
@@ -449,9 +454,10 @@ def test_http_bearer_calls_use_the_same_grants_scope_and_audit(world, identity):
                 json={"jsonrpc": "2.0", "id": 5, "method": "tools/list"},
             )
         )
-        assert rejected["error"]["message"] == (
-            "Authentication is required to use Marketplace discovery."
-        )
+        assert rejected["error"] == {
+            "code": -32600,
+            "message": "Authentication is required to use Marketplace discovery.",
+        }
     world.db.rollback()
     receipts = list(
         world.db.scalars(

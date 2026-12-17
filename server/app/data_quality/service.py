@@ -25,6 +25,12 @@ from app.authorization.contributions import (
 from app.authorization.principal import AgentPrincipal, ApplicationPrincipal, Principal
 from app.data_issues.quality import process_quality_result
 from app.data_products.model import DataProduct, DataProductAsset
+from app.data_quality.check_ownership import (
+    AGENT_CHECK_PROVIDER,
+    agent_check_instance,
+    agent_owns_check,
+    check_registration_asset_scope,
+)
 from app.data_quality.model import (
     DataQualityAssessment,
     DataQualityCheck,
@@ -146,7 +152,13 @@ def _asset_for_check_management(db: Session, actor: Principal, asset_id: int) ->
     return asset
 
 
-def _check(db: Session, check_id: int, *, lock: bool = False) -> DataQualityCheck:
+def _check(
+    db: Session,
+    check_id: int,
+    *,
+    lock: bool = False,
+    owner: AgentPrincipal | None = None,
+) -> DataQualityCheck:
     statement = (
         select(DataQualityCheck)
         .options(
@@ -157,6 +169,14 @@ def _check(db: Session, check_id: int, *, lock: bool = False) -> DataQualityChec
         )
         .where(DataQualityCheck.id == check_id)
     )
+    if owner is not None:
+        # The receipt reader selects the Check owner and the eligible Asset in the same statement.
+        statement = statement.where(
+            DataQualityCheck.provider.collate("C") == AGENT_CHECK_PROVIDER,
+            DataQualityCheck.external_instance.collate("C")
+            == agent_check_instance(owner.agent_id),
+            DataQualityCheck.asset.has(check_registration_asset_scope(owner.domain_id)),
+        )
     if lock:
         # Check-to-Asset identity cannot change through the API; discover it before locking children.
         asset_id = db.scalar(
@@ -169,7 +189,8 @@ def _check(db: Session, check_id: int, *, lock: bool = False) -> DataQualityChec
             populate_existing=True
         )
     check = db.scalar(statement)
-    if check is None:
+    if check is None or check.asset is None:
+        # A scope-filtered join can conceal the Asset after the Check ID has been resolved.
         raise HTTPException(404, "Data Quality check not found")
     return check
 
@@ -411,8 +432,11 @@ def list_checks(
     )
 
 
-def read_check(db: Session, check_id: int) -> DataQualityCheckRead:
-    check = _check(db, check_id)
+def read_check(
+    db: Session, check_id: int, *, owner: AgentPrincipal | None = None
+) -> DataQualityCheckRead:
+    # A receipt can select an owned Check while ordinary catalogue callers use their existing policies.
+    check = _check(db, check_id, owner=owner)
     return _check_read(check, _latest_results(db, [check.id]).get(check.id))
 
 
@@ -431,6 +455,11 @@ def create_check(
     lock_quality_assets(db, [asset.id])
     db.refresh(asset)
     _require_asset_management(db, actor, asset)
+    # Provider identity for agent-created Checks is assigned only by the registration service.
+    if data.provider.casefold() == AGENT_CHECK_PROVIDER:
+        raise HTTPException(
+            422, "This Check provider is reserved for agent registration"
+        )
     require_contribution(
         db,
         actor,
@@ -462,7 +491,19 @@ def update_check(
     check = _check(db, check_id, lock=True)
     _require_asset_management(db, actor, check.asset)
     require_resource_contribution(db, actor, check)
-    for field, value in data.model_dump(exclude_unset=True).items():
+    changes = data.model_dump(exclude_unset=True)
+    # Human managers can govern a Check's lifecycle while its producer and retry identity stay fixed.
+    if check.provider == AGENT_CHECK_PROVIDER:
+        if any(
+            changes.get(key, getattr(check, key)) != getattr(check, key)
+            for key in ("provider", "external_instance", "external_check_id")
+        ):
+            raise HTTPException(422, "Agent Check producer identity is fixed")
+    elif data.provider and data.provider.casefold() == AGENT_CHECK_PROVIDER:
+        raise HTTPException(
+            422, "This Check provider is reserved for agent registration"
+        )
+    for field, value in changes.items():
         setattr(check, field, value)
     try:
         recalculate_asset_assessment(db, check.asset_id, commit=False)
@@ -510,7 +551,9 @@ def delete_check(
     return None
 
 
-def _authorize_ingestion(db: Session, actor: Principal, assets: list[Asset]) -> None:
+def _authorize_ingestion(
+    db: Session, actor: Principal, checks: list[DataQualityCheck]
+) -> None:
     if policy.is_admin(actor):
         return
     if (
@@ -518,10 +561,15 @@ def _authorize_ingestion(db: Session, actor: Principal, assets: list[Asset]) -> 
         and DATA_QUALITY_INGEST_PERMISSION in actor.permissions
     ):
         # An ingestion agent is limited to Assets in its exact Data Domain.
-        if assets and all(
-            asset.source_system is not None
-            and asset.effective_domain_id == actor.domain_id
-            for asset in assets
+        # The existing ingest grant also respects the producer boundary on agent-created Checks.
+        if checks and all(
+            check.asset.source_system is not None
+            and check.asset.effective_domain_id == actor.domain_id
+            and (
+                check.provider != AGENT_CHECK_PROVIDER
+                or agent_owns_check(check, actor.agent_id)
+            )
+            for check in checks
         ):
             return
     raise HTTPException(403, "Privileged Data Quality ingestion access is required")
@@ -565,7 +613,7 @@ def _authorize_execution_access(
     )
     if len(checks) != len(check_ids):
         raise HTTPException(409, "Execution contains an unavailable check")
-    _authorize_ingestion(db, actor, [check.asset for check in checks])
+    _authorize_ingestion(db, actor, checks)
 
 
 def _execution(
@@ -809,7 +857,7 @@ def _ingest_execution(
     if len(checks) != len(data.results):
         raise HTTPException(422, "One or more referenced checks do not exist")
     if actor is not None and not isinstance(actor, ApplicationPrincipal):
-        _authorize_ingestion(db, actor, [check.asset for check in check_rows])
+        _authorize_ingestion(db, actor, check_rows)
         require_contribution(
             db,
             actor,

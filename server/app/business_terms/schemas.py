@@ -319,7 +319,9 @@ class RevisionSummaryResponse(BaseModel):
     change_reason: str | None
     created_by_id: int | None
     creator_application_id: int | None = None
+    creator_agent_id: int | None = None
     publisher_application_id: int | None = None
+    publisher_agent_id: int | None = None
     created_at: datetime
     published_by_id: int | None
     published_at: datetime | None
@@ -349,6 +351,7 @@ class ComparedRevision(BaseModel):
     created_at: datetime
     created_by: RevisionEditor | None
     creator_application_id: int | None = None
+    creator_agent_id: int | None = None
     published_at: datetime | None
 
 

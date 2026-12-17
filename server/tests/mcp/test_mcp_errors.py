@@ -126,6 +126,27 @@ def test_retry_guidance_respects_outcome_and_mutation(name, status, code):
     assert "SECRET" not in problem.model_dump_json()
 
 
+@pytest.mark.parametrize("tool", ["business_term_update", "business_term_publish"])
+def test_term_precondition_failures_require_workspace_review(tool):
+    # Stale edits/publications are conflicts, never an instruction to retry unavailable infrastructure.
+    problem = json.loads(
+        runtime._safe_error(HTTPException(412, "SECRET-DIAGNOSTICS"), tool)
+    )
+    assert problem["code"] == "changed" and problem["retryable"] is False
+    assert "workspace" in problem["message"] and "SECRET" not in json.dumps(problem)
+
+
+def test_term_publication_conflict_requires_human_proposal_resolution():
+    # A rejected publication never invites automatic retries of separately governed proposals.
+    problem = json.loads(
+        runtime._safe_error(HTTPException(409, "SECRET"), "business_term_publish")
+    )
+    assert problem["code"] == "changed" and problem["retryable"] is False
+    assert "human workflow" in problem["message"] and "SECRET" not in json.dumps(
+        problem
+    )
+
+
 @pytest.mark.parametrize("name", REGISTERED_TOOLS)
 @pytest.mark.parametrize("failure", [RuntimeError, TimeoutError])
 def test_unexpected_failures_have_correlated_safe_errors(

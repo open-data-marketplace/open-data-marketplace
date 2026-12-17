@@ -4,10 +4,11 @@ from fastapi import HTTPException
 from sqlalchemy import Select, false, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
-from app.authorization.principal import ApplicationPrincipal
+from app.authorization.principal import AgentPrincipal, ApplicationPrincipal
 from app.business_terms.models.term import BusinessTerm
 from app.core.database.expressions import catalogue_text
 from app.domains.model import Domain
+from app.external_agents.service import current_agent
 from app.external_applications.catalog_schemas import (
     ApplicationBusinessTerm,
     ApplicationBusinessTermPage,
@@ -40,7 +41,7 @@ def require_reader(
     )
 
 
-def glossary_query(actor: ApplicationPrincipal, search: str) -> Select:
+def glossary_query(actor: ApplicationPrincipal | AgentPrincipal, search: str) -> Select:
     # Share the catalogue's public visibility rule, with an additional exact-domain application boundary.
     parent = aliased(Glossary)
     visible_parent = (
@@ -106,7 +107,9 @@ def read_glossary(
     return ApplicationGlossary.model_validate(row)
 
 
-def term_query(actor: ApplicationPrincipal, filters: ApplicationTermFilters) -> Select:
+def term_query(
+    actor: ApplicationPrincipal | AgentPrincipal, filters: ApplicationTermFilters
+) -> Select:
     # Canonical term projections serve the published revision; shared reference visibility also checks its source domain.
     statement = (
         select(
@@ -184,10 +187,16 @@ def read_term(
 
 
 def list_responsibilities(
-    db: Session, actor: ApplicationPrincipal, filters: ApplicationResponsibilityFilters
+    db: Session,
+    actor: ApplicationPrincipal | AgentPrincipal,
+    filters: ApplicationResponsibilityFilters,
 ) -> ApplicationDomainResponsibilityPage:
     # Responsibility visibility is independently granted and never establishes ownership eligibility.
-    actor = require_reader(db, actor, "domain_responsibility_read")
+    actor = (
+        current_agent(db, actor, {"data_domain_list_responsibilities"})
+        if isinstance(actor, AgentPrincipal)
+        else require_reader(db, actor, "domain_responsibility_read")
+    )
     domain = db.get_one(Domain, actor.domain_id)
     assignments = select(UserDomainResponsibility.user_id).where(
         UserDomainResponsibility.domain_id == actor.domain_id

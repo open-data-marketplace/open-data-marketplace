@@ -243,9 +243,9 @@ def test_http_agents_and_users_discover_all_seven_types_without_expanding_detail
             json={"jsonrpc": "2.0", "method": "notifications/initialized"},
         )
 
-        def call(name, input):
+        def call(name, input, *, envelope=False):
             # Tool inputs cannot supply a different caller, role or access policy.
-            return body(
+            result = body(
                 client.post(
                     "/",
                     headers=headers,
@@ -256,7 +256,8 @@ def test_http_agents_and_users_discover_all_seven_types_without_expanding_detail
                         "params": {"name": name, "arguments": {"input": input}},
                     },
                 )
-            )["result"]
+            )
+            return result if envelope else result["result"]
 
         found = call("data_management_search", {"query": key, "limit": 50})
         assert not found.get("isError"), found
@@ -354,8 +355,18 @@ def test_http_agents_and_users_discover_all_seven_types_without_expanding_detail
                 permissions=[],
             ),
         )
-        assert call("data_management_search", {"query": key}).get("isError")
-        assert call("use_case_get", {"use_case_id": case_id}).get("isError")
+        assert (
+            call("data_management_search", {"query": key}, envelope=True)["error"][
+                "code"
+            ]
+            == -32602
+        )
+        assert (
+            call("use_case_get", {"use_case_id": case_id}, envelope=True)["error"][
+                "code"
+            ]
+            == -32602
+        )
     world.db.rollback()
     receipts = list(
         world.db.scalars(

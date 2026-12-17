@@ -10,5 +10,6 @@ export interface ComparedRevision {
   created_at: string
   created_by: RevisionEditor | null
   creator_application_id?: number | null
+  creator_agent_id?: number | null
   published_at: string | null
 }

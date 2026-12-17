@@ -112,8 +112,8 @@ class ApplicationDraftTermCreate(BaseModel):
     )
 
 
-class ApplicationDraftTermRead(BaseModel):
-    # This creation receipt exposes the draft without changing the existing published-only read contract.
+class DraftTermCreationRead(BaseModel):
+    # A creation receipt exposes this draft without changing either integration's existing read contracts.
     id: int
     glossary_id: int
     domain_id: int
@@ -123,8 +123,17 @@ class ApplicationDraftTermRead(BaseModel):
     status: Literal["draft"]
     version: int
     working_revision_id: int
-    creator_application_id: int
     properties: list[TermProperty]
+
+
+class ApplicationDraftTermRead(DraftTermCreationRead):
+    # Application author attribution is unchanged for the existing API contract.
+    creator_application_id: int
+
+
+class AgentDraftTermRead(DraftTermCreationRead):
+    # The human owner is separate from the independent agent that authored the first revision.
+    creator_agent_id: int
 
 
 class ApplicationTermEdit(BaseModel):

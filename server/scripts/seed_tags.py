@@ -15,6 +15,7 @@ from app.source_systems.model import SourceSystem
 from app.tags import assignment_repository, repository
 from app.tags.entity_types import TagEntityType
 from app.tags.models import Tag, TagAssignment
+from app.tags.validation import validate_name
 from app.unity_catalog.connector.mapping import qualified_name
 from app.use_cases.model import UseCase
 from scripts.reference_tags import (
@@ -125,11 +126,11 @@ def seed_tags(db: Session, entity_types: tuple[TagEntityType, ...]) -> TagSeedRe
     tags: dict[str, Tag] = {}
     created = linked = 0
     for definition in TAGS:
+        # Resolve the canonical stored name even if a manually maintained Tag uses a different slug.
+        name = validate_name(definition.name)
         matches = list(
             db.scalars(
-                select(Tag).where(
-                    or_(Tag.slug == definition.slug, Tag.name == definition.name)
-                )
+                select(Tag).where(or_(Tag.slug == definition.slug, Tag.name == name))
             )
         )
         if len(matches) > 1:
@@ -139,7 +140,7 @@ def seed_tags(db: Session, entity_types: tuple[TagEntityType, ...]) -> TagSeedRe
         tag = matches[0] if matches else None
         if tag is None:
             tag = Tag(
-                name=definition.name,
+                name=name,
                 slug=definition.slug,
                 description=definition.description,
                 color=definition.color,

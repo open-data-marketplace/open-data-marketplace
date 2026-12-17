@@ -26,7 +26,7 @@ from app.mcp.schemas import GetAssetProjectionInput as GetAssetInput
 from app.mcp.schemas import SearchAssetsInput
 from app.users.model import User
 from tests.conftest import isolated_catalogue
-from tests.mcp.test_mcp_contract_audit import call, response_body
+from tests.mcp.test_mcp_contract_audit import call, call_envelope, response_body
 from tests.mcp.test_mcp_contract_audit import mcp_client as mcp_client
 
 pytestmark = pytest.mark.skipif(
@@ -537,11 +537,12 @@ def test_real_agent_search_scope_global_detail_and_revocation(
             db.get_one(ExternalAgent, asset_world.agent_id).permissions = [
                 "data_asset_search"
             ]
-        denied = call(mcp_client, "data_asset_get", payload)
-        assert denied["isError"] is True
-        assert (
-            json.loads(denied["content"][0]["text"])["code"] == "not_found_or_forbidden"
-        )
+        denied = call_envelope(mcp_client, "data_asset_get", payload)
+        assert denied["error"] == {
+            "code": -32602,
+            "message": "Tool not found or not available.",
+        }
+        assert "result" not in denied
         with asset_world.sessions() as db:
             receipts = list(
                 db.scalars(

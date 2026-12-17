@@ -92,9 +92,9 @@ def test_real_governance_gaps_http_counts_filters_and_cross_domain_access(
             json={"jsonrpc": "2.0", "method": "notifications/initialized"},
         )
 
-        def call(input):
+        def call(input, *, envelope=False):
             # The HTTP boundary, not a caller-controlled field, selects the global governance policy.
-            return body(
+            result = body(
                 client.post(
                     "/",
                     headers=headers,
@@ -108,9 +108,10 @@ def test_real_governance_gaps_http_counts_filters_and_cross_domain_access(
                         },
                     },
                 )
-            )["result"]
+            )
+            return result if envelope else result["result"]
 
-        assert call({"query": key}).get("isError")
+        assert call({"query": key}, envelope=True)["error"]["code"] == -32602
         credentials.configure_agent(
             db,
             world.actor,

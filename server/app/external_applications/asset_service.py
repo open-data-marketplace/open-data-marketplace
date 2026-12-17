@@ -14,8 +14,9 @@ from app.assets.schemas import AssetBusinessMetadataUpdate
 from app.assets.service import stage_business_metadata_update
 from app.audit.service import set_audit_actor
 from app.authorization.contributions import require_resource_contribution
-from app.authorization.principal import ApplicationPrincipal
+from app.authorization.principal import AgentPrincipal, ApplicationPrincipal
 from app.data_products.model import DataProduct, DataProductAsset, DataProductFamily
+from app.external_agents.service import current_agent
 from app.external_applications.asset_schemas import (
     ApplicationAsset,
     ApplicationAssetFilters,
@@ -345,34 +346,47 @@ def update_business_metadata(
     asset_id: int,
     data: AssetBusinessMetadataUpdate,
     db: Session,
-    actor: ApplicationPrincipal,
+    actor: ApplicationPrincipal | AgentPrincipal,
 ) -> ApplicationAssetMetadataRead:
     # Each supplied field requires its own live grant, including attempts to repeat a current value.
-    if not isinstance(actor, ApplicationPrincipal):
-        raise HTTPException(403, "Use an external application bearer token")
-    required = {"asset_read"}
-    if "description" in data.model_fields_set:
-        required.add("asset_metadata_write")
-    if "data_owner_id" in data.model_fields_set:
-        required.add("asset_ownership_write")
-    actor = current_application(
-        db,
-        actor.application_id,
-        actor.credential_id,
-        actor.domain_id,
-        required,
-        lock=True,
-    )
+    if isinstance(actor, ApplicationPrincipal):
+        required = {"asset_read"}
+        if "description" in data.model_fields_set:
+            required.add("asset_metadata_write")
+        if "data_owner_id" in data.model_fields_set:
+            required.add("asset_ownership_write")
+        actor = current_application(
+            db,
+            actor.application_id,
+            actor.credential_id,
+            actor.domain_id,
+            required,
+            lock=True,
+        )
+    elif isinstance(actor, AgentPrincipal):
+        required = {"data_asset_get"}
+        if "description" in data.model_fields_set:
+            required.add("data_asset_update_description")
+        if "data_owner_id" in data.model_fields_set:
+            required.add("data_asset_update_ownership")
+        actor = current_agent(db, actor, required, lock=True)
+    else:
+        raise HTTPException(403, "Use an independently authorized integration identity")
     # Source-first locking also fences scans and deletion; recheck current scope after acquiring the lock.
     asset = lock_asset(db, asset_id)
     if not asset.scan_eligible or asset.effective_domain_id != actor.domain_id:
-        raise HTTPException(404, "Asset not found in the application's Data Domain")
+        raise HTTPException(
+            404,
+            "Asset not found in the application's Data Domain"
+            if isinstance(actor, ApplicationPrincipal)
+            else "Asset not found in the agent's Data Domain",
+        )
     # A dedicated write grant does not override paused catalogue contributions in the accountable domain.
     require_resource_contribution(db, actor, asset)
     set_audit_actor(db, actor)
     stage_business_metadata_update(asset, data, db)
     try:
-        # Asset state, its history and the application audit attribution commit or roll back together.
+        # Asset state, its history and the integration audit attribution commit or roll back together.
         finalize_history_unit(db)
         db.commit()
     except IntegrityError:

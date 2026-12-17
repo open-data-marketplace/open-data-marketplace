@@ -4,7 +4,6 @@ from fastapi import HTTPException
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.authorization.principal import ApplicationPrincipal
 from app.core.database.expressions import catalogue_text
 from app.data_issues import service
 from app.data_issues.model import DataIssue, DataIssueEvidence
@@ -15,10 +14,11 @@ from app.external_applications.issue_schemas import (
     ApplicationIssueFilters,
     ApplicationIssuePage,
 )
+from app.external_applications.issue_scope import IssueApiActor
 
 
 def list_issues(
-    db: Session, actor: ApplicationPrincipal, filters: ApplicationIssueFilters
+    db: Session, actor: IssueApiActor, filters: ApplicationIssueFilters
 ) -> ApplicationIssuePage:
     # Scope and literal text filters run in SQL before totals and paging.
     issue_scope.authorize(db, actor, "issue_read")
@@ -56,7 +56,7 @@ def list_issues(
 
 
 def list_evidence(
-    db: Session, actor: ApplicationPrincipal, issue_id: int, filters: ApplicationSearch
+    db: Session, actor: IssueApiActor, issue_id: int, filters: ApplicationSearch
 ) -> ApplicationEvidencePage:
     # Issue visibility alone does not grant access to evidence referencing a private draft.
     service.checked_issue(db, actor, issue_id)
@@ -86,9 +86,7 @@ def list_evidence(
     )
 
 
-def attachment(
-    db: Session, actor: ApplicationPrincipal, issue_id: int, evidence_id: int
-):
+def attachment(db: Session, actor: IssueApiActor, issue_id: int, evidence_id: int):
     # Retained files use the same path and content validation as human downloads.
     from app.data_issues.attachments import download_file
 

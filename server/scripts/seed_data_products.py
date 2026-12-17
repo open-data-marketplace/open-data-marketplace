@@ -699,6 +699,7 @@ def _seed_products(
                 db,
                 owner,
                 commit=False,
+                review_on_submit=False,
             )
             created += 1
         for allocation in (item for item in plan if item.product_key == key):
@@ -720,6 +721,7 @@ def _seed_products(
                 db,
                 owner,
                 commit=False,
+                review_on_submit=False,
             )
         for case in cases[key]:
             _, added = product_service.link_use_case(

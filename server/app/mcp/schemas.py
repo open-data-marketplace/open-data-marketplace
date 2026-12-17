@@ -439,6 +439,25 @@ class SearchAssetsResponse(BaseModel):
 
 
 class SearchDataProductsResponse(BaseModel):
+    # An empty authorized page still returns the applied query and pagination metadata.
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "query": "Finance",
+                    "items": [],
+                    "pagination": {
+                        "offset": 0,
+                        "limit": 10,
+                        "returned": 0,
+                        "total": 0,
+                        "has_more": False,
+                    },
+                    "filters_applied": {},
+                }
+            ]
+        }
+    )
     query: str
     items: list[DataProductSummary]
     pagination: PaginationMetadata

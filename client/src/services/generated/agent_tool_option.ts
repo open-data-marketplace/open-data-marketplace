@@ -10,4 +10,10 @@ export interface AgentToolOption {
   restrictions?: string[]
   required_permissions?: string[]
   required_roles?: string[]
+  business_area?: string
+  action?: "read" | "write" | "publish" | "unclassified"
+  transport?: "mcp" | "http" | "capability"
+  scope_policy?: string
+  human_approval?: string[]
+  confirmation?: string
 }

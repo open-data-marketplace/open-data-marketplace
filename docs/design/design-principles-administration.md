@@ -31,7 +31,7 @@ New MCP tools acquire a category/display label in this single server presentatio
 
 ### Persistence and responsive layout
 
-The existing configuration endpoint receives the unchanged name, description, domain, role, enabled flag and exact selected identifiers. The backend retains default deny, explicit tool/action grants, domain/role enforcement, mutation approval rules and audit behavior. Additional analytical prerequisite grants remain separate from individual tools. Existing configuration constraints, including the backend's grant-count limit, still apply. Unknown catalog additions are never automatically selected.
+Stable agent registration receives the unchanged name, description, domain, role, enabled flag and exact selected identifiers, independently of credential generation. The legacy token configuration endpoint remains compatible. The backend retains default deny, explicit tool/action grants, domain/role enforcement, mutation approval rules and audit behavior. Additional analytical prerequisite grants remain separate from individual tools. The backend accepts the complete supported catalogue; unknown catalogue additions are never automatically selected.
 
 Saving disables grant changes and prevents duplicate submissions. A failed request retains the complete draft and displays the existing error feedback. Success refreshes the inventory and marks the draft clean. Cancel, Settings close, section navigation and reload use the shared unsaved-change protection. Cancel does not write; reopening restores saved grants. Search/category/status changes are view changes and do not trigger discard protection.
 
@@ -46,6 +46,13 @@ Playwright uses the actual Vue application with synthetic, isolated agent transp
 Compare the rendered selector with the [approved reference](mcp-permissions-reference.jpg), preserving the original image. Store screenshots and command outcomes in project-root `test-results/`. Visual inspection, not an HTTP status or test count alone, establishes the rendered result.
 
 ## External Applications in Settings
+
+External agents also register identity before issuing credentials. Retain the approved
+MCP selector hierarchy and responsive behavior; business-area headings and Read/Write/Publish
+badges come from backend metadata. Show missing prerequisites and required roles without
+changing saved selections. Link permission details to the generated MCP developer reference,
+whose schemas and caller/access facts come from the live backend registry. Credential lifetime
+controls, confirmation, one-time secrets and audit activity remain separate from access editing.
 
 Keep External agents and External apps as separate administration navigation
 entries and overview shortcuts. Use External apps for the application panel heading

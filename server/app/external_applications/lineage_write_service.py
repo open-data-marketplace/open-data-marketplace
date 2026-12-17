@@ -1,4 +1,6 @@
-"""Maintain application-owned lineage without adopting human or provider evidence."""
+"""Maintain integration-owned lineage without adopting another producer's evidence."""
+
+from typing import overload
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -14,14 +16,18 @@ from app.authorization.contribution_catalogue import (
     ContributionSubject,
 )
 from app.authorization.contributions import ContributionScope, require_contribution
-from app.authorization.principal import ApplicationPrincipal
+from app.authorization.principal import AgentPrincipal, ApplicationPrincipal
 from app.core.database.errors import RETRYABLE_TRANSACTION_STATES, sqlstate
 from app.domains.model import Domain
+from app.external_agents.permissions import LINEAGE_READ_PREREQUISITES
+from app.external_agents.service import current_agent
 from app.external_applications.graph_schemas import ApplicationRelatedAsset
 from app.external_applications.lineage_write_schemas import (
+    AgentOwnedLineage,
     ApplicationLineageEndpoint,
     ApplicationLineageWrite,
     ApplicationOwnedLineage,
+    LineageWriteReceipt,
 )
 from app.external_applications.service import current_application
 from app.source_systems.lineage_model import SourceLineageObservation
@@ -40,6 +46,16 @@ def authority(
         actor.domain_id,
         {"asset_read", "lineage_read", *(["lineage_write"] if write else [])},
         lock=write,
+    )
+
+
+def missing_endpoint(actor: ApplicationPrincipal | AgentPrincipal) -> HTTPException:
+    # Hidden and missing Assets share a response, including the established application API wording.
+    return HTTPException(
+        404,
+        "Lineage Asset not found in the agent's permitted domain"
+        if isinstance(actor, AgentPrincipal)
+        else "Lineage Asset not found in the application's permitted domain",
     )
 
 
@@ -73,7 +89,9 @@ def eligible_domain(
 
 
 def resolve_endpoint(
-    db: Session, identity: ApplicationLineageEndpoint, actor: ApplicationPrincipal
+    db: Session,
+    identity: ApplicationLineageEndpoint,
+    actor: ApplicationPrincipal | AgentPrincipal,
 ) -> Asset:
     # Exact case-sensitive locators never fall back to display names, prefixes or another Source.
     statement = (
@@ -94,9 +112,7 @@ def resolve_endpoint(
             if len(matches) == 2:
                 break
     if not matches:
-        raise HTTPException(
-            404, "Lineage Asset not found in the application's permitted domain"
-        )
+        raise missing_endpoint(actor)
     if len(matches) != 1:
         raise HTTPException(
             409, "Qualified Name is ambiguous; supply asset_id or source_system_id"
@@ -124,7 +140,7 @@ def ancestor_ids(db: Session, identifiers: set[int]) -> set[int]:
 
 
 def locked_assets(
-    db: Session, identifiers: set[int], actor: ApplicationPrincipal
+    db: Session, identifiers: set[int], actor: ApplicationPrincipal | AgentPrincipal
 ) -> dict[int, Asset]:
     # Lock endpoint and inherited-owner records in stable order before rechecking mutable authority.
     locked: dict[int, Asset] = {}
@@ -163,25 +179,30 @@ def locked_assets(
         if identifier not in locked or not eligible_domain(
             db, locked[identifier], actor.domain_id, lock=True
         ):
-            raise HTTPException(
-                404, "Lineage Asset not found in the application's permitted domain"
-            )
+            raise missing_endpoint(actor)
     return {identifier: locked[identifier] for identifier in identifiers}
 
 
-def owned(edge: AssetRelationship, actor: ApplicationPrincipal) -> bool:
-    # Only the creating application may maintain this edge; no input field can nominate an owner.
+def producer(actor: ApplicationPrincipal | AgentPrincipal) -> dict[str, str | int]:
+    # Producer kinds remain distinct even when their numeric IDs coincide.
+    if isinstance(actor, AgentPrincipal):
+        return {"origin": "external_agent", "agent_id": actor.agent_id}
+    return {"origin": "external_application", "application_id": actor.application_id}
+
+
+def owned(
+    edge: AssetRelationship, actor: ApplicationPrincipal | AgentPrincipal
+) -> bool:
+    # Only the creating integration may maintain its edge.
     metadata = edge.metadata_json or {}
-    return (
-        edge.relationship_type.code == "data_flow"
-        and metadata.get("origin") == "external_application"
-        and metadata.get("application_id") == actor.application_id
+    return edge.relationship_type.code == "data_flow" and all(
+        metadata.get(key) == value for key, value in producer(actor).items()
     )
 
 
 def receipt(
-    edge: AssetRelationship, assets: dict[int, Asset], actor: ApplicationPrincipal
-) -> ApplicationOwnedLineage:
+    edge: AssetRelationship, assets: dict[int, Asset], domain_id: int
+) -> LineageWriteReceipt:
     # Return safe resolved identities rather than the shared edge's arbitrary metadata payload.
     def endpoint(identifier: int) -> ApplicationRelatedAsset:
         # A caller can retain stable IDs even when the requested locator changes later.
@@ -195,10 +216,9 @@ def receipt(
         )
 
     metadata = edge.metadata_json or {}
-    return ApplicationOwnedLineage(
+    return LineageWriteReceipt(
         id=edge.id,
-        application_id=actor.application_id,
-        domain_id=actor.domain_id,
+        domain_id=domain_id,
         source=endpoint(edge.source_asset_id),
         target=endpoint(edge.target_asset_id),
         description=metadata.get("description", ""),
@@ -209,7 +229,7 @@ def receipt(
 
 
 def require_contributions(
-    db: Session, actor: ApplicationPrincipal, assets: dict[int, Asset]
+    db: Session, actor: ApplicationPrincipal | AgentPrincipal, assets: dict[int, Asset]
 ) -> None:
     # Owner-based fallback still respects both the unassigned Asset boundary and the accountable token domain.
     domains = {
@@ -228,12 +248,35 @@ def require_contributions(
     )
 
 
+@overload
 def save(
     data: ApplicationLineageWrite, db: Session, actor: ApplicationPrincipal
-) -> ApplicationOwnedLineage:
+) -> ApplicationOwnedLineage: ...
+
+
+@overload
+def save(
+    data: ApplicationLineageWrite, db: Session, actor: AgentPrincipal
+) -> AgentOwnedLineage: ...
+
+
+def save(
+    data: ApplicationLineageWrite,
+    db: Session,
+    actor: ApplicationPrincipal | AgentPrincipal,
+) -> ApplicationOwnedLineage | AgentOwnedLineage:
     # Resolve each side independently, then revalidate both under locks before any graph change.
     try:
-        actor = authority(db, actor, write=True)
+        actor = (
+            current_agent(
+                db,
+                actor,
+                {*LINEAGE_READ_PREREQUISITES, "data_asset_update_lineage"},
+                lock=True,
+            )
+            if isinstance(actor, AgentPrincipal)
+            else authority(db, actor, write=True)
+        )
         source = resolve_endpoint(db, data.source, actor)
         target = resolve_endpoint(db, data.target, actor)
         assets = locked_assets(db, {source.id, target.id}, actor)
@@ -290,8 +333,7 @@ def save(
             )
         set_audit_actor(db, actor)
         metadata = {
-            "origin": "external_application",
-            "application_id": actor.application_id,
+            **producer(actor),
             "description": data.description,
             "transformation": data.transformation.model_dump()
             if data.transformation
@@ -306,13 +348,18 @@ def save(
             )
             db.add(edge)
         else:
-            # Preserve additional trusted evidence fields when replacing the application's own description.
+            # Preserve additional trusted evidence when replacing the caller's description.
             merged = (edge.metadata_json or {}) | metadata
             if edge.metadata_json != merged:
                 edge.metadata_json = merged
         db.flush()
         db.refresh(edge)
-        result = receipt(edge, assets, actor)
+        fields = receipt(edge, assets, actor.domain_id).model_dump()
+        result = (
+            AgentOwnedLineage(agent_id=actor.agent_id, **fields)
+            if isinstance(actor, AgentPrincipal)
+            else ApplicationOwnedLineage(application_id=actor.application_id, **fields)
+        )
         db.commit()
         return result
     except IntegrityError:
@@ -347,16 +394,35 @@ def read(
             db, ApplicationLineageEndpoint(asset_id=identifier), actor
         )
         assets[identifier] = asset
-    return receipt(edge, assets, actor)
+    return ApplicationOwnedLineage(
+        application_id=actor.application_id,
+        **receipt(edge, assets, actor.domain_id).model_dump(),
+    )
 
 
-def delete(edge_id: int, db: Session, actor: ApplicationPrincipal) -> None:
-    # Retraction cannot erase another application, human, or provider's graph evidence.
+def delete(
+    edge_id: int, db: Session, actor: ApplicationPrincipal | AgentPrincipal
+) -> None:
+    # Retraction cannot erase another integration, human, or provider's graph evidence.
     try:
-        actor = authority(db, actor, write=True)
+        actor = (
+            current_agent(
+                db,
+                actor,
+                {*LINEAGE_READ_PREREQUISITES, "data_asset_delete_lineage"},
+                lock=True,
+            )
+            if isinstance(actor, AgentPrincipal)
+            else authority(db, actor, write=True)
+        )
         initial = db.get(AssetRelationship, edge_id, populate_existing=True)
         if initial is None or not owned(initial, actor):
-            raise HTTPException(404, "Application lineage not found")
+            raise HTTPException(
+                404,
+                "Agent lineage not found"
+                if isinstance(actor, AgentPrincipal)
+                else "Application lineage not found",
+            )
         assets = locked_assets(
             db, {initial.source_asset_id, initial.target_asset_id}, actor
         )

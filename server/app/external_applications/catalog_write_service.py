@@ -1,5 +1,7 @@
 """Explicit application grants author Glossaries, edit Term drafts and publish exact content."""
 
+from typing import overload
+
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -12,7 +14,7 @@ from app.authorization.contributions import (
     require_contribution,
     require_resource_contribution,
 )
-from app.authorization.principal import ApplicationPrincipal
+from app.authorization.principal import AgentPrincipal, ApplicationPrincipal
 from app.business_terms import repository as term_repository
 from app.business_terms import service as terms
 from app.business_terms.models.term import BusinessTerm
@@ -21,7 +23,9 @@ from app.business_terms.schemas import (
     TermProperty,
     WorkingRevisionWrite,
 )
+from app.external_agents.service import current_agent
 from app.external_applications.catalog_schemas import (
+    AgentDraftTermRead,
     ApplicationDraftTermCreate,
     ApplicationDraftTermRead,
     ApplicationGlossary,
@@ -29,6 +33,7 @@ from app.external_applications.catalog_schemas import (
     ApplicationGlossaryEdit,
     ApplicationTermEdit,
     ApplicationTermWorkspace,
+    DraftTermCreationRead,
 )
 from app.external_applications.catalog_service import glossary_query
 from app.external_applications.service import current_application
@@ -38,9 +43,18 @@ from app.glossaries.schemas import GlossaryWrite
 
 
 def require_writer(
-    db: Session, actor: ApplicationPrincipal, permission: str
-) -> ApplicationPrincipal:
+    db: Session,
+    actor: ApplicationPrincipal | AgentPrincipal,
+    permission: str,
+    *,
+    agent_permission: str,
+) -> ApplicationPrincipal | AgentPrincipal:
     # Lock live registration and credential authority through the committed catalogue change.
+    if isinstance(actor, AgentPrincipal):
+        # Explicit integration grants replace human domain-role authority, with the same catalogue scope.
+        return current_agent(
+            db, actor, {"glossary_get_context", agent_permission}, lock=True
+        )
     if not isinstance(actor, ApplicationPrincipal):
         raise HTTPException(403, "Use an external application bearer token")
     return current_application(
@@ -54,7 +68,7 @@ def require_writer(
 
 
 def save_glossary(
-    db: Session, glossary: Glossary, actor: ApplicationPrincipal
+    db: Session, glossary: Glossary, actor: ApplicationPrincipal | AgentPrincipal
 ) -> ApplicationGlossary:
     # Capture the same public projection as reads, then commit shared indexing and audit work atomically.
     try:
@@ -77,10 +91,14 @@ def save_glossary(
 
 
 def create_glossary(
-    data: ApplicationGlossaryCreate, db: Session, actor: ApplicationPrincipal
+    data: ApplicationGlossaryCreate,
+    db: Session,
+    actor: ApplicationPrincipal | AgentPrincipal,
 ) -> ApplicationGlossary:
-    # The application chooses a human owner, while domain, public visibility and ordinary Glossary kind stay fixed.
-    actor = require_writer(db, actor, "glossary_write")
+    # The integration chooses a human owner, while domain, public visibility and ordinary Glossary kind stay fixed.
+    actor = require_writer(
+        db, actor, "glossary_write", agent_permission="glossary_create"
+    )
     canonical = GlossaryWrite(
         **data.model_dump(),
         domain_id=actor.domain_id,
@@ -106,10 +124,12 @@ def edit_glossary(
     glossary_id: int,
     data: ApplicationGlossaryEdit,
     db: Session,
-    actor: ApplicationPrincipal,
+    actor: ApplicationPrincipal | AgentPrincipal,
 ) -> ApplicationGlossary:
     # Lock and recheck visibility so a concurrent privacy/domain move cannot authorize a stale write.
-    actor = require_writer(db, actor, "glossary_write")
+    actor = require_writer(
+        db, actor, "glossary_write", agent_permission="glossary_update"
+    )
     glossary = term_repository.lock_glossary(db, glossary_id)
     if (
         glossary is None
@@ -125,11 +145,34 @@ def edit_glossary(
     return save_glossary(db, glossary, actor)
 
 
+@overload
 def create_draft_term(
     data: ApplicationDraftTermCreate, db: Session, actor: ApplicationPrincipal
 ) -> ApplicationDraftTermRead:
+    # Existing application callers retain their exact creation receipt type.
+    ...
+
+
+@overload
+def create_draft_term(
+    data: ApplicationDraftTermCreate, db: Session, actor: AgentPrincipal
+) -> AgentDraftTermRead:
+    # Agent receipts identify their own author rather than impersonating an application.
+    ...
+
+
+def create_draft_term(
+    data: ApplicationDraftTermCreate,
+    db: Session,
+    actor: ApplicationPrincipal | AgentPrincipal,
+) -> ApplicationDraftTermRead | AgentDraftTermRead:
     # Creating a Term never enables publication or exposes unrelated drafts through application discovery.
-    actor = require_writer(db, actor, "business_term_create_draft")
+    actor = require_writer(
+        db,
+        actor,
+        "business_term_create_draft",
+        agent_permission="business_term_create_draft",
+    )
     glossary = term_repository.lock_glossary(db, data.glossary_id)
     if (
         glossary is None
@@ -153,7 +196,7 @@ def create_draft_term(
         # The ordinary constructor writes a stable identity, immutable draft revision and its properties.
         term = terms.stage_draft_term(db, canonical, actor)
         assert term.working_revision_id is not None
-        result = ApplicationDraftTermRead(
+        receipt = DraftTermCreationRead(
             id=term.id,
             glossary_id=glossary.id,
             domain_id=actor.domain_id,
@@ -163,8 +206,15 @@ def create_draft_term(
             status="draft",
             version=term.version,
             working_revision_id=term.working_revision_id,
-            creator_application_id=actor.application_id,
             properties=data.properties,
+        )
+        # Revision authorship and the response use the same independent integration identity.
+        result = (
+            AgentDraftTermRead(**receipt.model_dump(), creator_agent_id=actor.agent_id)
+            if isinstance(actor, AgentPrincipal)
+            else ApplicationDraftTermRead(
+                **receipt.model_dump(), creator_application_id=actor.application_id
+            )
         )
         db.commit()
     except IntegrityError:
@@ -178,9 +228,22 @@ def create_draft_term(
 
 
 def term_authority(
-    db: Session, actor: ApplicationPrincipal, permission: str
-) -> ApplicationPrincipal:
+    db: Session, actor: ApplicationPrincipal | AgentPrincipal, permission: str
+) -> ApplicationPrincipal | AgentPrincipal:
     # Independent editing and publication grants share explicit draft-read prerequisites and live credential checks.
+    if isinstance(actor, AgentPrincipal):
+        # A draft workspace is deliberately granted separately from existing metadata reads.
+        mapped = {
+            "business_term_read_draft": "business_term_get_workspace",
+            "business_term_write": "business_term_update",
+            "glossary_publish": "business_term_publish",
+        }[permission]
+        return current_agent(
+            db,
+            actor,
+            {"glossary_get_context", "business_term_get_workspace", mapped},
+            lock=True,
+        )
     if not isinstance(actor, ApplicationPrincipal):
         raise HTTPException(403, "Use an external application bearer token")
     return current_application(
@@ -194,7 +257,7 @@ def term_authority(
 
 
 def locked_native_term(
-    db: Session, term_id: int, actor: ApplicationPrincipal
+    db: Session, term_id: int, actor: ApplicationPrincipal | AgentPrincipal
 ) -> BusinessTerm:
     # Match human lock ordering and refresh scope under both container and Term locks.
     initial = db.get(BusinessTerm, term_id)
@@ -227,7 +290,7 @@ def locked_native_term(
 
 
 def term_workspace(
-    db: Session, term: BusinessTerm, actor: ApplicationPrincipal
+    db: Session, term: BusinessTerm, actor: ApplicationPrincipal | AgentPrincipal
 ) -> ApplicationTermWorkspace:
     # Draft access is confined to this authoring projection; published discovery remains unchanged.
     revision_id = term.working_revision_id or term.published_revision_id
@@ -258,7 +321,7 @@ def term_workspace(
 
 
 def read_term_workspace(
-    term_id: int, db: Session, actor: ApplicationPrincipal
+    term_id: int, db: Session, actor: ApplicationPrincipal | AgentPrincipal
 ) -> ApplicationTermWorkspace:
     # A separate read grant deliberately exposes drafts without expanding published-only searches.
     actor = term_authority(db, actor, "business_term_read_draft")
@@ -270,7 +333,7 @@ def change_term_content(
     data: ApplicationTermEdit | int,
     if_match: str | None,
     db: Session,
-    actor: ApplicationPrincipal,
+    actor: ApplicationPrincipal | AgentPrincipal,
 ) -> ApplicationTermWorkspace:
     # An edit stages content; an exact revision ID publishes it under a separately checked grant.
     publication = isinstance(data, int)

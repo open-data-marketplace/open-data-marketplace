@@ -20,7 +20,12 @@ from app.external_agents.schemas import AgentConfiguration
 from app.investigations import composition
 from app.mcp import runtime, service
 from app.mcp.naming import TOOL_NAMES, primary_subject
-from tests.mcp.test_mcp_contract_audit import VALID_INPUTS, call, response_body
+from tests.mcp.test_mcp_contract_audit import (
+    VALID_INPUTS,
+    call,
+    call_envelope,
+    response_body,
+)
 from tests.mcp.test_mcp_contract_audit import mcp_client as mcp_client
 
 REGISTRY = asyncio.run(runtime.mcp.get_tools())
@@ -59,7 +64,7 @@ def test_discovery_contains_one_registration_per_capability(mcp_client):
     )
     assert {tool["name"] for tool in response["result"]["tools"]} == set(REGISTRY)
     assert not set(RETIRED_NAMES) & set(REGISTRY)
-    assert len(REGISTRY) == 52
+    assert len(REGISTRY) == 70
 
 
 @pytest.mark.parametrize("old,new", RETIRED_NAMES.items())
@@ -69,9 +74,12 @@ def test_retired_names_cannot_execute(mcp_client, monkeypatch, old, new):
     execute = AsyncMock()
     monkeypatch.setattr(service, "SessionLocal", sessions)
     monkeypatch.setattr(runtime, "_execute", execute)
-    result = call(mcp_client, old, VALID_INPUTS[new])
-    assert result["isError"]
-    assert "Unknown tool" in result["content"][0]["text"]
+    result = call_envelope(mcp_client, old, VALID_INPUTS[new])
+    assert result["error"] == {
+        "code": -32602,
+        "message": "Tool not found or not available.",
+    }
+    assert "result" not in result
     sessions.assert_not_called()
     execute.assert_not_awaited()
 

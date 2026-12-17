@@ -151,6 +151,18 @@ def test_enrichment_deduplication_and_shared_assets(world, runtime, monkeypatch)
     ) == len(before)
     from app.tags.models import TagAssignment
 
+    # Optional SQL enrichment retains one evidence row per observation across replays.
+    db.refresh(table)
+    assert table.metadata_json["_databricks_sql"]["table_tags"] == [
+        {
+            "catalog_name": "main",
+            "schema_name": "sales",
+            "table_name": "first",
+            "tag_name": "sensitivity",
+            "tag_value": "synthetic",
+        }
+    ]
+    # Direct source Tags are synchronized through metadata scans.
     assert (
         db.scalar(
             select(func.count())
@@ -160,7 +172,7 @@ def test_enrichment_deduplication_and_shared_assets(world, runtime, monkeypatch)
                 TagAssignment.entity_type == "data_asset",
             )
         )
-        == 1
+        == 0
     )
     assert calls
 

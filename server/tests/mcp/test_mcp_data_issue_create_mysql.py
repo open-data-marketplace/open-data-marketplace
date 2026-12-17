@@ -532,7 +532,7 @@ def test_real_mcp_bearer_creation_and_allowlist(mcp_client):
     from app.external_agents.model import AgentInvocation
     from app.external_agents.schemas import ExternalAgentTokenCreate
     from app.users.model import User
-    from tests.mcp.test_mcp_contract_audit import call
+    from tests.mcp.test_mcp_contract_audit import call, call_envelope
 
     unique = uuid4().hex
     with Session(engine) as db:
@@ -591,13 +591,15 @@ def test_real_mcp_bearer_creation_and_allowlist(mcp_client):
         )
         db.commit()
     for key in (data.request_key, uuid4()):
-        denied = call(
+        denied = call_envelope(
             mcp_client,
             "data_issue_create",
             data.model_copy(update={"request_key": key}).model_dump(mode="json"),
         )
-        assert denied["isError"]
-        assert "domain_contribution_disabled" in denied["content"][0]["text"]
+        assert denied["error"] == {
+            "code": -32602,
+            "message": "Tool not found or not available.",
+        }
     with Session(engine) as db:
         persisted = db.get(DataIssue, identity)
         assert persisted is not None and persisted.reporter_id is None
@@ -615,8 +617,13 @@ def test_real_mcp_bearer_creation_and_allowlist(mcp_client):
         assert stored_agent is not None
         stored_agent.permissions = []
         db.commit()
-    denied = call(mcp_client, "data_issue_create", data.model_dump(mode="json"))
-    assert denied["isError"]
+    denied = call_envelope(
+        mcp_client, "data_issue_create", data.model_dump(mode="json")
+    )
+    assert denied["error"] == {
+        "code": -32602,
+        "message": "Tool not found or not available.",
+    }
     with Session(engine) as db:
         assert (
             db.scalar(

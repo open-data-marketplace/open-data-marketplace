@@ -26,6 +26,8 @@ from app.semantic_index.retrieval.factory import (
 
 # Health, bootstrap and the sign-in flow must remain reachable before a session exists.
 PRE_SESSION_OPERATIONS = {
+    # Registry schemas are public documentation, like OpenAPI; this route executes no tools.
+    ("GET", "/developer/mcp-reference"),
     ("GET", "/health"),
     ("GET", "/ready"),
     ("GET", "/config/public"),

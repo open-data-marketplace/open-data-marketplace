@@ -14,6 +14,8 @@ from app.data_products.model import DataProduct
 from app.data_quality.model import DataQualityCheck, DataQualityResult
 from app.data_use_contracts.models import DataUseContract
 from app.domains.model import Domain
+from app.external_agents.issue_principal import IssueAgentPrincipal
+from app.external_agents.service import current_agent
 from app.external_applications.catalog_schemas import ApplicationTermFilters
 from app.external_applications.catalog_service import term_query
 from app.external_applications.service import current_application
@@ -21,11 +23,25 @@ from app.glossaries.model import Glossary
 from app.source_systems.model import SourceSystem
 from app.use_cases.model import UseCase
 
+# These identities share Issue API policy without converting an agent into an application or human.
+IssueApiActor = ApplicationPrincipal | IssueAgentPrincipal
+API_ISSUE_ACTORS = (ApplicationPrincipal, IssueAgentPrincipal)
+
 
 def authorize(
-    db: Session, actor: ApplicationPrincipal, permission: str, *, lock: bool = False
+    db: Session, actor: IssueApiActor, permission: str, *, lock: bool = False
 ) -> None:
     # Live registration and credential checks prevent revoked grants surviving an authenticated request.
+    if isinstance(actor, IssueAgentPrincipal):
+        # New API-policy grants never reinterpret the old create/comment allow-list.
+        mapped = {
+            "issue_read": "data_issue_get_workspace",
+            "issue_create": "data_issue_report",
+            "issue_evidence_write": "data_issue_add_evidence",
+            "issue_workflow_write": "data_issue_update_progress",
+        }[permission]
+        current_agent(db, actor, {"data_issue_get_workspace", mapped}, lock=lock)
+        return
     current_application(
         db,
         actor.application_id,
@@ -36,7 +52,7 @@ def authorize(
     )
 
 
-def subject_queries(actor: ApplicationPrincipal) -> dict[str, Select]:
+def subject_queries(actor: IssueApiActor) -> dict[str, Select]:
     # Compact linked context follows the same public and exact-domain catalogue boundaries as discovery.
     assets = select(Asset.id).where(
         Asset.effective_domain_id == actor.domain_id, Asset.scan_eligible.is_(True)
@@ -81,7 +97,7 @@ def subject_queries(actor: ApplicationPrincipal) -> dict[str, Select]:
     }
 
 
-def visible_issues(actor: ApplicationPrincipal):
+def visible_issues(actor: IssueApiActor):
     # A hidden subject excludes the entire Issue before totals and paging, including affected context.
     invalid = or_(
         *(
@@ -101,7 +117,7 @@ def visible_issues(actor: ApplicationPrincipal):
 
 
 def resolve_subject(
-    db: Session, actor: ApplicationPrincipal, model: type, kind: str, identity: int
+    db: Session, actor: IssueApiActor, model: type, kind: str, identity: int
 ) -> object:
     # SQL checks apply even when a foreign object is already cached in this Session.
     row = db.scalar(
@@ -114,7 +130,7 @@ def resolve_subject(
     return row
 
 
-def result_ids(actor: ApplicationPrincipal) -> Select:
+def result_ids(actor: IssueApiActor) -> Select:
     # Quality evidence inherits its checked Asset's effective Data Domain and retained visibility.
     return (
         select(DataQualityResult.id)
@@ -123,7 +139,7 @@ def result_ids(actor: ApplicationPrincipal) -> Select:
     )
 
 
-def revision_ids(actor: ApplicationPrincipal) -> Select:
+def revision_ids(actor: IssueApiActor) -> Select:
     # Historical published revisions are durable evidence; working revisions remain private.
     return select(BusinessTermRevision.id).where(
         BusinessTermRevision.business_term_id.in_(
@@ -133,7 +149,7 @@ def revision_ids(actor: ApplicationPrincipal) -> Select:
     )
 
 
-def visible_evidence(actor: ApplicationPrincipal):
+def visible_evidence(actor: IssueApiActor):
     # Evidence pointers cannot disclose private revisions or results from a foreign Asset.
     return and_(
         or_(

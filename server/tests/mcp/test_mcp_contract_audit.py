@@ -26,6 +26,84 @@ from tests.agent.test_lineage_tools import graph
 
 REGISTERED_TOOLS = asyncio.run(tools.mcp.get_tools())
 VALID_INPUTS = {
+    "data_quality_create_check": {
+        "asset_id": 1,
+        "external_check_id": "account-required",
+        "name": "Account identifier is required",
+        "confirmed": True,
+    },
+    "data_asset_update_lineage": {
+        "source": {"asset_id": 1},
+        "target": {"qualified_name": "Finance.reporting.accounts"},
+        "confirmed": True,
+    },
+    "data_asset_delete_lineage": {"edge_id": 1, "confirmed": True},
+    "data_issue_list": {},
+    "data_issue_get_workspace": {"data_issue_id": 1},
+    "data_issue_list_evidence": {"data_issue_id": 1},
+    "data_issue_report": {
+        "title": "Concern",
+        "description": "Reviewed concern",
+        "request_key": "dd6060ae-51ba-49e1-934c-13071ad33557",
+        "confirmed": True,
+    },
+    "data_issue_add_evidence": {
+        "data_issue_id": 1,
+        "expected_version": 1,
+        "evidence_type": "LINK",
+        "explanation": "Source",
+        "external_url": "https://example.test/evidence",
+        "confirmed": True,
+    },
+    "data_issue_update_progress": {
+        "data_issue_id": 1,
+        "confirmed": True,
+        "update": {"action": "start_triage", "expected_version": 1},
+    },
+    "business_term_get_workspace": {"business_term_id": 1},
+    "business_term_update": {
+        "business_term_id": 1,
+        "expected_row_version": 1,
+        "name": "Account",
+        "definition": "Reviewed",
+        "confirmed": True,
+    },
+    "business_term_publish": {
+        "business_term_id": 1,
+        "expected_row_version": 1,
+        "revision_id": 1,
+        "confirmed": True,
+    },
+    "glossary_create": {
+        "name": "Finance",
+        "description": "Vocabulary",
+        "glossary_owner_id": 1,
+        "confirmed": True,
+    },
+    "glossary_update": {
+        "glossary_id": 1,
+        "name": "Finance",
+        "description": "Reviewed",
+        "confirmed": True,
+    },
+    "business_term_create_draft": {
+        "glossary_id": 1,
+        "name": "Account",
+        "definition": "An account",
+        "business_term_owner_id": 1,
+        "confirmed": True,
+    },
+    "data_domain_list_responsibilities": {},
+    "data_asset_update_description": {
+        "asset_id": 1,
+        "description": "Reviewed",
+        "confirmed": True,
+    },
+    "data_asset_update_ownership": {
+        "asset_id": 1,
+        "data_owner_id": None,
+        "confirmed": True,
+    },
     "data_product_create_publication_draft": {
         "declaration": "{}",
         "confirmed": True,
@@ -164,8 +242,8 @@ def mcp_client() -> Generator[TestClient, None, None]:
         yield client
 
 
-def call(client: TestClient, name: str, value: dict) -> dict:
-    # Tool arguments contain metadata selectors only; caller authority stays in the authenticated boundary.
+def call_envelope(client: TestClient, name: str, value: dict) -> dict:
+    # Keep the protocol envelope when a lookup fails before tool execution begins.
     return response_body(
         client.post(
             "/",
@@ -176,7 +254,12 @@ def call(client: TestClient, name: str, value: dict) -> dict:
                 "params": {"name": name, "arguments": {"input": value}},
             },
         )
-    )["result"]
+    )
+
+
+def call(client: TestClient, name: str, value: dict) -> dict:
+    # Successful lookup leaves input/business failures in the existing execution result contract.
+    return call_envelope(client, name, value)["result"]
 
 
 @pytest.mark.parametrize("name", REGISTERED_TOOLS)

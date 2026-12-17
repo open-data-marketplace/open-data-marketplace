@@ -3,14 +3,49 @@
 from app.mcp.runtime import _execute as _execute
 from app.mcp.runtime import mcp as mcp
 
+from .business_term_create_draft import (
+    business_term_create_draft as business_term_create_draft,
+)
+from .business_term_get_workspace import (
+    business_term_get_workspace as business_term_get_workspace,
+)
+from .business_term_publish import business_term_publish as business_term_publish
+from .business_term_update import business_term_update as business_term_update
 from .create_use_case import create_use_case as create_use_case
+from .data_asset_delete_lineage import (
+    data_asset_delete_lineage as data_asset_delete_lineage,
+)
+from .data_asset_update_description import (
+    data_asset_update_description as data_asset_update_description,
+)
+from .data_asset_update_lineage import (
+    data_asset_update_lineage as data_asset_update_lineage,
+)
+from .data_asset_update_ownership import (
+    data_asset_update_ownership as data_asset_update_ownership,
+)
+from .data_domain_list_responsibilities import (
+    data_domain_list_responsibilities as data_domain_list_responsibilities,
+)
 from .data_issue_add_comment import data_issue_add_comment as data_issue_add_comment
+from .data_issue_add_evidence import data_issue_add_evidence as data_issue_add_evidence
 from .data_issue_create import data_issue_create as data_issue_create
 from .data_issue_find_similar import (
     data_issue_find_similar as data_issue_find_similar,
 )
 from .data_issue_get import data_issue_get as data_issue_get
+from .data_issue_get_workspace import (
+    data_issue_get_workspace as data_issue_get_workspace,
+)
+from .data_issue_list import data_issue_list as data_issue_list
+from .data_issue_list_evidence import (
+    data_issue_list_evidence as data_issue_list_evidence,
+)
+from .data_issue_report import data_issue_report as data_issue_report
 from .data_issue_search import data_issue_search as data_issue_search
+from .data_issue_update_progress import (
+    data_issue_update_progress as data_issue_update_progress,
+)
 from .data_product_create_publication_draft import (
     data_product_create_publication_draft as data_product_create_publication_draft,
 )
@@ -25,6 +60,9 @@ from .data_product_publish import (
 )
 from .data_product_validate_publication import (
     data_product_validate_publication as data_product_validate_publication,
+)
+from .data_quality_create_check import (
+    data_quality_create_check as data_quality_create_check,
 )
 from .data_quality_get_asset import data_quality_get_asset as data_quality_get_asset
 from .data_quality_get_check_history import (
@@ -82,6 +120,8 @@ from .get_use_case import get_use_case as get_use_case
 from .get_use_cases_at_quality_risk import (
     get_use_cases_at_quality_risk as get_use_cases_at_quality_risk,
 )
+from .glossary_create import glossary_create as glossary_create
+from .glossary_update import glossary_update as glossary_update
 from .list_maturity_indicators import (
     list_maturity_indicators as list_maturity_indicators,
 )

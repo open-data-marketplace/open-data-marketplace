@@ -27,6 +27,7 @@ class OperationAccess(BaseModel):
 
 # These bootstrap routes are deliberately reachable before an identity exists.
 PRE_SESSION_PATHS = {
+    "/developer/mcp-reference",
     "/health",
     "/ready",
     "/config/public",

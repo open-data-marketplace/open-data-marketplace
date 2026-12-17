@@ -7,6 +7,10 @@ Asset IDs or exact Qualified Names. All endpoints require an explicit applicatio
 bearer token. Existing graph reads retain exact-domain scope; writes and own-edge
 receipts support the validated unassigned-owner fallback below. Existing routes remain.
 
+Independent agents can use the same write validation through the
+[MCP lineage tools](mcp.md#maintain-asset-lineage-as-an-independent-agent).
+Applications and agents retain separate grants and edge ownership.
+
 ## Explicit permissions
 
 Select permissions in Settings → External apps. New graph permissions start

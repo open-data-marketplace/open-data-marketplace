@@ -4,6 +4,7 @@ import { computed, nextTick, ref } from 'vue';
 import DeveloperApiReference from './DeveloperApiReference.vue';
 import { defaultReferenceOperation } from '../../services/developerApiReference';
 import DeveloperQuickstart from './DeveloperQuickstart.vue';
+import DeveloperMcpReference from './DeveloperMcpReference.vue';
 import EntityIconBadge from '../shared/EntityIconBadge.vue';
 import MarketplacePage from '../shared/MarketplacePage.vue';
 import MarketplacePageNavigation from '../shared/MarketplacePageNavigation.vue';
@@ -77,6 +78,7 @@ const sections = [
   { id: 'overview', label: 'Overview' },
   { id: 'guides', label: 'Guides' },
   { id: 'reference', label: 'API reference' },
+  { id: 'mcp', label: 'MCP reference' },
 ] as const;
 const props = withDefaults(defineProps<{ routeQuery?: string }>(), { routeQuery: '' });
 const emit = defineEmits<{ navigate: [route: string] }>();
@@ -94,6 +96,7 @@ function selectSection(id: string, operation = defaultReferenceOperation) {
   const query = new URLSearchParams();
   if (id !== 'overview') query.set('section', id);
   if (id === 'reference') query.set('operation', operation);
+  if (id === 'mcp' && operation !== defaultReferenceOperation) query.set('tool', operation);
   emit('navigate', `developer-portal${query.size ? `?${query}` : ''}`);
 }
 
@@ -129,7 +132,7 @@ function example(endpoint: string) {
   <MarketplacePage
     title="Developer portal"
     title-id="developer-portal-title"
-    description="Build integrations with the Open Data Marketplace API."
+    description="Build integrations with Marketplace APIs and MCP tools."
     :breadcrumbs="[{ label: 'Developer portal', icon: 'document', current: true }]"
     gradient="linear-gradient(110deg, color-mix(in srgb, var(--entity-data-product-background) 52%, var(--bg-surface)), var(--bg-surface))"
     action-scope="page"
@@ -230,6 +233,11 @@ function example(endpoint: string) {
       :request-example="example(capabilities[0].endpoint)"
     />
 
+    <DeveloperMcpReference
+      v-else-if="section === 'mcp'"
+      :tool-name="route.get('tool') ?? undefined"
+      @select="(name) => selectSection('mcp', name)"
+    />
     <DeveloperApiReference
       v-else
       ref="referenceHeading"

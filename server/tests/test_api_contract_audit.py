@@ -34,6 +34,8 @@ PUBLIC_PATHS = {
     # Entry configuration and absent-session bootstrap are readable in both access modes.
     "/config/public",
     "/auth/session",
+    # The developer reference exposes registry schemas and access descriptions.
+    "/developer/mcp-reference",
     # Markdown publication deliberately exposes a bounded anonymous read surface.
     "/llms.txt",
     "/markdown/index.md",

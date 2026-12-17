@@ -209,9 +209,13 @@ def isolate_database_startup_in_unit_tests(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 @pytest.fixture(autouse=True)
-def isolate_embedding_backend(monkeypatch: pytest.MonkeyPatch) -> None:
-    # A developer's local .env may select the hosted backend; tests default to the local model.
+def isolate_semantic_providers(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Tests opt into embedding and vector services with their own fixtures.
     monkeypatch.setenv("EMBEDDING_SERVICE_BACKEND", "qwen3_local")
+    monkeypatch.setenv("EMBEDDING_MODEL_DOWNLOAD_ON_STARTUP", "false")
+    monkeypatch.setenv("EMBEDDING_MODEL_LOAD_ON_STARTUP", "false")
+    # An empty URL also prevents subprocesses from inheriting the development .env endpoint.
+    monkeypatch.setenv("QDRANT_URL", "")
 
 
 @pytest.fixture(autouse=True)

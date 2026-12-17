@@ -39,7 +39,7 @@ from app.authorization.contributions import (
     require_resource_contribution,
     term_destination_scope,
 )
-from app.authorization.principal import ApplicationPrincipal, Principal
+from app.authorization.principal import AgentPrincipal, ApplicationPrincipal, Principal
 from app.business_terms import repository
 from app.business_terms.models.revision import BusinessTermRevision
 from app.business_terms.models.term import BusinessTerm
@@ -275,7 +275,7 @@ def validate_owner_change(db: Session, owner_id: int, actor: User) -> None:
 def stage_draft_term(
     db: Session,
     data: BusinessTermCreate,
-    actor: User | ApplicationPrincipal,
+    actor: User | ApplicationPrincipal | AgentPrincipal,
     parent: BusinessTerm | None = None,
 ) -> BusinessTerm:
     # Checked callers supply validated ownership and parent scope; all channels create the same first draft revision.
@@ -303,10 +303,11 @@ def stage_draft_term(
         change_reason=None,
         state="draft",
         properties=_normalise(data.properties),
-        actor_id=None if isinstance(actor, ApplicationPrincipal) else actor.id,
+        actor_id=actor.id if isinstance(actor, User) else None,
         creator_application_id=actor.application_id
         if isinstance(actor, ApplicationPrincipal)
         else None,
+        creator_agent_id=actor.agent_id if isinstance(actor, AgentPrincipal) else None,
         published_at=None,
     )
     term.working_revision_id = revision.id
@@ -438,7 +439,7 @@ def _save_working(
     definition: str,
     properties: list[tuple[str, str]],
     reason: str | None,
-    actor: User | ApplicationPrincipal,
+    actor: User | ApplicationPrincipal | AgentPrincipal,
     kind: BusinessTermKind | None = None,
 ) -> BusinessTermRevision | None:
     """Create the next draft revision unless it equals the content already served.
@@ -466,10 +467,11 @@ def _save_working(
         kind=selected_kind,
         state="draft",
         properties=properties,
-        actor_id=None if isinstance(actor, ApplicationPrincipal) else actor.id,
+        actor_id=actor.id if isinstance(actor, User) else None,
         creator_application_id=actor.application_id
         if isinstance(actor, ApplicationPrincipal)
         else None,
+        creator_agent_id=actor.agent_id if isinstance(actor, AgentPrincipal) else None,
     )
     if working is not None:
         working.state = "superseded"
@@ -565,7 +567,7 @@ def stage_working_content(
     db: Session,
     term: BusinessTerm,
     data: WorkingRevisionWrite,
-    actor: User | ApplicationPrincipal,
+    actor: User | ApplicationPrincipal | AgentPrincipal,
 ) -> None:
     # Checked authors share immutable revision creation and the published-first projection.
     _save_working(
@@ -594,7 +596,7 @@ def publish_content_revision(
     db: Session,
     term: BusinessTerm,
     working: BusinessTermRevision,
-    actor: User | ApplicationPrincipal,
+    actor: User | ApplicationPrincipal | AgentPrincipal,
 ) -> None:
     # Checked publishers commit the same exact immutable content revision and catalogue projection.
     if term.working_revision_id != working.id or working.business_term_id != term.id:
@@ -624,6 +626,10 @@ def publish_content_revision(
     working.published_by_id = actor.id if isinstance(actor, User) else None
     working.publisher_application_id = (
         actor.application_id if isinstance(actor, ApplicationPrincipal) else None
+    )
+    # Publication is attributed to the independently authorized agent, never its issuer or the human owner.
+    working.publisher_agent_id = (
+        actor.agent_id if isinstance(actor, AgentPrincipal) else None
     )
     working.published_at = datetime.now(UTC).replace(tzinfo=None)
     term.published_revision_id = working.id

@@ -30,7 +30,7 @@ from app.source_systems.model import (
 from app.source_systems.scan_schemas import DomainRuleInput, PolicyInput, ScopeRuleInput
 from app.source_systems.scan_service import get_policy, preview, publish, save_draft
 from app.users.model import User
-from tests.conftest import isolated_catalogue
+from tests.conftest import application_catalogue_routing, isolated_catalogue
 from tests.core.logging_test_helpers import (
     metadata_fixture_arguments,
     production_tls_environment,
@@ -47,9 +47,12 @@ pytestmark = pytest.mark.skipif(
 def worker_catalogue():
     # Each process-start test owns a fresh schema, including after an interrupted validation session.
     suffix = uuid4().hex[:8]
-    with isolated_catalogue("_worker_" + suffix + "_test") as catalogue:
+    with (
+        isolated_catalogue("_worker_" + suffix + "_test") as catalogue,
+        application_catalogue_routing(catalogue),
+    ):
         isolated, _ = catalogue
-        # The existing database owner can create schemas but need not have CREATE ROLE privileges.
+        # Keep independent parent API sessions alongside the isolated worker's catalogue.
         yield catalogue, isolated.url.username, isolated.url.password
 
 
@@ -178,8 +181,6 @@ def test_api_startup_consumes_an_authorized_scan_in_a_separate_process(
             yield db
 
     monkeypatch.setenv("ENV", "PRODUCTION")
-    for key, value in production_tls_environment().items():
-        monkeypatch.setenv(key, value)
 
     # Keep the real worker and stdout transport, using the loopback test database in that child.
     spawn = asyncio.create_subprocess_exec
@@ -187,6 +188,12 @@ def test_api_startup_consumes_an_authorized_scan_in_a_separate_process(
     async def spawn_with_fixture_database(executable, *args, **kwargs):
         if args == ("-m", "scripts.sync_worker"):
             args = metadata_fixture_arguments(args[1])
+            # Only the child imports production configuration before selecting its fixture transport.
+            kwargs["env"] = {
+                **os.environ,
+                **(kwargs.get("env") or {}),
+                **production_tls_environment(),
+            }
         return await spawn(executable, *args, **kwargs)
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", spawn_with_fixture_database)

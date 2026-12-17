@@ -6,11 +6,29 @@ from agents import FunctionTool
 
 # Identity mapping only: signatures and business logic remain owned by actual registrations.
 TOOL_NAMES = {
+    "data_asset_update_lineage": "data_asset_update_lineage",
+    "data_asset_delete_lineage": "data_asset_delete_lineage",
+    "data_issue_list": "data_issue_list",
+    "data_issue_get_workspace": "data_issue_get_workspace",
+    "data_issue_list_evidence": "data_issue_list_evidence",
+    "data_issue_report": "data_issue_report",
+    "data_issue_add_evidence": "data_issue_add_evidence",
+    "data_issue_update_progress": "data_issue_update_progress",
+    "business_term_get_workspace": "business_term_get_workspace",
+    "business_term_update": "business_term_update",
+    "business_term_publish": "business_term_publish",
+    "glossary_create": "glossary_create",
+    "glossary_update": "glossary_update",
+    "business_term_create_draft": "business_term_create_draft",
+    "data_domain_list_responsibilities": "data_domain_list_responsibilities",
+    "data_asset_update_description": "data_asset_update_description",
+    "data_asset_update_ownership": "data_asset_update_ownership",
     "create_use_case": "use_case_create",
     "data_issue_get": "data_issue_get",
     "data_issue_search": "data_issue_search",
     "data_quality_get_check_history": "data_quality_get_check_history",
     "data_quality_list_checks": "data_quality_list_checks",
+    "data_quality_create_check": "data_quality_create_check",
     "explain_maturity_record": "data_management_analyze_maturity_record",
     "find_governance_gaps": "data_management_list_governance_gaps",
     "find_overlapping_maturity_gaps": "data_management_list_overlapping_gaps",
@@ -53,6 +71,9 @@ TOOL_NAMES = {
 
 # Explicitly requested domain wording; no legacy alias or second capability is introduced.
 TOOL_ACTION_EXCEPTIONS = {
+    "data_issue_report": "create",
+    "data_issue_add_evidence": "add",
+    "business_term_publish": "publish",
     "data_issue_find_similar": "find",
     "data_issue_add_comment": "add",
     "data_product_publish": "publish",

@@ -78,6 +78,12 @@ from app.data_quality.router import router as data_quality_router
 from app.data_use_contracts.router import router as data_use_contracts_router
 from app.discovery.router import router as public_discovery_router
 from app.domains.router import router as domains_router
+from app.external_agents.registration_router import (
+    reference_router as mcp_reference_router,
+)
+from app.external_agents.registration_router import (
+    router as external_agent_registrations_router,
+)
 from app.external_agents.router import router as external_agents_router
 from app.external_applications.asset_router import router as application_assets_router
 from app.external_applications.catalog_router import (
@@ -310,6 +316,8 @@ app.add_middleware(
     allowed_origins=mcp_settings.allowed_origins,
 )
 app.include_router(external_agents_router)
+app.include_router(external_agent_registrations_router)
+app.include_router(mcp_reference_router)
 app.include_router(external_applications_router)
 app.include_router(application_assets_router)
 app.include_router(application_catalog_router)

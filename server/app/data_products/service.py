@@ -337,11 +337,17 @@ def create_data_product(
     *,
     commit: bool = True,
     channel: Channel = "steward_ui",
+    review_on_submit: bool = True,
 ) -> DataProduct:
     # Successor creation delegates before independent-family owner nomination rules are considered.
     if isinstance(data, DataProductCreate) and data.predecessor_id is not None:
         return successor_service.create_successor(
-            data, db, current_user, channel=channel, commit=commit
+            data,
+            db,
+            current_user,
+            channel=channel,
+            commit=commit,
+            review_on_submit=review_on_submit,
         )
     # Attribute this change before any helper writes or commits.
     set_audit_actor(db, current_user)
@@ -396,7 +402,9 @@ def create_data_product(
             publication_service.publish_product_state(
                 product, db, current_user, channel=channel
             )
-        enqueue_review(product, db, current_user)
+        # Curated demo imports use the same validation without scheduling advisory reviews.
+        if review_on_submit:
+            enqueue_review(product, db, current_user)
         return commit_data_product(product, db, commit=commit)
 
 
@@ -446,6 +454,7 @@ def update_data_product(
     *,
     commit: bool = True,
     expected_revision: str | None = None,
+    review_on_submit: bool = True,
 ) -> DataProduct:
     with publication_service.publication_operation(db):
         return _update_data_product(
@@ -455,6 +464,7 @@ def update_data_product(
             current_user,
             commit=commit,
             expected_revision=expected_revision,
+            review_on_submit=review_on_submit,
         )
 
 
@@ -466,6 +476,7 @@ def _update_data_product(
     *,
     commit: bool = True,
     expected_revision: str | None = None,
+    review_on_submit: bool = True,
 ) -> DataProduct:
     # Attribute this change before any helper writes or commits.
     set_audit_actor(db, current_user)
@@ -656,7 +667,7 @@ def _update_data_product(
         )
     else:
         product.status = requested_status
-    if previous != state:
+    if review_on_submit and previous != state:
         enqueue_review(product, db, current_user)
     return commit_data_product(product, db, commit=commit)
 

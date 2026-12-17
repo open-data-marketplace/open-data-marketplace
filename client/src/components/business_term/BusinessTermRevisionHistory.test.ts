@@ -101,6 +101,19 @@ describe('BusinessTermRevisionHistory', () => {
     expect(text).toContain('Hover to preview · Click version to keep open')
   })
 
+  it('identifies an agent-authored revision independently of the human owner', async () => {
+    // Recorded integration authorship must not be reported as missing or attributed to the owner.
+    comparisonMock.mockResolvedValue({
+      ...mockupComparison,
+      newer: { ...compared(12, 2, 'draft'), created_by: null, creator_agent_id: 73 },
+    })
+    const wrapper = mountHistory()
+    await wrapper.findAll('button.business-term-history__version')[1].trigger('click')
+    await flushPromises()
+    expect(panelText()).toContain('Updated by External agent #73')
+    expect(panelText()).not.toContain('Editor not recorded')
+  })
+
   it('pins on click and closes with Escape, returning focus to the version', async () => {
     comparisonMock.mockResolvedValue(mockupComparison)
     const wrapper = mountHistory()

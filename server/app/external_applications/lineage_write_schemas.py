@@ -57,10 +57,9 @@ class ApplicationLineageWrite(BaseModel):
     transformation: ImportTransformation | None = None
 
 
-class ApplicationOwnedLineage(BaseModel):
-    # The receipt exposes resolved identities and application ownership, never provider metadata.
+class LineageWriteReceipt(BaseModel):
+    # Both integrations receive resolved endpoints without raw provider metadata.
     id: int
-    application_id: int
     domain_id: int
     source: ApplicationRelatedAsset
     target: ApplicationRelatedAsset
@@ -68,3 +67,13 @@ class ApplicationOwnedLineage(BaseModel):
     transformation: ImportTransformation | None
     created_at: datetime
     updated_at: datetime
+
+
+class ApplicationOwnedLineage(LineageWriteReceipt):
+    # Application receipts retain their existing owner field.
+    application_id: int
+
+
+class AgentOwnedLineage(LineageWriteReceipt):
+    # Agent IDs belong to a different producer namespace from application IDs.
+    agent_id: int

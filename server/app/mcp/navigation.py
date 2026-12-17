@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.assets.model import Asset
-from app.authorization.agent_scope import agent_asset_scope
+from app.authorization.agent_scope import agent_asset_scope, scoped_agent_session
 from app.authorization.principal import AgentPrincipal, Principal
 from app.data_issues import service as issues
 from app.data_issues.schemas import (
@@ -22,12 +22,14 @@ from app.data_issues.schemas import (
 )
 from app.data_quality import scoring
 from app.data_quality import service as quality
+from app.data_quality.check_ownership import AGENT_CHECK_PROVIDER, agent_check_instance
 from app.data_quality.model import (
     DataQualityCheck,
     DataQualityExecution,
     DataQualityResult,
 )
 from app.data_quality.schemas import DataQualityCheckRead, DataQualityResultRead
+from app.external_agents.service import current_agent
 from app.users.model import User
 
 NAVIGATION_TOOLS = frozenset(
@@ -328,9 +330,31 @@ def _bounded(model: BaseModel, omitted: list[str], path: str) -> dict:
 
 
 def _check(db: Session, actor: Principal, identity: int) -> DataQualityCheckRead:
-    # A known Check ID does not confer access to its Asset.
-    check = quality.read_check(db, identity)
-    _asset(db, actor, check.asset_id)
+    # An agent-owned receipt can reach a Check on an unlinked Asset through the exact-domain policy.
+    if isinstance(actor, AgentPrincipal):
+        check_key = db.execute(
+            select(
+                DataQualityCheck.asset_id,
+                DataQualityCheck.provider,
+                DataQualityCheck.external_instance,
+            ).where(DataQualityCheck.id == identity)
+        ).one_or_none()
+        if check_key is None:
+            raise HTTPException(404, "Data Quality check not found")
+        if (
+            check_key.provider == AGENT_CHECK_PROVIDER
+            and check_key.external_instance == agent_check_instance(actor.agent_id)
+        ):
+            fresh = current_agent(db, actor, {"data_quality_get_check_history"})
+            check = quality.read_check(db, identity, owner=fresh)
+        else:
+            # Other Checks retain the established Product-membership catalogue boundary.
+            with scoped_agent_session(db, actor):
+                _asset(db, actor, check_key.asset_id)
+                check = quality.read_check(db, identity)
+    else:
+        check = quality.read_check(db, identity)
+        _asset(db, actor, check.asset_id)
     outcome = db.scalar(
         select(scoring.check_outcome_expression(datetime.now(UTC).replace(tzinfo=None)))
         .select_from(DataQualityCheck)

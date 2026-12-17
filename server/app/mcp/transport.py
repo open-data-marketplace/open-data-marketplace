@@ -3,11 +3,14 @@
 import logging
 from asyncio import CancelledError
 from collections.abc import Awaitable, Callable
+from functools import partial
 from time import perf_counter
 from typing import get_type_hints
 from uuid import uuid4
 
+import anyio
 import structlog
+from fastapi import HTTPException
 from fastmcp import FastMCP
 from fastmcp.exceptions import NotFoundError, ToolError
 from fastmcp.exceptions import ValidationError as FastMCPValidationError
@@ -15,7 +18,8 @@ from fastmcp.server.dependencies import get_http_request
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from fastmcp.tools import FunctionTool, ToolResult
 from fastmcp.utilities.json_schema import compress_schema
-from mcp.types import CallToolRequestParams, ToolAnnotations
+from mcp.shared.exceptions import MCPError
+from mcp.types import INVALID_PARAMS, CallToolRequestParams, ToolAnnotations
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app.core.logging import safe_exception_evidence
@@ -87,6 +91,45 @@ class SafeToolValidation(Middleware):
             if execution_context is None:
                 raise RuntimeError("MCP tool validation requires an execution context.")
             tool = await execution_context.fastmcp.get_tool(requested)
+            # The public middleware boundary preserves protocol errors in the installed SDK.
+            # Agent visibility is checked before schema validation; services still reauthorize execution.
+            try:
+                http_request = get_http_request()
+                authorization = http_request.headers.get("authorization")
+            except RuntimeError:
+                http_request = None
+                authorization = None
+            from app.mcp import service
+            from app.mcp.navigation import safe_error
+
+            try:
+                visible = (
+                    await anyio.to_thread.run_sync(
+                        partial(
+                            service.agent_tool_lookup,
+                            authorization,
+                            requested,
+                            registered=tool is not None,
+                            correlation_id=invocation_id,
+                        )
+                    )
+                    if authorization is not None
+                    else tool is not None
+                )
+            except HTTPException as error:
+                raise MarketplaceToolError(
+                    safe_error(error.status_code).model_dump_json(), error.status_code
+                ) from None
+            except Exception:
+                # Authentication or required receipt failures must fail closed without leaking infrastructure details.
+                raise MarketplaceToolError(
+                    safe_error(500, invocation_id).model_dump_json(), 500, invocation_id
+                ) from None
+            if not visible:
+                # Direct Python lookup retains its SDK exception; real MCP requests use JSON-RPC errors.
+                if http_request is None and execution_context.request_context is None:
+                    raise NotFoundError("Tool not found or not available.")
+                raise MCPError(INVALID_PARAMS, "Tool not found or not available.")
             if tool is not None:
                 fields["tool_name"] = tool.name
                 tool_log.debug("mcp.tool_started", **fields)
@@ -146,7 +189,11 @@ class SafeToolValidation(Middleware):
         duration = (perf_counter() - started) * 1000
         reason = None
         error: BaseException = exc
-        if isinstance(exc, NotFoundError):
+        if (
+            isinstance(exc, NotFoundError)
+            or isinstance(exc, MCPError)
+            and exc.code == INVALID_PARAMS
+        ):
             reason = "unknown_tool"
         elif isinstance(exc, MarketplaceToolError):
             status = exc.status_code

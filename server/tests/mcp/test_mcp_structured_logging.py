@@ -26,6 +26,7 @@ def test_mounted_mcp_tool_receipts(mounted_client, monkeypatch, capfd):
     configure_logging()
     negotiate(mounted_client, "2025-03-26")
     monkeypatch.setattr(service, "agent_tool_grants", lambda _: None)
+    monkeypatch.setattr(service, "agent_tool_lookup", lambda *a, **k: k["registered"])
     monkeypatch.setattr(service, "catalog_relationship_grants", lambda *a: set())
     tools = response_body(
         mounted_client.post(
@@ -85,7 +86,8 @@ def test_mounted_mcp_tool_receipts(mounted_client, monkeypatch, capfd):
                 },
             },
         )
-        return response.headers["X-Request-ID"], response_body(response)["result"]
+        body = response_body(response)
+        return response.headers["X-Request-ID"], body.get("result", body)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         first, second = list(pool.map(lambda n: call(n, str(n)), (10, 11)))
@@ -93,8 +95,9 @@ def test_mounted_mcp_tool_receipts(mounted_client, monkeypatch, capfd):
     failed = call(13, "failed")
     bad = call(14, "bad", source="private-invalid-argument")
     unknown = call(15, "unknown", tool="private-unknown-tool")
-    for _, result in (denied, failed, bad, unknown):
+    for _, result in (denied, failed, bad):
         assert result["isError"] is True
+    assert unknown[1]["error"]["code"] == -32602
     captured = capfd.readouterr()
     assert "private-" not in captured.out + captured.err
     rows = [json.loads(line) for line in captured.out.splitlines()]

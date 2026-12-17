@@ -87,7 +87,13 @@ def list_predecessors(
 
 
 def create_successor(
-    data: DataProductCreate, db: Session, actor: User, *, channel: Channel, commit: bool
+    data: DataProductCreate,
+    db: Session,
+    actor: User,
+    *,
+    channel: Channel,
+    commit: bool,
+    review_on_submit: bool = True,
 ) -> DataProduct:
     # Selecting a predecessor stages the established Build proposal; publication still requires fresh acknowledgement.
     assert data.predecessor_id is not None
@@ -151,7 +157,9 @@ def create_successor(
         product = db.get(DataProduct, created.id)
         assert product is not None
         product.icon = data.icon
-        enqueue_review(product, db, actor)
+        # Review the final proposal after applying its caller-supplied icon.
+        if review_on_submit:
+            enqueue_review(product, db, actor)
         if commit:
             db.commit()
             db.refresh(product)
