@@ -76,13 +76,8 @@ from app.business_terms.schemas import (
 )
 from app.business_values.model import BusinessValue
 from app.business_values.schemas import BusinessValueResponse
-from app.classifications.discovery import (
-    ClassificationDiscoveryCounts,
-    ClassificationDiscoveryFacets,
-    ClassificationDiscoveryPage,
-    ClassifiedResultItem,
-)
-from app.classifications.model import Classification, ClassificationAssignment
+from app.classifications.discovery import ClassificationDiscoveryPage
+from app.classifications.model import Classification
 from app.classifications.schemas import (
     BatchRequest,
     ClassificationDiscoveryFilters,
@@ -158,10 +153,8 @@ from app.relationships.schemas import (
 )
 from app.search.schemas import (
     SearchEntityType,
-    SearchFilterOption,
     SearchResponse,
     SearchResultItem,
-    SearchStatusOption,
 )
 from app.source_systems import browser_service as source_browser
 from app.source_systems import public_service as public_sources
@@ -361,7 +354,10 @@ def domains(
     if root_only:
         statement = statement.where(Domain.parent_domain_id.is_(None))
     return [
-        c.domain(row) for row in c.db.scalars(statement.offset(offset).limit(limit))
+        c.domain(row)
+        for row in c.db.scalars(
+            statement.order_by(Domain.id).offset(offset).limit(limit)
+        )
     ]
 
 
@@ -384,7 +380,9 @@ def products(c: Catalogue, offset: Offset = 0, limit: Limit = 100):
     # Public mode selects published Products. Classification describes governance, independent of discovery.
     return [
         c.product(row)
-        for row in c.db.scalars(c.query("data_product").offset(offset).limit(limit))
+        for row in c.db.scalars(
+            c.query("data_product").order_by(DataProduct.id).offset(offset).limit(limit)
+        )
     ]
 
 
@@ -471,7 +469,7 @@ def product_assets(identity: int, c: Catalogue, offset: Offset = 0, limit: Limit
             c.visibility.clause("data_asset"),
         )
     )
-    page = c.db.execute(query.offset(offset).limit(limit)).all()
+    page = c.db.execute(query.order_by(Asset.id).offset(offset).limit(limit)).all()
     product = c.db.get(DataProduct, identity)
     assert product is not None
     # Public sharing badges disclose only independently published siblings, never private draft identities.
@@ -543,7 +541,10 @@ def glossaries(
         )
     if domain_id is not None:
         query = query.where(Glossary.domain_id == domain_id)
-    return [c.glossary(row) for row in c.db.scalars(query.offset(offset).limit(limit))]
+    return [
+        c.glossary(row)
+        for row in c.db.scalars(query.order_by(Glossary.id).offset(offset).limit(limit))
+    ]
 
 
 @router.get("/glossaries/{identity}", response_model=GlossaryResponse)
@@ -586,6 +587,7 @@ def children(identity: int, c: Catalogue, offset: Offset = 0, limit: Limit = 25)
         for row in c.db.scalars(
             c.query("glossary")
             .where(Glossary.glossary_parent_id == identity)
+            .order_by(Glossary.id)
             .offset(offset)
             .limit(limit)
         )
@@ -1059,7 +1061,7 @@ def entity_tags(
         )
     )
     return TagPage(
-        items=list(c.db.scalars(query.offset(offset).limit(limit))),
+        items=list(c.db.scalars(query.order_by(Tag.id).offset(offset).limit(limit))),
         total=c.count(query),
     )
 
@@ -1696,7 +1698,7 @@ def cde_assets(identity: int, c: Catalogue, offset: Offset = 0, limit: Limit = 2
     )
     return [
         CatalogueSummary(id=row.id, name=row.name)
-        for row in c.db.scalars(query.offset(offset).limit(limit))
+        for row in c.db.scalars(query.order_by(Asset.id).offset(offset).limit(limit))
     ]
 
 
@@ -1888,138 +1890,7 @@ def classified_search(
     code = code.upper().replace("-", "_")
     if code not in {"PUBLIC", "INTERNAL", "CONFIDENTIAL", "HIGHLY_CONFIDENTIAL"}:
         raise HTTPException(404, "Classification not found")
-    public = c.search_relation(include_tags=True)
-    effective = c.visibility.effective
-    query = (
-        select(public)
-        .join(
-            effective,
-            (effective.c.target_id == public.c.id)
-            & (effective.c.target_type == func.upper(public.c.entity_type)),
-        )
-        .where(
-            public.c.entity_type.in_(
-                ["data_product", "data_asset", "critical_data_element", "tag"]
-            )
-        )
-    )
-    if code != "PUBLIC":
-        query = query.where(false())
-    if filters.search:
-        query = query.where(
-            public.c.title.icontains(filters.search, autoescape=True)
-            | public.c.description.icontains(filters.search, autoescape=True)
-        )
-    if filters.mode == "direct" or filters.classification_origin == "direct":
-        query = query.where(
-            public.c.id.in_(
-                select(ClassificationAssignment.target_id).where(
-                    ClassificationAssignment.target_type
-                    == func.upper(public.c.entity_type)
-                )
-            )
-        )
-    elif filters.classification_origin == "inherited":
-        query = query.where(effective.c.is_inherited == 1)
-    if filters.domain_ids:
-        query = query.where(public.c.domain_id.in_(filters.domain_ids))
-    if filters.source_system_ids or filters.owner_ids:
-        query = query.where(false())
-    if filters.asset_types:
-        query = query.where(
-            public.c.entity_type == "data_asset",
-            public.c.id.in_(
-                select(Asset.id)
-                .join(AssetType, AssetType.id == Asset.asset_type_id)
-                .where(AssetType.code.in_(filters.asset_types))
-            ),
-        )
-    base = query.subquery()
-    grouped = dict(
-        c.db.execute(
-            select(base.c.entity_type, func.count()).group_by(base.c.entity_type)
-        ).all()
-    )
-    if filters.entity_type:
-        query = query.where(public.c.entity_type == filters.entity_type)
-    if filters.content_types:
-        query = query.where(public.c.entity_type.in_(filters.content_types))
-    order = {
-        "updated": public.c.updated_at.desc(),
-        "name-asc": public.c.title.asc(),
-        "name-desc": public.c.title.desc(),
-    }[filters.sort]
-    rows = c.db.execute(
-        query.order_by(order, public.c.id).offset(filters.offset).limit(filters.limit)
-    ).mappings()
-    # Only approved context names appear in filter options; personal/source facets stay absent.
-    domain_options = [
-        SearchFilterOption(id=identity, label=name, count=count)
-        for identity, name, count in c.db.execute(
-            select(Domain.id, Domain.name, func.count())
-            .join(base, base.c.domain_id == Domain.id)
-            .where(c.visibility.clause("domain"))
-            .group_by(Domain.id, Domain.name)
-            .order_by(Domain.name)
-        )
-    ]
-    asset_options = [
-        SearchStatusOption(value=code, count=count)
-        for code, count in c.db.execute(
-            select(AssetType.code, func.count())
-            .join(Asset, Asset.asset_type_id == AssetType.id)
-            .join(base, (base.c.id == Asset.id) & (base.c.entity_type == "data_asset"))
-            .group_by(AssetType.code)
-            .order_by(AssetType.code)
-        )
-    ]
-    return ClassificationDiscoveryPage(
-        query=filters.search,
-        total=c.count(query),
-        counts=ClassificationDiscoveryCounts(
-            data_assets=grouped.get("data_asset", 0),
-            data_products=grouped.get("data_product", 0),
-            critical_data_elements=grouped.get("critical_data_element", 0),
-            tags=grouped.get("tag", 0),
-            business_terms=0,
-            domains=0,
-            use_cases=0,
-            glossaries=0,
-            users=0,
-        ),
-        results=[
-            ClassifiedResultItem(
-                **dict(row),
-                effective_classification="PUBLIC",
-                direct_classification="PUBLIC"
-                if c.db.scalar(
-                    select(ClassificationAssignment.id).where(
-                        ClassificationAssignment.target_type
-                        == row["entity_type"].upper(),
-                        ClassificationAssignment.target_id == row["id"],
-                    )
-                )
-                is not None
-                else None,
-                is_inherited=bool(
-                    c.db.scalar(
-                        select(effective.c.is_inherited).where(
-                            effective.c.target_type == row["entity_type"].upper(),
-                            effective.c.target_id == row["id"],
-                        )
-                    )
-                ),
-            )
-            for row in rows
-        ],
-        facets=ClassificationDiscoveryFacets(
-            domains=domain_options,
-            source_systems=[],
-            owners=[],
-            statuses=[],
-            asset_types=asset_options,
-        ),
-    )
+    return c.classified_search(code, filters)
 
 
 def public_relationship_query(c: PublicCatalogue):

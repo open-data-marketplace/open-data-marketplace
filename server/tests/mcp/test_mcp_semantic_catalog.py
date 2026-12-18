@@ -271,10 +271,17 @@ def test_catalogue_export_matches_live_registration_and_semantics(
     # Reports are generated on demand from the live catalogue for the requested directory.
     import sys
 
-    from app.mcp.catalog_export import main, render
+    from app.mcp.catalog_export import main, render, render_handbook
 
     monkeypatch.setattr(sys, "argv", ["catalog_export", "--directory", str(tmp_path)])
     main()
+    # Guide authors to each real authentication path and the pooled replay tests.
+    handbook = render_handbook(REGISTRY)
+    assert "runtime.run_authenticated" not in handbook
+    assert "service.run_authenticated" in handbook
+    assert "service.authenticate_independent_read" in handbook
+    creation = handbook.split("### `use_case_create`", 1)[1].split("### `", 1)[0]
+    assert "tests/mcp/test_mcp_logging_pool_mysql.py" in creation
     expected = render(REGISTRY)
     assert {file.name for file in tmp_path.iterdir()} == set(expected)
     for name, content in expected.items():

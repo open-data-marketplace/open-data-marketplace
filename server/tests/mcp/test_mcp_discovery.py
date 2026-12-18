@@ -1,6 +1,5 @@
 import asyncio
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -10,6 +9,8 @@ from sqlalchemy.dialects import postgresql
 
 from app.business_terms.models.term import BusinessTerm
 from app.core.database import model_registry  # noqa: F401
+from app.domains.model import Domain
+from app.glossaries.model import Glossary
 from app.mcp import service
 from app.mcp.config import McpSettings, settings
 from app.mcp.schemas import (
@@ -19,7 +20,6 @@ from app.mcp.schemas import (
 )
 from app.mcp.tools import mcp
 from app.search import service as search_service
-from app.search.schemas import SearchResultItem
 from app.users.model import User
 
 
@@ -131,9 +131,7 @@ def test_related_entity_traversal_rejects_unknown_relationship_filter() -> None:
     assert error.value.status_code == 422
 
 
-def test_business_term_summary_includes_its_domain_name(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_business_term_summary_includes_its_domain_name() -> None:
     term = BusinessTerm(
         id=8,
         glossary_id=3,
@@ -144,23 +142,12 @@ def test_business_term_summary_includes_its_domain_name(
         published_revision_id=None,
         working_revision_id=None,
     )
-    glossary = SimpleNamespace(id=3, name="Sales", domain_id=2)
-    domain = SimpleNamespace(id=2, name="Commercial")
-    owner = SimpleNamespace(id=5, firstname="Ada", lastname="Lovelace", username="ada")
-    db = MagicMock()
-    db.get.side_effect = [domain, owner]
-    db.scalars.return_value = []
-    monkeypatch.setattr(
-        service.business_term_service, "readable_term", lambda *_args: term
-    )
-    monkeypatch.setattr(
-        service.glossary_service, "get_readable_glossary", lambda *_args: glossary
-    )
-
+    glossary = Glossary(id=3, name="Sales", domain_id=2)
+    domain = Domain(id=2, name="Commercial")
+    owner = User(id=5, firstname="Ada", lastname="Lovelace", username="ada")
+    # Rendering an authorized summary needs no additional catalogue reads.
     result = service._term_summary(
-        SearchResultItem(entity_type="business_term", id=8, title="Customer"),
-        db,
-        User(id=5, role="guest"),
+        service.business_term_service.ReadableTerm(term, glossary, domain, owner), []
     )
 
     assert result.domain_id == 2

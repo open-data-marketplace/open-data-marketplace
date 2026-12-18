@@ -1,7 +1,7 @@
 """Durable mapper jobs using the synchronization worker's process conventions."""
 
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 from fastapi import HTTPException
 from openai import APIError, APITimeoutError, RateLimitError
@@ -15,6 +15,7 @@ from app.audit.context import AuditContext, bind_audit_context
 from app.business_terms.asset_mapping import BusinessTermAssetMapping
 from app.core.database.locks import AdvisoryLock
 from app.core.database.session import SessionLocal, engine
+from app.glossaries.ai_mapping import lifecycle
 from app.glossaries.ai_mapping.context import (
     MappingContext,
     batches,
@@ -30,7 +31,6 @@ from app.glossaries.ai_mapping.timeouts import (
     expire_if_due,
     remaining_execution_seconds,
     start_analysis,
-    timeout_code,
     utc_now,
 )
 from app.glossaries.collection_mapping.model import CollectionMappingAnalysis
@@ -58,66 +58,11 @@ def validated_candidates(
     return valid, invalid
 
 
-def _lock_analysis(
-    db: Session,
-    row: MappingAnalysis | CollectionMappingAnalysis | PhysicalMappingAnalysis,
-) -> bool:
-    # Clearing a run wins before the next provider call or progress write.
-    exists = db.scalar(
-        select(type(row))
-        .where(type(row).id == row.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    if exists is None:
-        db.rollback()
-        return False
-    if expire_if_due(row):
-        db.commit()
-        return False
-    if row.status not in {"queued", "running"}:
-        db.rollback()
-        return False
-    return True
-
-
-def _finish(
-    db: Session,
-    row: MappingAnalysis | CollectionMappingAnalysis | PhysicalMappingAnalysis,
-    code: str | None = None,
-) -> None:
-    # Only successful traversal of every batch can be reported as completed.
-    if not _lock_analysis(db, row):
-        return
-    if code:
-        row.failure_code = code
-    row.status = (
-        ("incomplete" if row.completed_batches else "failed")
-        if row.failure_code or row.failed_batches
-        else "completed"
-    )
-    row.completed_at = datetime.now(UTC).replace(tzinfo=None)
-    db.commit()
-
-
-def _commit_progress(
-    db: Session,
-    row: MappingAnalysis | CollectionMappingAnalysis | PhysicalMappingAnalysis,
-) -> bool:
-    # Scope construction and proposal validation also consume the execution budget.
-    if timeout_code(row) is not None:
-        db.rollback()
-        _finish(db, row, "execution_timeout")
-        return False
-    db.commit()
-    return True
-
-
 def run_analysis(
     db: Session, row: MappingAnalysis, should_stop: Callable[[], bool]
 ) -> None:
     # Read and authorize catalogue context in a short transaction before any provider call.
-    if not _lock_analysis(db, row):
+    if not lifecycle.lock_analysis(db, row):
         return
     start_analysis(row)
     settings = agent_settings()
@@ -128,7 +73,7 @@ def run_analysis(
         context = build_context(db, row.glossary_id, row.asset_id, actor)
         work = batches(context, settings.max_context_characters)
     except HTTPException as error:
-        _finish(
+        lifecycle.finish_analysis(
             db,
             row,
             "authorization_changed"
@@ -140,32 +85,32 @@ def run_analysis(
     row.term_count = len(context.terms)
     row.asset_count = len(context.assets)
     row.total_batches = len(work)
-    if not _commit_progress(db, row):
+    if not lifecycle.commit_progress(db, row):
         return
     if not settings.ready:
-        _finish(db, row, "provider_unavailable")
+        lifecycle.finish_analysis(db, row, "provider_unavailable")
         return
     # Freeze the queued model identity even when defaults change while jobs wait.
     settings = settings.model_copy(update={"model": row.model_identifier})
     if settings.provider != row.provider:
-        _finish(db, row, "provider_configuration_changed")
+        lifecycle.finish_analysis(db, row, "provider_configuration_changed")
         return
     provider = generation_provider(settings)
     seen = set(context.existing)
     for term_ids, asset_ids, payload in work:
-        if not _lock_analysis(db, row):
+        if not lifecycle.lock_analysis(db, row):
             return
         if should_stop():
-            _finish(db, row, "worker_interrupted")
+            lifecycle.finish_analysis(db, row, "worker_interrupted")
             return
         try:
             # Settings and requester authority are fresh before each external generation batch.
             db.refresh(actor)
             require_generation(db, row.glossary_id, actor)
         except HTTPException:
-            _finish(db, row, "authorization_changed")
+            lifecycle.finish_analysis(db, row, "authorization_changed")
             return
-        if not _commit_progress(db, row):
+        if not lifecycle.commit_progress(db, row):
             return
         # Provider calls run with no active Session transaction and only allowlisted metadata.
         try:
@@ -181,7 +126,7 @@ def run_analysis(
                 generated, set(term_ids), set(asset_ids), seen
             )
         except TimeoutError:
-            _finish(db, row, "execution_timeout")
+            lifecycle.finish_analysis(db, row, "execution_timeout")
             return
         except APITimeoutError:
             code = "provider_timeout"
@@ -192,30 +137,30 @@ def run_analysis(
         except APIError:
             code = "provider_error"
         else:
-            if not _lock_analysis(db, row):
+            if not lifecycle.lock_analysis(db, row):
                 return
             try:
                 _store(db, row, context, candidates)
             except HTTPException:
                 db.rollback()
-                if _lock_analysis(db, row):
-                    _finish(db, row, "authorization_changed")
+                if lifecycle.lock_analysis(db, row):
+                    lifecycle.finish_analysis(db, row, "authorization_changed")
                 return
             seen.update((c.business_term_id, c.asset_id) for c in candidates)
             row.completed_batches += 1
             if invalid:
                 row.failed_batches += 1
                 row.failure_code = "invalid_candidate_ids"
-            if not _commit_progress(db, row):
+            if not lifecycle.commit_progress(db, row):
                 return
             continue
-        if not _lock_analysis(db, row):
+        if not lifecycle.lock_analysis(db, row):
             return
         row.failed_batches += 1
         row.failure_code = code
-        if not _commit_progress(db, row):
+        if not lifecycle.commit_progress(db, row):
             return
-    _finish(db, row)
+    lifecycle.finish_analysis(db, row)
 
 
 def _store(
@@ -306,7 +251,7 @@ def process_next_mapping(*, should_stop: Callable[[], bool] | None = None) -> bo
                     for orphan in db.scalars(
                         select(model).where(model.status == "running")
                     ).all():
-                        _finish(db, orphan, "worker_lost")
+                        lifecycle.finish_analysis(db, orphan, "worker_lost")
                     now = utc_now()
                     expired = db.scalars(
                         select(model)
@@ -337,7 +282,7 @@ def process_next_mapping(*, should_stop: Callable[[], bool] | None = None) -> bo
                     db.rollback()
                     return False
                 row = min(queued, key=lambda item: item.created_at)
-                if not _lock_analysis(db, row):
+                if not lifecycle.lock_analysis(db, row):
                     return True
                 start_analysis(row)
                 db.commit()

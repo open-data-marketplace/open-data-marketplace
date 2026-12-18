@@ -16,7 +16,10 @@ from app.data_use_contracts.bundle_scope import (
     validate_bundle_decisions,
 )
 from app.data_use_contracts.models import DataUseContract, DataUseContractRevision
-from app.data_use_contracts.native_types import column_metadata
+from app.data_use_contracts.native_types import (
+    load_column_attributes,
+    resolve_column_metadata,
+)
 from app.data_use_contracts.odcs_extension import (
     ASSET_PROPERTY,
     SCOPE_PROPERTY,
@@ -106,6 +109,10 @@ def generate_initial_document(
     codes = effective_codes(
         db, {asset.id for table in tables for asset in (table.table, *table.columns)}
     )
+    # Fetch physical attributes across the entire selection, including shared columns.
+    attributes = load_column_attributes(
+        db, (column.id for table in tables for column in table.columns)
+    )
     bindings, objects, decisions = [], [], []
     servers: dict[str, dict[str, JsonValue]] = {}
     for selected in tables:
@@ -127,7 +134,7 @@ def generate_initial_document(
         for column in selected.columns:
             column_location = resolve_location(column, table.source_system)
             validate_column_location(column_location, location)
-            native, logical, nullable = column_metadata(db, column)
+            native, logical, nullable = resolve_column_metadata(column, attributes)
             identity = AssetIdentity(
                 data_product_id=selected.data_product_id,
                 table_asset_id=table.id,

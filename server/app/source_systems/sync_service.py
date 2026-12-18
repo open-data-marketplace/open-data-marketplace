@@ -2,7 +2,7 @@
 
 import logging
 from collections import Counter
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import ExitStack, closing, contextmanager
 from dataclasses import replace
 from datetime import timedelta
@@ -307,15 +307,27 @@ def _running(
 
 
 @measured_phase("preparation")
-def _prepare(
+def prepare_scan(
     run_id: int,
-    factory: SessionFactory,
+    *,
+    lease: RunLease,
+    session_factory: SessionFactory,
     registry: ConnectorRegistry,
     settings: JobSettings,
-    should_stop: Callable[[], bool],
-    lease: RunLease,
 ) -> tuple[RunContext, MetadataConnector]:
-    with factory() as db, db.begin():
+    """Prepare a claimed Source System scan for a coordinator or Unity catalog worker.
+
+    Supply the current claim for this run and a factory for fresh scanner sessions.
+    The coordinator persists the resolved scope under its commit fence. A catalog
+    worker must hold a live child attempt in the accepted discovery epoch. It reads
+    the parent's pinned inputs and rolls back without publishing scope changes.
+
+    A stale or stopped claim raises LeaseLost or ScanCancelled at the entry fence.
+    The preparation session closes before connector construction. The caller owns
+    the returned connector, maintains the lease and must still fence subsequent
+    work. The detached context alone never authorizes a write.
+    """
+    with session_factory() as db, db.begin():
         db.info["scan_commit_purpose"] = "prepare"
         run = _running(db, run_id, lease, load_payload=True)
         system = db.get(SourceSystem, run.source_system_id)
@@ -547,7 +559,7 @@ def _prepare(
         password=decrypt_password(ciphertext) if ciphertext else SecretStr(""),
         source_system_code=context.source_code,
         batch_size=settings.batch_size,
-        is_cancelled=should_stop,
+        is_cancelled=lease.stop_provider_read,
         connection_timeout=settings.connection_timeout_seconds,
     )
 
@@ -567,7 +579,7 @@ def _prepare(
             configuration.port,
             decrypt_password(ciphertext) if ciphertext else SecretStr(""),
             configuration.connection_options_json,
-            should_stop,
+            lease.stop_provider_read,
             connection_timeout=settings.connection_timeout_seconds,
             catalogs=context.scope.catalogs,
         )
@@ -983,6 +995,133 @@ def _batch(
     return counts
 
 
+def _eligible_missing_assets(
+    candidates: Sequence[Asset],
+    context: RunContext,
+    source: SourceSystem,
+    enumerations: list[DiscoveryEnumeration],
+    missing_roots: set[str],
+    absent_containers: set[str],
+    root_population_complete: bool,
+) -> list[Asset]:
+    # Only connector-owned metadata inside the certified scope can transition to missing.
+    scoped = []
+    for asset in candidates:
+        owner = (asset.metadata_json or {}).get(OWNERSHIP_KEY, {})
+        if not isinstance(owner, dict) or not context.policy.includes_missing(
+            asset.asset_type.code,
+            asset.external_qualified_name or "",
+            owner,
+            missing_roots,
+        ):
+            continue
+        name = asset.external_qualified_name or ""
+        covered = (
+            root_population_complete and asset.asset_type.code == "catalog"
+        ) or any(
+            name == parent or name.startswith(parent + "/")
+            for parent in absent_containers
+        )
+        if (
+            enumerations
+            and not covered
+            and not any(
+                item.covers(name, asset.asset_type.code) for item in enumerations
+            )
+        ):
+            continue
+        decision = evaluate(
+            context.evaluation,
+            chain_for_name(
+                source,
+                asset.external_qualified_name,
+                asset.asset_type.code,
+            ),
+            context.source_domain_id,
+        )
+        if decision.eligible and asset.scan_eligible:
+            scoped.append(asset)
+    return scoped
+
+
+def _reconcile_missing(
+    db: Session,
+    context: RunContext,
+    run: SourceSystemSyncRun,
+    source: SourceSystem,
+    enumerations: list[DiscoveryEnumeration],
+    missing_roots: set[str],
+    absent_containers: set[str],
+    root_population_complete: bool,
+) -> None:
+    from app.assets.history_service import WINDOW_SIZE, finalize_history_unit
+    from app.source_systems.scope_history import ScopeHistoryBatch
+
+    # Limit the locked population to the types and roots authorized by this scan.
+    type_ids = list(
+        db.scalars(
+            select(AssetType.id).where(
+                AssetType.code.in_(context.policy.included_types),
+            )
+        )
+    )
+    prefixes = context.policy.roots(missing_roots)
+
+    run.assets_marked_missing = 0
+    # Read, check and seal one ordered window at a time under the same claim.
+    with closing(
+        sync.unseen_asset_windows(
+            db,
+            context.source_id,
+            sync_started_at=context.started_at,
+            window_size=WINDOW_SIZE,
+            asset_type_ids=type_ids,
+            qualified_name_roots=prefixes if missing_roots else [],
+        )
+    ) as windows:
+        for candidates in windows:
+            if context.lease.should_stop():
+                raise ScanCancelled()
+            window = _eligible_missing_assets(
+                candidates,
+                context,
+                source,
+                enumerations,
+                missing_roots,
+                absent_containers,
+                root_population_complete,
+            )
+            if not window:
+                continue
+            identifiers = [asset.id for asset in window]
+            ScopeHistoryBatch(
+                db,
+                run,
+                source,
+                context.namespace_kinds,
+            ).missing(window)
+            run.assets_marked_missing += sync.mark_assets_missing(db, window)
+            db.execute(
+                update(DiscoveredContainer)
+                .where(
+                    DiscoveredContainer.source_system_id == context.source_id,
+                    DiscoveredContainer.imported_asset_id.in_(identifiers),
+                )
+                .values(
+                    enumeration_complete=False,
+                    diagnostics={
+                        "state": "missing",
+                        "run_id": context.run_id,
+                    },
+                )
+            )
+            finalize_history_unit(
+                db,
+                asset_ids=identifiers,
+                seal_source_id=context.source_id,
+            )
+
+
 @measured_phase("finalization")
 @measured_phase("reconciliation")
 def _finish(
@@ -1057,6 +1196,8 @@ def _finish(
                 for root in context.policy.roots(scope_roots)
             ]
         if not prepared:
+            # Retain this fenced Source throughout evaluation and scope history writes.
+            source = db.get_one(SourceSystem, context.source_id)
             # Positive parent absence covers retained descendants; permissions and requested scopes are still checked per Asset.
             missing_roots, absent_containers, root_population_complete = (
                 context.policy.missing_boundaries(
@@ -1068,99 +1209,39 @@ def _finish(
                 if enumerations
                 else complete and not warning
             ):
-                type_ids = list(
-                    db.scalars(
-                        select(AssetType.id).where(
-                            AssetType.code.in_(context.policy.included_types),
-                        )
-                    )
-                )
-                prefixes = context.policy.roots(missing_roots)
-                candidates = sync.find_unseen_assets(
+                _reconcile_missing(
                     db,
-                    context.source_id,
-                    sync_started_at=context.started_at,
-                    asset_type_ids=type_ids,
-                    qualified_name_roots=prefixes if missing_roots else [],
+                    context,
+                    run,
+                    source,
+                    enumerations,
+                    missing_roots,
+                    absent_containers,
+                    root_population_complete,
                 )
-                scoped = []
-                for asset in candidates:
-                    owner = (asset.metadata_json or {}).get(OWNERSHIP_KEY, {})
-                    if not isinstance(
-                        owner, dict
-                    ) or not context.policy.includes_missing(
-                        asset.asset_type.code,
-                        asset.external_qualified_name or "",
-                        owner,
-                        missing_roots,
-                    ):
-                        continue
-                    name = asset.external_qualified_name or ""
-                    covered = (
-                        root_population_complete and asset.asset_type.code == "catalog"
-                    ) or any(
-                        name == parent or name.startswith(parent + "/")
-                        for parent in absent_containers
-                    )
-                    if (
-                        enumerations
-                        and not covered
-                        and not any(
-                            item.covers(name, asset.asset_type.code)
-                            for item in enumerations
-                        )
-                    ):
-                        continue
-                    decision = evaluate(
-                        context.evaluation,
-                        chain_for_name(
-                            db.get_one(SourceSystem, context.source_id),
-                            asset.external_qualified_name,
-                            asset.asset_type.code,
-                        ),
-                        context.source_domain_id,
-                    )
-                    if decision.eligible and asset.scan_eligible:
-                        scoped.append(asset)
-                run.assets_marked_missing = 0
-                # Each ordered window has its final Asset state; retain one atomic scan completion.
-                for offset in range(0, len(scoped), WINDOW_SIZE):
-                    window = scoped[offset : offset + WINDOW_SIZE]
-                    identifiers = [asset.id for asset in window]
-                    from app.source_systems.scope_history import ScopeHistoryBatch
-
-                    ScopeHistoryBatch(
-                        db,
-                        run,
-                        db.get_one(SourceSystem, context.source_id),
-                        context.namespace_kinds,
-                    ).missing(window)
-                    run.assets_marked_missing += sync.mark_assets_missing(db, window)
-                    db.execute(
-                        update(DiscoveredContainer)
-                        .where(
-                            DiscoveredContainer.source_system_id == context.source_id,
-                            DiscoveredContainer.imported_asset_id.in_(identifiers),
-                        )
-                        .values(
-                            enumeration_complete=False,
-                            diagnostics={"state": "missing", "run_id": context.run_id},
-                        )
-                    )
-                    finalize_history_unit(
-                        db,
-                        asset_ids=identifiers,
-                        seal_source_id=context.source_id,
-                    )
             # Enumeration completeness is independent of domain conflicts and the default import action.
             containers = select(DiscoveredContainer).where(
                 DiscoveredContainer.source_system_id == context.source_id,
                 DiscoveredContainer.kind.in_((*NAMESPACE_KINDS, "table", "view")),
             )
-            for container in db.scalars(containers):
-                record_container_coverage(
-                    db, context, container, enumerations, complete, warning
-                )
+            # Flush dirty coverage records between fetches so the Session can release them.
+            with db.scalars(
+                containers.execution_options(yield_per=WINDOW_SIZE)
+            ) as inventory:
+                for batch in inventory.partitions(WINDOW_SIZE):
+                    if context.lease.should_stop():
+                        raise ScanCancelled()
+                    for container in batch:
+                        record_container_coverage(
+                            db,
+                            context,
+                            container,
+                            enumerations,
+                            complete,
+                            warning,
+                            source=source,
+                        )
+                    db.flush()
         else:
             from app.unity_catalog.sync.finalization import require_terminal
 
@@ -1541,13 +1622,12 @@ def _execute_sync(
             from app.soda.scan_service import execute_quality_scan
 
             return execute_quality_scan(lease, session_factory, require_owner)
-        context, connector = _prepare(
+        context, connector = prepare_scan(
             sync_run_id,
-            session_factory,
-            registry or create_default_registry(),
-            settings,
-            lease.stop_provider_read,
-            lease,
+            lease=lease,
+            session_factory=session_factory,
+            registry=registry or create_default_registry(),
+            settings=settings,
         )
         if context.job_kind in {"sql_enrichment", "lineage"}:
             # SQL enriches existing Unity identities under the same queue/lease without structural reconciliation.

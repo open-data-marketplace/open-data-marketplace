@@ -398,7 +398,7 @@ def _subject(
 def _authorization(name: str) -> list[str]:
     # These describe existing execution boundaries; they are never permission decisions.
     policy = [
-        "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes."
+        "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access."
     ]
     if name in ISSUE_API_TOOLS:
         return policy + [

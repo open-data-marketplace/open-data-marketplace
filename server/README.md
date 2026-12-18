@@ -3196,8 +3196,12 @@ After validation, `scope_json` contains `requested`, `effective` and sanitized
 types and table/view/column flags. A configured default database is resolved
 into the requested scope before discovery. Only successful exhaustion with a
 completion marker **and no warnings**, including successful iterator cleanup,
-permits missing detection. It uses `find_unseen_assets` and
-`mark_assets_missing`, restricting exact database qualified-name roots, Asset
+permits missing detection for the whole request. Where a connector reports
+explicit per-container coverage, only completed populations can certify
+absence. Non-staged completion streams ID-ordered, locked candidates through
+`unseen_asset_windows` and flushes history in bounded groups. All groups
+commit together after the final lease check. Row locks last until transaction
+end. The scanner restricts reconciliation by database qualified-name roots, Asset
 types and source ownership; column ownership also distinguishes table/view
 scope. An empty database scope marks nothing missing. Other databases,
 excluded types, manual Assets, archived Assets and legacy Assets not yet adopted

@@ -13,6 +13,7 @@ from app.assets.ownership_service import resolve_ownership
 from app.assets.schemas import AssetBusinessMetadataUpdate
 from app.audit.model import AuditRecord
 from app.authorization.principal import ApplicationPrincipal
+from app.core.http_errors import HttpErrorResponse
 from app.domains.feature_scope import DomainFeatureScope
 from app.domains.model import Domain
 from app.external_applications import asset_service, service
@@ -211,14 +212,19 @@ def test_foreign_excluded_missing_and_domain_reassignment_stay_hidden(
     column.scan_eligible = False
     world.db.commit()
     for identifier in [table.id, column.id, 2**31 - 1]:
-        assert (
+        # Both field updates and detail reads expose the documented message-only error.
+        path = f"/application/assets/{identifier}"
+        for result in (
+            transport.get(path, headers=headers),
             transport.patch(
-                f"/application/assets/{identifier}/description",
-                headers=headers,
-                json={"description": "hidden"},
-            ).status_code
-            == 404
-        )
+                f"{path}/description", headers=headers, json={"description": "hidden"}
+            ),
+            transport.patch(
+                f"{path}/ownership", headers=headers, json={"data_owner_id": None}
+            ),
+        ):
+            assert result.status_code == 404
+            assert HttpErrorResponse.model_validate(result.json()).detail
     table.data_domain_id = product.domain_id
     application.domain_id = foreign.id
     world.db.commit()
@@ -278,6 +284,10 @@ def test_history_failure_rolls_back_the_asset(world, transport, writer, monkeypa
         json={"description": "must not survive"},
     )
     assert result.status_code == 409
+    assert (
+        HttpErrorResponse.model_validate(result.json()).detail
+        == "Asset could not be saved"
+    )
     assert world.db.get_one(Asset, table.id).description == before
     assert len(history(world.db, table.id)) == before_count
 

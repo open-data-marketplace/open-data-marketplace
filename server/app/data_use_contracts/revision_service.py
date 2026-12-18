@@ -383,13 +383,30 @@ class RevisionService:
     ) -> ValidationResult:
         # Output type declarations are checked against trusted policy configuration, not owner assertions.
         if policies.target == "source_system":
-            from app.assets.model import Asset
-            from app.data_use_contracts.native_types import column_metadata
+            from app.data_use_contracts.native_types import (
+                load_column_attributes,
+                load_columns,
+                resolve_column_metadata,
+            )
+
+            # Only masked columns require the reviewed string input type.
+            assets = load_columns(
+                self.db,
+                (
+                    item.column_asset_id
+                    for item in policies.columns
+                    if item.action == "mask"
+                ),
+            )
+            attributes = load_column_attributes(self.db, assets)
 
             for column in policies.columns:
                 if column.action == "mask":
-                    asset = self.db.get(Asset, column.column_asset_id)
-                    if asset is None or column_metadata(self.db, asset)[1] != "string":
+                    asset = assets.get(column.column_asset_id)
+                    if (
+                        asset is None
+                        or resolve_column_metadata(asset, attributes)[1] != "string"
+                    ):
                         raise invalid(
                             "MASKING_COMPATIBILITY",
                             "policies.columns",

@@ -58,6 +58,8 @@ def record_container_coverage(
     enumerations: list[DiscoveryEnumeration],
     complete: bool,
     warning: bool,
+    *,
+    source: SourceSystem | None = None,
 ) -> None:
     # One inventory generation is certified only from current explicit coverage and pinned authority.
     technical = container.kind in {"table", "view"}
@@ -101,7 +103,7 @@ def record_container_coverage(
         except ConnectorError:
             return
     chain = chain_for_name(
-        db.get_one(SourceSystem, context.source_id),
+        source if source is not None else db.get_one(SourceSystem, context.source_id),
         container.qualified_name,
         container.kind,
     )

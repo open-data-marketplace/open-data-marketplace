@@ -275,34 +275,56 @@ def _use_case_summary(
     )
 
 
-def _current_term_synonyms(term: BusinessTerm, db: Session) -> list[str]:
-    term = term.effective_concept
-    revision_id = term.published_revision_id or term.working_revision_id
-    if revision_id is None:
-        return []
-    return list(
-        db.scalars(
-            select(BusinessTermRevisionProperty.value)
-            .where(
-                BusinessTermRevisionProperty.revision_id == revision_id,
-                func.lower(BusinessTermRevisionProperty.name).in_(
-                    _SYNONYM_PROPERTY_NAMES
-                ),
-            )
-            .order_by(BusinessTermRevisionProperty.ordinal)
+def _term_synonyms(terms: Sequence[BusinessTerm], db: Session) -> dict[int, list[str]]:
+    # References can share a concept. Read its published revision once, falling
+    # back to the working revision only when there is no publication.
+    revisions = {}
+    for term in terms:
+        concept = term.effective_concept
+        revision_id = concept.published_revision_id or concept.working_revision_id
+        if revision_id is not None:
+            revisions[term.id] = revision_id
+    if not revisions:
+        return {}
+
+    # Preserve the revision's own ordinal order, including repeated values.
+    prop = BusinessTermRevisionProperty
+    grouped: dict[int, list[str]] = {}
+    for revision_id, value in db.execute(
+        select(prop.revision_id, prop.value)
+        .where(
+            prop.revision_id.in_(set(revisions.values())),
+            func.lower(prop.name).in_(_SYNONYM_PROPERTY_NAMES),
         )
+        .order_by(prop.revision_id, prop.ordinal)
+    ):
+        grouped.setdefault(revision_id, []).append(value)
+    return {
+        identity: grouped.get(revision, []) for identity, revision in revisions.items()
+    }
+
+
+def _term_page(
+    items: Sequence[SearchResultItem], db: Session, actor: Principal
+) -> list[tuple[business_term_service.ReadableTerm, list[str]]]:
+    # Only hydrate properties after every hit has passed current read checks.
+    page = business_term_service.readable_term_page(
+        db, [item.id for item in items], actor
     )
+    synonyms = _term_synonyms([entry.term for entry in page], db)
+    return [(entry, synonyms.get(entry.term.id, [])) for entry in page]
 
 
 def _term_summary(
-    item: SearchResultItem, db: Session, actor: Principal
+    entry: business_term_service.ReadableTerm, synonyms: list[str]
 ) -> BusinessTermSummary:
-    term = business_term_service.readable_term(db, item.id, actor)
-    glossary = glossary_service.get_readable_glossary(db, term.glossary_id, actor)
-    domain = db.get(Domain, glossary.domain_id)
-    owner = db.get(User, term.business_term_owner_id)
-    if owner is None:
-        raise HTTPException(status_code=404, detail="Business term not found")
+    # Keep the local Glossary and Domain alongside the effective owner.
+    term, glossary, domain, owner = (
+        entry.term,
+        entry.glossary,
+        entry.domain,
+        entry.owner,
+    )
     return BusinessTermSummary(
         id=term.id,
         entity_type="business_term",
@@ -314,7 +336,7 @@ def _term_summary(
         glossary_id=glossary.id,
         glossary_name=glossary.name,
         status=term.status,
-        synonyms=_current_term_synonyms(term, db),
+        synonyms=synonyms,
         owner=OwnerSummary(user_id=owner.id, display_name=_display_name(owner)),
     )
 
@@ -801,7 +823,10 @@ def search_business_terms(
     )
     return SearchBusinessTermsResponse(
         query=result.query,
-        items=[_term_summary(item, db, actor) for item in result.results],
+        items=[
+            _term_summary(entry, synonyms)
+            for entry, synonyms in _term_page(result.results, db, actor)
+        ],
         pagination=_pagination(result, data.offset, data.limit),
         filters_applied={
             key: value
@@ -843,11 +868,8 @@ def get_glossary_context(
         limit=limit,
     )
     matches = []
-    for item in results.results:
-        summary = _term_summary(item, db, actor)
-        term = business_term_service.readable_term(db, item.id, actor)
-        glossary = glossary_service.get_readable_glossary(db, term.glossary_id, actor)
-        domain = db.get(Domain, glossary.domain_id)
+    for entry, synonyms in _term_page(results.results, db, actor):
+        term, glossary, domain = entry.term, entry.glossary, entry.domain
         related_terms: list[EntityReference] = []
         linked_products: list[EntityReference] = []
         linked_use_cases: list[EntityReference] = []
@@ -938,7 +960,7 @@ def get_glossary_context(
                     glossary.domain_id,
                 ),
                 definition=term.definition,
-                synonyms=summary.synonyms,
+                synonyms=synonyms,
                 glossary=_reference(
                     "glossary", glossary.id, glossary.name, glossary.description, db
                 ),
@@ -1792,7 +1814,7 @@ def get_business_term(
         else term.status,
         archived=term.archived,
         version=revision.revision_number if revision else term.version,
-        synonyms=_current_term_synonyms(term, db),
+        synonyms=_term_synonyms([term], db).get(term.id, []),
         owner=OwnerSummary(user_id=owner.id, display_name=_display_name(owner)),
         created_at=term.created_at,
         updated_at=term.updated_at,

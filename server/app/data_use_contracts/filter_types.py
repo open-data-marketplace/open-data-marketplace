@@ -3,21 +3,24 @@
 import math
 from datetime import date, datetime, time
 
-from sqlalchemy.orm import Session
-
 from app.assets.model import Asset
 from app.data_use_contracts.filter_predicates import comparisons
-from app.data_use_contracts.native_types import column_metadata
+from app.data_use_contracts.native_types import (
+    ColumnAttributes,
+    resolve_column_metadata,
+)
 from app.data_use_contracts.policy_validation_errors import invalid
 from app.data_use_contracts.revision_schemas import RowFilterPolicy
 
 
-def validate_filter_types(db: Session, row: RowFilterPolicy) -> None:
+def validate_filter_types(
+    row: RowFilterPolicy, columns: dict[int, Asset], attributes: ColumnAttributes
+) -> None:
     # Identifiers are already membership-checked; compare values against authoritative physical column types.
     for leaf in comparisons(row.predicate):
-        column = db.get(Asset, leaf.column_asset_id)
+        column = columns.get(leaf.column_asset_id)
         assert column is not None
-        _, logical, _ = column_metadata(db, column)
+        _, logical, _ = resolve_column_metadata(column, attributes)
         if leaf.parameter is None:
             continue
         value = row.parameters[leaf.parameter]

@@ -33,7 +33,7 @@ from app.business_terms.models.term import BusinessTerm
 from app.core.database.session import engine, get_db
 from app.core.dependencies import get_catalogue_reader, get_current_user
 from app.domains.model import Domain
-from app.glossaries.ai_mapping import jobs, service
+from app.glossaries.ai_mapping import jobs, lifecycle, service
 from app.glossaries.ai_mapping.context import build_context, scope_assets
 from app.glossaries.ai_mapping.model import MappingAnalysis, MappingSuggestion
 from app.glossaries.ai_mapping.schemas import Candidate, CandidateBatch
@@ -248,7 +248,7 @@ def test_expired_execution_keeps_committed_proposals(world, monkeypatch):
         assert expired.status == "incomplete"
         assert expired.failure_code == "execution_timeout"
         assert [s.id for s in expired.suggestions] == [s.id for s in result.suggestions]
-        assert not jobs._lock_analysis(db, row)
+        assert not lifecycle.lock_analysis(db, row)
 
 
 def test_context_and_scope(world):

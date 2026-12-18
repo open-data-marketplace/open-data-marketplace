@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.agent.providers import IncompleteGenerationError, generation_provider
 from app.agent.settings import agent_settings
-from app.glossaries.ai_mapping.jobs import _commit_progress, _finish, _lock_analysis
+from app.glossaries.ai_mapping import lifecycle
 from app.glossaries.ai_mapping.timeouts import (
     remaining_execution_seconds,
     start_analysis,
@@ -106,7 +106,7 @@ def _store(
 def run_analysis(
     db: Session, row: PhysicalMappingAnalysis, should_stop: Callable[[], bool]
 ) -> None:
-    if not _lock_analysis(db, row):
+    if not lifecycle.lock_analysis(db, row):
         return
     start_analysis(row)
     settings = agent_settings()
@@ -117,7 +117,7 @@ def run_analysis(
         context = build_context(db, row.logical_model_id, row.asset_id, actor)
         work = batches(context, settings.max_context_characters)
     except HTTPException as error:
-        _finish(
+        lifecycle.finish_analysis(
             db,
             row,
             "authorization_changed"
@@ -129,32 +129,32 @@ def run_analysis(
     row.concept_count = len(context.concepts)
     row.asset_count = len(context.assets)
     row.total_batches = len(work)
-    if not _commit_progress(db, row):
+    if not lifecycle.commit_progress(db, row):
         return
     if not settings.ready:
-        _finish(db, row, "provider_unavailable")
+        lifecycle.finish_analysis(db, row, "provider_unavailable")
         return
     if settings.provider != row.provider:
-        _finish(db, row, "provider_configuration_changed")
+        lifecycle.finish_analysis(db, row, "provider_configuration_changed")
         return
     provider = generation_provider(
         settings.model_copy(update={"model": row.model_identifier})
     )
     seen: set[Pair] = set()
     for concepts, assets, payload in work:
-        if not _lock_analysis(db, row):
+        if not lifecycle.lock_analysis(db, row):
             return
         if should_stop():
-            _finish(db, row, "worker_interrupted")
+            lifecycle.finish_analysis(db, row, "worker_interrupted")
             return
         try:
             # Settings and requester authority are fresh before each external generation batch.
             db.refresh(actor)
             require_generation(db, row.logical_model_id, actor)
         except HTTPException:
-            _finish(db, row, "authorization_changed")
+            lifecycle.finish_analysis(db, row, "authorization_changed")
             return
-        if not _commit_progress(db, row):
+        if not lifecycle.commit_progress(db, row):
             return
         try:
             generated = provider.generate_structured_with_timeout(
@@ -169,7 +169,7 @@ def run_analysis(
                 result, context, set(concepts), set(assets), seen
             )
         except TimeoutError:
-            _finish(db, row, "execution_timeout")
+            lifecycle.finish_analysis(db, row, "execution_timeout")
             return
         except APITimeoutError:
             code = "provider_timeout"
@@ -180,27 +180,27 @@ def run_analysis(
         except APIError:
             code = "provider_error"
         else:
-            if not _lock_analysis(db, row):
+            if not lifecycle.lock_analysis(db, row):
                 return
             try:
                 _store(db, row, context, candidates)
             except HTTPException:
                 db.rollback()
-                if _lock_analysis(db, row):
-                    _finish(db, row, "authorization_changed")
+                if lifecycle.lock_analysis(db, row):
+                    lifecycle.finish_analysis(db, row, "authorization_changed")
                 return
             seen.update((c.logical_kind, c.logical_id, c.asset_id) for c in candidates)
             row.completed_batches += 1
             if invalid:
                 row.failed_batches += 1
                 row.failure_code = "invalid_candidate_ids_or_kinds"
-            if not _commit_progress(db, row):
+            if not lifecycle.commit_progress(db, row):
                 return
             continue
-        if not _lock_analysis(db, row):
+        if not lifecycle.lock_analysis(db, row):
             return
         row.failed_batches += 1
         row.failure_code = code
-        if not _commit_progress(db, row):
+        if not lifecycle.commit_progress(db, row):
             return
-    _finish(db, row)
+    lifecycle.finish_analysis(db, row)

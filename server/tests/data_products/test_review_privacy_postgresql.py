@@ -13,7 +13,7 @@ from app.agent.settings import AgentSettings
 from app.business_terms import service as terms
 from app.business_terms.schemas import BusinessTermCreate
 from app.data_products import review, review_evidence, review_read, service
-from app.data_products.model import DataProductBusinessTerm
+from app.data_products.model import DataProduct, DataProductBusinessTerm
 from app.data_products.review_model import DataProductReview
 from app.data_products.schemas import DataProductCreate
 from tests.business_terms.test_business_term_creation_mysql import CreationWorld
@@ -24,11 +24,11 @@ from tests.business_terms.test_business_term_creation_mysql import (
 world = creation_world
 
 
-def product(world: CreationWorld):
+def product(world: CreationWorld, *, suffix: str = "") -> DataProduct:
     # Use the normal Product intake without automatically queuing a review for an Ideation draft.
     return service.create_data_product(
         DataProductCreate(
-            name=world.name,
+            name=world.name + suffix,
             definition="Product purpose",
             type="subject-oriented",
             update_frequency="daily",
@@ -40,6 +40,13 @@ def product(world: CreationWorld):
         world.db,
         world.actor,
     )
+
+
+def queued_review(world: CreationWorld, item: DataProduct) -> DataProductReview:
+    # Each privacy scenario submits one revision. Never edit another Product's review.
+    return world.db.scalars(
+        select(DataProductReview).where(DataProductReview.data_product_id == item.id)
+    ).one()
 
 
 def test_private_glossary_evidence_is_never_captured(world: CreationWorld):
@@ -124,7 +131,7 @@ def test_review_queue_admission_refuses_excess_work(world: CreationWorld, monkey
     with pytest.raises(HTTPException) as error:
         review.admit_review(world.db, world.actor.id)
     assert error.value.status_code == 429
-    assert world.db.scalar(select(DataProductReview.id)) is not None
+    assert queued_review(world, item).status == "queued"
 
 
 def test_review_worker_never_sends_evidence_after_glossary_becomes_private(
@@ -136,8 +143,7 @@ def test_review_worker_never_sends_evidence_after_glossary_becomes_private(
     item = product(world)
     item.status = "design"
     review.enqueue_review(item, world.db, world.actor)
-    job = world.db.scalar(select(DataProductReview))
-    assert job is not None
+    job = queued_review(world, item)
     job.evidence = {**job.evidence, "public_glossary_ids": [world.glossary.id]}
     world.glossary.status = "private"
     world.db.flush()
@@ -162,13 +168,23 @@ def test_review_worker_never_sends_evidence_after_glossary_becomes_private(
     provider.assert_not_called()
 
 
-def test_saved_review_narratives_recheck_current_glossary_privacy(world: CreationWorld):
+@pytest.mark.parametrize("other_product_first", [False, True])
+def test_saved_review_narratives_recheck_current_glossary_privacy(
+    world: CreationWorld, other_product_first: bool
+):
+    # Reproduce an earlier publication's queued review without depending on test order.
+    earlier = None
+    if other_product_first:
+        other = product(world, suffix="-other")
+        other.status = "design"
+        review.enqueue_review(other, world.db, world.actor)
+        earlier = queued_review(world, other)
+
     # Narratives derived while a Glossary was public must disappear when that Glossary becomes private.
     item = product(world)
     item.status = "design"
     review.enqueue_review(item, world.db, world.actor)
-    job = world.db.scalar(select(DataProductReview))
-    assert job is not None
+    job = queued_review(world, item)
     job.evidence = {**job.evidence, "public_glossary_ids": [world.glossary.id]}
     job.status = "completed"
     job.results = [
@@ -207,6 +223,10 @@ def test_saved_review_narratives_recheck_current_glossary_privacy(world: Creatio
     )
     assert hidden.dimensions == [] and hidden.history[0].scores == {}
     assert "Restricted meaning" not in hidden.model_dump_json()
+    if earlier is not None:
+        # Saving and redacting this narrative must leave the other review untouched.
+        world.db.refresh(earlier)
+        assert earlier.status == "queued" and earlier.results == []
 
 
 def test_history_privacy_queries_are_bounded_across_a_page(world: CreationWorld):

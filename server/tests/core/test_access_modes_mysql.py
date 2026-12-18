@@ -386,6 +386,276 @@ def test_current_quality_assessment_is_immediately_visible_in_trend(
         assert response.json()["points"][-1]["average_score"] == "100.00"
 
 
+def test_public_lists_traverse_visible_ids_once(catalogue):
+    # Populate every nested list and leave private and draft siblings outside the page.
+    from app.data_products.model import DataProductBusinessTerm
+    from app.domains.model import Domain
+    from app.glossaries.model import Glossary
+    from app.tags.models import TagAssignment
+
+    client, ids = catalogue
+    db: Session = app.dependency_overrides[get_db]()
+    domain = Domain(
+        name="Second domain", description="Context", functional_owner_id=ids["user"]
+    )
+    db.add(domain)
+    db.flush()
+    children = [
+        Glossary(
+            name=f"Child {number}",
+            description="Child vocabulary",
+            domain_id=ids["domain"],
+            glossary_parent_id=ids["glossary"],
+            glossary_owner_id=ids["user"],
+            status="public",
+        )
+        for number in (2, 1)
+    ]
+    other = Glossary(
+        name="Second vocabulary",
+        description="Visible domain",
+        domain_id=domain.id,
+        glossary_owner_id=ids["user"],
+        status="public",
+    )
+    db.add_all([*children, other])
+    db.get_one(Glossary, ids["private_glossary"]).glossary_parent_id = ids["glossary"]
+    # CDE Assets follow the published Product link. Both active Tags remain discoverable.
+    db.add(
+        DataProductBusinessTerm(
+            business_term_id=ids["term"],
+            data_product_id=ids["product"],
+            state="published",
+            created_by_user_id=ids["user"],
+            updated_by_user_id=ids["user"],
+        )
+    )
+    db.add(
+        TagAssignment(
+            tag_id=ids["hidden_tag"],
+            entity_type="data_product",
+            entity_id=ids["product"],
+            assigned_by=ids["user"],
+        )
+    )
+    db.flush()
+    assets = [ids["asset"], ids["hidden_asset"]]
+    expected = {
+        "domains": [ids["domain"], domain.id],
+        "data-products": [
+            ids["product"],
+            ids["internal_product"],
+            ids["unclassified_product"],
+        ],
+        f"data-products/{ids['product']}/assets": assets,
+        "glossaries": [ids["glossary"], other.id, *(child.id for child in children)],
+        f"glossaries/{ids['glossary']}/children": [child.id for child in children],
+        f"tags/entities/data_product/{ids['product']}": [ids["tag"], ids["hidden_tag"]],
+        f"critical-data-elements/{ids['cde']}/assets": assets,
+    }
+    # The module catalogue can already contain other published records. Compare global
+    # singleton pages to the whole visible list while checking our own membership explicitly.
+    for path, identities in expected.items():
+        if path in {"domains", "data-products", "glossaries"}:
+            response = client.get(f"/api/public/{path}", params={"limit": 1000})
+            assert response.status_code == 200, response.text
+            visible = [row["id"] for row in response.json()]
+            assert set(identities) <= set(visible)
+            assert visible == sorted(set(visible))
+            if path == "data-products":
+                assert ids["draft_product"] not in visible
+            if path == "glossaries":
+                assert ids["private_glossary"] not in visible
+            identities = visible
+        for offset, identity in enumerate([*sorted(identities), None]):
+            response = client.get(
+                f"/api/public/{path}", params={"limit": 1, "offset": offset}
+            )
+            assert response.status_code == 200, (path, response.text)
+            page = response.json()
+            if isinstance(page, dict):
+                assert page["total"] == len(identities)
+                page = page["items"]
+            assert [item.get("asset", item)["id"] for item in page] == (
+                [] if identity is None else [identity]
+            ), (path, offset)
+
+
+def _classified_assets(ids: dict[str, int | str]) -> list[int]:
+    # Give one hundred Assets direct, Tag-inherited, or overlapping PUBLIC origins.
+    from sqlalchemy import select
+
+    from app.assets.model import Asset
+    from app.classifications.model import Classification, ClassificationAssignment
+    from app.tags.models import TagAssignment
+
+    db: Session = app.dependency_overrides[get_db]()
+    asset_type = db.get_one(Asset, ids["asset"]).asset_type_id
+    level = db.scalar(select(Classification.id).where(Classification.code == "PUBLIC"))
+    assets = [
+        Asset(name=f"Origin budget {i:03}", asset_type_id=asset_type)
+        for i in range(100)
+    ]
+    db.add_all(assets)
+    db.flush()
+    for i, asset in enumerate(assets):
+        if i % 3 != 1:
+            db.add(
+                ClassificationAssignment(
+                    target_type="DATA_ASSET",
+                    target_id=asset.id,
+                    classification_id=level,
+                    created_by=ids["user"],
+                )
+            )
+        if i % 3 != 0:
+            db.add(
+                TagAssignment(
+                    tag_id=ids["tag"],
+                    entity_type="data_asset",
+                    entity_id=asset.id,
+                    assigned_by=ids["user"],
+                )
+            )
+    db.flush()
+    return [asset.id for asset in assets]
+
+
+def test_public_classification_page_budget(catalogue):
+    # The same five reads cover groups, results, two facets and the filtered total.
+    from sqlalchemy import event
+
+    client, ids = catalogue
+    expected = _classified_assets(ids)
+    db: Session = app.dependency_overrides[get_db]()
+    connection = db.connection()
+    path = "/api/public/classifications/PUBLIC/entities"
+    params = {
+        "search": "Origin budget",
+        "sort": "name-asc",
+        "entity_type": "data_asset",
+    }
+    statements: list[str] = []
+
+    def record(conn, cursor, statement, parameters, context, executemany):
+        # Count only reads on the request's isolated connection.
+        if statement.lstrip().upper().startswith(("SELECT", "WITH")):
+            statements.append(statement)
+
+    for size in (1, 20, 100):
+        statements.clear()
+        event.listen(connection, "before_cursor_execute", record)
+        try:
+            response = client.get(path, params={**params, "limit": size})
+        finally:
+            event.remove(connection, "before_cursor_execute", record)
+        assert response.status_code == 200, response.text
+        page = response.json()
+        assert len(statements) == 5
+        assert page["total"] == page["counts"]["data_assets"] == 100
+        assert page["facets"]["asset_types"][0]["count"] == 100
+        assert [row["id"] for row in page["results"]] == expected[:size]
+        for i, row in enumerate(page["results"]):
+            assert row["effective_classification"] == "PUBLIC"
+            assert row["direct_classification"] == ("PUBLIC" if i % 3 != 1 else None)
+            assert row["is_inherited"] is (i % 3 != 0)
+
+    # Direct and inherited populations overlap when the Tag and Asset agree.
+    for origin, excluded in (("direct", 1), ("inherited", 0)):
+        filtered = client.get(
+            path, params={**params, "classification_origin": origin, "limit": 100}
+        ).json()
+        matches = [identity for i, identity in enumerate(expected) if i % 3 != excluded]
+        assert [row["id"] for row in filtered["results"]] == matches
+        assert filtered["total"] == filtered["counts"]["data_assets"] == len(matches)
+        assert filtered["facets"]["asset_types"][0]["count"] == len(matches)
+
+    # Paging past the end preserves counts. Restricted levels never return public results.
+    empty = client.get(path, params={**params, "offset": 100}).json()
+    assert empty["total"] == 100 and empty["results"] == []
+    restricted = client.get("/api/public/classifications/INTERNAL/entities").json()
+    assert restricted["total"] == 0 and not any(restricted["counts"].values())
+    assert restricted["results"] == [] and restricted["facets"]["asset_types"] == []
+
+
+def test_public_search_breaks_cross_type_ties_on_every_page(catalogue):
+    # A Product and Asset can share a numeric ID, title and update time across separate tables.
+    from sqlalchemy import select
+
+    from app.assets.model import Asset
+    from app.classifications.model import Classification, ClassificationAssignment
+    from app.data_products.model import DataProduct
+    from app.tags.models import TagAssignment
+    from tests.publication_fixture import publish_fixture
+
+    client, ids = catalogue
+    db: Session = app.dependency_overrides[get_db]()
+    identity = 1_000_000_000
+    title = "Shared pagination identity"
+    product = DataProduct(
+        id=identity,
+        name=title,
+        definition="Page boundary",
+        type="subject-oriented",
+        update_frequency="daily",
+        data_product_owner_id=ids["user"],
+        domain_id=ids["domain"],
+        certification_status=False,
+        status="design",
+    )
+    db.add(product)
+    publish_fixture(db, product)
+    db.refresh(product)
+    asset = Asset(
+        id=identity,
+        name=title,
+        asset_type_id=db.get_one(Asset, ids["asset"]).asset_type_id,
+        updated_at=product.updated_at,
+    )
+    db.add(asset)
+    db.flush()
+    # Classify and tag both targets so the same tie reaches all three public searches.
+    level = db.scalar(select(Classification.id).where(Classification.code == "PUBLIC"))
+    for kind in ("data_product", "data_asset"):
+        db.add(
+            ClassificationAssignment(
+                target_type=kind.upper(),
+                target_id=identity,
+                classification_id=level,
+                created_by=ids["user"],
+            )
+        )
+        db.add(
+            TagAssignment(
+                tag_id=ids["tag"],
+                entity_type=kind,
+                entity_id=identity,
+                assigned_by=ids["user"],
+            )
+        )
+    db.flush()
+    db.refresh(asset)
+    assert asset.updated_at == product.updated_at
+    for path, filters in [
+        ("search", {"q": title}),
+        (f"tags/{ids['tag']}/results", {"q": title}),
+        *(
+            ("classifications/PUBLIC/entities", {"search": title, "sort": order})
+            for order in ("updated", "name-asc", "name-desc")
+        ),
+    ]:
+        for offset, kind in enumerate(("data_asset", "data_product")):
+            response = client.get(
+                f"/api/public/{path}", params={**filters, "limit": 1, "offset": offset}
+            )
+            assert response.status_code == 200, response.text
+            page = response.json()
+            assert page["total"] == 2, (path, page)
+            assert [(row["entity_type"], row["id"]) for row in page["results"]] == [
+                (kind, identity)
+            ]
+
+
 def test_public_visibility_lists_details_and_facets(catalogue):
     # Publication controls Product discovery; confidentiality labels do not hide published metadata.
     client, ids = catalogue

@@ -462,15 +462,9 @@ def test_glossary_ambiguity_uses_all_authorized_matches(
         "search_marketplace",
         lambda *_a, **_k: SimpleNamespace(results=[term], total=total),
     )
-    monkeypatch.setattr(
-        service, "_term_summary", lambda *_a: SimpleNamespace(synonyms=[])
-    )
-    monkeypatch.setattr(
-        service.business_term_service, "readable_term", lambda *_a: term
-    )
-    monkeypatch.setattr(
-        service.glossary_service, "get_readable_glossary", lambda *_a: glossary
-    )
+    # The authorized page may contain fewer Terms than the full match count.
+    entry = SimpleNamespace(term=term, glossary=glossary, domain=None)
+    monkeypatch.setattr(service, "_term_page", lambda *_a: [(entry, [])])
     result = service.get_glossary_context(
         "Customer", None, None, False, False, 1, db, User(id=1, role="guest")
     )

@@ -10,7 +10,7 @@ from pydantic import SecretStr
 
 from app.agent.providers import AzureOpenAIAdapter, OpenAIAdapter
 from app.agent.settings import AgentSettings
-from app.glossaries.ai_mapping import jobs, timeouts
+from app.glossaries.ai_mapping import jobs, lifecycle, timeouts
 from app.glossaries.ai_mapping.model import MappingAnalysis
 from app.glossaries.ai_mapping.schemas import CandidateBatch
 from app.glossaries.collection_mapping import jobs as collection_jobs
@@ -181,7 +181,7 @@ def test_worker_discards_a_late_result_without_overwriting_timeout():
         completed_batches=0,
     )
     db = MagicMock()
-    assert not jobs._lock_analysis(db, row)
+    assert not lifecycle.lock_analysis(db, row)
     assert row.failure_code == "execution_timeout"
     db.rollback.assert_called_once()
     db.commit.assert_not_called()
@@ -196,8 +196,8 @@ def test_slow_validation_rolls_back_uncommitted_proposals(monkeypatch):
     )
     db = MagicMock()
     finish = MagicMock()
-    monkeypatch.setattr(jobs, "_finish", finish)
-    assert not jobs._commit_progress(db, row)
+    monkeypatch.setattr(lifecycle, "finish_analysis", finish)
+    assert not lifecycle.commit_progress(db, row)
     db.rollback.assert_called_once()
     db.commit.assert_not_called()
     finish.assert_called_once_with(db, row, "execution_timeout")

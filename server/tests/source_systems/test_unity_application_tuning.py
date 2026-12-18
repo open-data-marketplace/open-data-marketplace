@@ -241,7 +241,7 @@ def test_application_budgets_are_pinned_until_the_next_run(world, monkeypatch):
     # Recovery retains the accepted row and payload bounds even when operator defaults change.
     from app.connectors import create_default_registry
     from app.core.config import JobSettings
-    from app.source_systems.sync_service import _prepare
+    from app.source_systems.sync_service import prepare_scan
     from tests.source_systems.test_unity_coordination import claimed
 
     monkeypatch.setenv("UNITY_STAGING_APPLICATION_BATCH_SIZE", "500")
@@ -250,13 +250,12 @@ def test_application_budgets_are_pinned_until_the_next_run(world, monkeypatch):
         run_id, lease, factory = claimed(world)
         monkeypatch.setenv("UNITY_STAGING_APPLICATION_BATCH_SIZE", "1000")
         monkeypatch.setenv("UNITY_STAGING_APPLICATION_BATCH_BYTES", "32768")
-        context, connector = _prepare(
+        context, connector = prepare_scan(
             run_id,
-            factory,
-            create_default_registry(),
-            JobSettings(unity_discovery_mode="staged", stale_run_seconds=60),
-            lambda: False,
-            lease,
+            lease=lease,
+            session_factory=factory,
+            registry=create_default_registry(),
+            settings=JobSettings(unity_discovery_mode="staged", stale_run_seconds=60),
         )
         try:
             assert context.batch_size == 500

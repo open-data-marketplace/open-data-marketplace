@@ -15,11 +15,19 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session
 
-from app.assets.model import Asset
+from app.assets.model import Asset, AssetType
 from app.assets.schemas import AssetRead
 from app.business_terms.models.revision import BusinessTermRevision as Revision
 from app.business_terms.models.term import BusinessTerm
 from app.business_terms.schemas import BusinessTermResponse
+from app.classifications.discovery import (
+    ClassificationDiscoveryCounts,
+    ClassificationDiscoveryFacets,
+    ClassificationDiscoveryPage,
+    ClassifiedResultItem,
+)
+from app.classifications.model import ClassificationAssignment
+from app.classifications.schemas import ClassificationDiscoveryFilters
 from app.core.database.base import Base
 from app.core.database.types import String as CatalogueString
 from app.critical_data_elements.model import CriticalDataElement
@@ -263,6 +271,138 @@ class PublicCatalogue:
             )
         return union_all(*statements).subquery()
 
+    def classified_search(
+        self, code: str, filters: ClassificationDiscoveryFilters
+    ) -> ClassificationDiscoveryPage:
+        # Keep the effective Classification join inside the visible public catalogue.
+        public = self.search_relation(include_tags=True)
+        effective = self.visibility.effective
+        query = (
+            select(public)
+            .join(
+                effective,
+                (effective.c.target_id == public.c.id)
+                & (effective.c.target_type == func.upper(public.c.entity_type)),
+            )
+            .where(
+                public.c.entity_type.in_(
+                    ["data_product", "data_asset", "critical_data_element", "tag"]
+                )
+            )
+        )
+        if code != "PUBLIC":
+            query = query.where(false())
+        if filters.search:
+            query = query.where(
+                public.c.title.icontains(filters.search, autoescape=True)
+                | public.c.description.icontains(filters.search, autoescape=True)
+            )
+        # Different catalogue families can share an ID. Check both keys without adding rows.
+        # Match the case-sensitive Assignment key when PostgreSQL hashes the catalogue kind.
+        direct = (
+            select(ClassificationAssignment.id)
+            .where(
+                ClassificationAssignment.target_type
+                == func.upper(public.c.entity_type).collate("C"),
+                ClassificationAssignment.target_id == public.c.id,
+            )
+            .exists()
+        )
+        if filters.mode == "direct" or filters.classification_origin == "direct":
+            query = query.where(direct)
+        elif filters.classification_origin == "inherited":
+            query = query.where(effective.c.is_inherited == 1)
+        if filters.domain_ids:
+            query = query.where(public.c.domain_id.in_(filters.domain_ids))
+        if filters.source_system_ids or filters.owner_ids:
+            query = query.where(false())
+        if filters.asset_types:
+            query = query.where(
+                public.c.entity_type == "data_asset",
+                public.c.id.in_(
+                    select(Asset.id)
+                    .join(AssetType, AssetType.id == Asset.asset_type_id)
+                    .where(AssetType.code.in_(filters.asset_types))
+                ),
+            )
+        base = query.subquery()
+        grouped = dict(
+            self.db.execute(
+                select(base.c.entity_type, func.count()).group_by(base.c.entity_type)
+            ).all()
+        )
+        if filters.entity_type:
+            query = query.where(public.c.entity_type == filters.entity_type)
+        if filters.content_types:
+            query = query.where(public.c.entity_type.in_(filters.content_types))
+        order = {
+            "updated": public.c.updated_at.desc(),
+            "name-asc": public.c.title.asc(),
+            "name-desc": public.c.title.desc(),
+        }[filters.sort]
+        # Only the page needs origin flags. Counts and facets keep their existing scopes.
+        rows = self.db.execute(
+            query.add_columns(
+                case((direct, "PUBLIC")).label("direct_classification"),
+                (effective.c.is_inherited == 1).label("is_inherited"),
+            )
+            .order_by(order, public.c.id, public.c.entity_type)
+            .offset(filters.offset)
+            .limit(filters.limit)
+        ).mappings()
+        # Only approved context names appear in filter options; personal/source facets stay absent.
+        domain_options = [
+            SearchFilterOption(id=identity, label=name, count=count)
+            for identity, name, count in self.db.execute(
+                select(Domain.id, Domain.name, func.count())
+                .join(base, base.c.domain_id == Domain.id)
+                .where(self.visibility.clause("domain"))
+                .group_by(Domain.id, Domain.name)
+                .order_by(Domain.name)
+            )
+        ]
+        asset_options = [
+            SearchStatusOption(value=code, count=count)
+            for code, count in self.db.execute(
+                select(AssetType.code, func.count())
+                .join(Asset, Asset.asset_type_id == AssetType.id)
+                .join(
+                    base, (base.c.id == Asset.id) & (base.c.entity_type == "data_asset")
+                )
+                .group_by(AssetType.code)
+                .order_by(AssetType.code)
+            )
+        ]
+        return ClassificationDiscoveryPage(
+            query=filters.search,
+            total=self.count(query),
+            counts=ClassificationDiscoveryCounts(
+                data_assets=grouped.get("data_asset", 0),
+                data_products=grouped.get("data_product", 0),
+                critical_data_elements=grouped.get("critical_data_element", 0),
+                tags=grouped.get("tag", 0),
+                business_terms=0,
+                domains=0,
+                use_cases=0,
+                glossaries=0,
+                users=0,
+            ),
+            results=[
+                ClassifiedResultItem(
+                    **dict(row),
+                    effective_classification="PUBLIC",
+                )
+                for row in rows
+            ],
+            facets=ClassificationDiscoveryFacets(
+                domains=domain_options,
+                source_systems=[],
+                owners=[],
+                statuses=[],
+                asset_types=asset_options,
+            ),
+        )
+
     def search(
         self,
         q: str,
@@ -336,8 +476,11 @@ class PublicCatalogue:
                 .order_by(facet_rows.c.status)
             )
         ]
+        # IDs are unique only within one entity type in the combined catalogue.
         rows = self.db.execute(
-            base.order_by(public.c.title, public.c.id).offset(offset).limit(limit)
+            base.order_by(public.c.title, public.c.id, public.c.entity_type)
+            .offset(offset)
+            .limit(limit)
         ).mappings()
         return SearchResponse(
             query=q,

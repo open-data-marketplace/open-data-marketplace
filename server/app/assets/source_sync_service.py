@@ -5,11 +5,11 @@ resolve the SourceSystem and AssetType -> `upsert_asset_from_source` ->
 `upsert_asset_attributes` -> `upsert_asset_relationship`, then commit in
 batches. Nothing here commits, checks user roles or talks to a source; callers
 own the transaction. Assets a source stops reporting are never deleted: after a
-*complete, successful* run, `find_unseen_assets` lists candidates and
+*complete, successful* run, `unseen_asset_windows` streams candidates and
 `mark_assets_missing` flags them with the existing `missing` status.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Generator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -17,7 +17,7 @@ from fastapi import HTTPException
 from pydantic import JsonValue
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.assets import attribute_service
 from app.assets.history_service import stage_existing, stage_existing_many
@@ -367,14 +367,15 @@ def upsert_asset_relationship(
     return RelationshipUpsertResult(relationship, created=True)
 
 
-def find_unseen_assets(
+def unseen_asset_windows(
     db: Session,
     source_system_id: int,
     *,
     sync_started_at: datetime,
+    window_size: int,
     asset_type_ids: list[int] | None = None,
     qualified_name_roots: list[str] | None = None,
-) -> list[Asset]:
+) -> Generator[Sequence[Asset]]:
     """Discovered, still-live Assets the run that began at `sync_started_at` never saw.
 
     Only valid after a complete successful run of the same scope (all asset
@@ -390,7 +391,7 @@ def find_unseen_assets(
         (Asset.last_seen_at.is_(None)) | (Asset.last_seen_at < sync_started_at),
     )
     if asset_type_ids == [] or qualified_name_roots == []:
-        return []
+        return
     if asset_type_ids is not None:
         statement = statement.where(Asset.asset_type_id.in_(asset_type_ids))
     if qualified_name_roots is not None:
@@ -405,13 +406,42 @@ def find_unseen_assets(
                 )
             )
         )
-    return list(
-        db.scalars(
-            statement.order_by(Asset.id)
-            .with_for_update(of=Asset)
-            .execution_options(populate_existing=True)
-        ).all()
+    # One server-side cursor keeps a single selection snapshot. PostgreSQL locks
+    # candidates as they are fetched and retains those locks until the caller commits.
+    statement = (
+        statement.options(joinedload(Asset.asset_type))
+        .order_by(Asset.id)
+        .with_for_update(of=Asset)
+        .execution_options(populate_existing=True, yield_per=window_size)
     )
+    with db.scalars(statement) as candidates:
+        yield from candidates.partitions(window_size)
+
+
+def find_unseen_assets(
+    db: Session,
+    source_system_id: int,
+    *,
+    sync_started_at: datetime,
+    asset_type_ids: list[int] | None = None,
+    qualified_name_roots: list[str] | None = None,
+) -> list[Asset]:
+    """Collect a complete scope for list callers. Scan completion consumes windows directly."""
+    from app.assets.history_service import WINDOW_SIZE
+
+    # Preserve the list interface for callers that inspect candidates before marking them.
+    return [
+        asset
+        for window in unseen_asset_windows(
+            db,
+            source_system_id,
+            sync_started_at=sync_started_at,
+            window_size=WINDOW_SIZE,
+            asset_type_ids=asset_type_ids,
+            qualified_name_roots=qualified_name_roots,
+        )
+        for asset in window
+    ]
 
 
 def mark_assets_missing(db: Session, assets: list[Asset]) -> int:

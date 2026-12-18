@@ -403,7 +403,7 @@ def process_catalog(
     if lease is None:
         return False
     from app.connectors import create_default_registry
-    from app.source_systems.sync_service import _prepare
+    from app.source_systems.sync_service import prepare_scan
     from app.unity_catalog.connector.connector import UnityCatalogMetadataConnector
     from app.unity_catalog.connector.staging import UnityStagedDiscovery
 
@@ -442,13 +442,12 @@ def process_catalog(
                         lease.scheduling_wait_seconds,
                     )
                 coordination_metric("catalog_preparations")
-                context, connector = _prepare(
+                context, connector = prepare_scan(
                     lease.run_id,
-                    operational,
-                    create_default_registry(),
-                    settings,
-                    lease.stop_provider_read,
-                    lease,
+                    lease=lease,
+                    session_factory=operational,
+                    registry=create_default_registry(),
+                    settings=settings,
                 )
                 assert isinstance(connector, UnityCatalogMetadataConnector)
                 store = StagingStore(context, operational, unity_staging_settings())

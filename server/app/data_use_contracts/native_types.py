@@ -1,6 +1,8 @@
 """Reviewed physical-to-ODCS primitive type mappings, with no guessed fallback types."""
 
 import re
+from collections.abc import Iterable, Iterator
+from itertools import batched
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -8,20 +10,55 @@ from sqlalchemy.orm import Session
 from app.assets.model import Asset, AssetAttributeType, AssetAttributeValue
 from app.data_use_contracts.policy_validation_errors import invalid
 
+# Bound SQL parameters for wide contracts, including repeated columns across Product bindings.
+METADATA_BATCH_SIZE = 500
+type ColumnAttributes = dict[int, list[tuple[str, AssetAttributeValue]]]
+
+
+def asset_batches(ids: Iterable[int]) -> Iterator[tuple[int, ...]]:
+    # Preserve first occurrence while reading each distinct catalogue identity once per pass.
+    return batched(dict.fromkeys(ids), METADATA_BATCH_SIZE)
+
+
+def load_columns(db: Session, ids: Iterable[int]) -> dict[int, Asset]:
+    # Policies carry IDs rather than loaded Assets. Keep the usual catalogue visibility checks.
+    return {
+        column.id: column
+        for batch in asset_batches(ids)
+        for column in db.scalars(select(Asset).where(Asset.id.in_(batch)))
+    }
+
+
+def load_column_attributes(db: Session, ids: Iterable[int]) -> ColumnAttributes:
+    # Preserve every position until the caller reaches this column in document order.
+    grouped: ColumnAttributes = {}
+    for batch in asset_batches(ids):
+        rows = db.execute(
+            select(AssetAttributeType.code, AssetAttributeValue)
+            .join(
+                AssetAttributeValue,
+                AssetAttributeValue.attribute_type_id == AssetAttributeType.id,
+            )
+            .where(
+                AssetAttributeValue.asset_id.in_(batch),
+                AssetAttributeType.code.in_({"native_type", "data_type", "nullable"}),
+            )
+        )
+        for code, value in rows:
+            grouped.setdefault(value.asset_id, []).append((code, value))
+    return grouped
+
 
 def column_metadata(db: Session, column: Asset) -> tuple[str, str, bool | None]:
-    # Typed discovered attributes are authoritative; explicitly stored metadata is a fallback, never a guessed string type.
-    rows = db.execute(
-        select(AssetAttributeType.code, AssetAttributeValue)
-        .join(
-            AssetAttributeValue,
-            AssetAttributeValue.attribute_type_id == AssetAttributeType.id,
-        )
-        .where(
-            AssetAttributeValue.asset_id == column.id,
-            AssetAttributeType.code.in_({"native_type", "data_type", "nullable"}),
-        )
-    ).all()
+    # Standalone seed checks use the same interpretation as a full contract.
+    return resolve_column_metadata(column, load_column_attributes(db, [column.id]))
+
+
+def resolve_column_metadata(
+    column: Asset, grouped: ColumnAttributes
+) -> tuple[str, str, bool | None]:
+    # Typed discovered attributes take precedence over explicitly stored fallback metadata.
+    rows = grouped.get(column.id, [])
     attributes = dict(rows)
     if len(rows) != len(attributes):
         raise invalid(

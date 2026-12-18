@@ -42,7 +42,8 @@ class RaceCatalog:
 
 
 @pytest.fixture
-def committed_publication():
+def committed_publication(committed_catalogue):
+    # All publishers need real commits, but their queued reviews must stay in this module's catalogue.
     with SessionLocal() as db:
         key = uuid4().hex
         owner = User(
@@ -80,7 +81,6 @@ def committed_publication():
         )
         doc["id"] = str(uuid4())
         db.commit()
-        # Immutable receipts remain until the disposable schema is dropped by the test operator.
         yield PublishRequest(declaration=doc, confirmed=True), owner.id, doc["id"]
 
 

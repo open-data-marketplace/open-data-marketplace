@@ -2,7 +2,7 @@
 
 from pydantic import JsonValue, ValidationError
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased, joinedload
 
 from app.assets.model import Asset
 from app.data_products.model import DataProductRelease
@@ -11,7 +11,11 @@ from app.data_use_contracts.bundle_scope import (
     validate_release_bindings,
 )
 from app.data_use_contracts.models import DataUseContract
-from app.data_use_contracts.native_types import column_metadata
+from app.data_use_contracts.native_types import (
+    asset_batches,
+    load_column_attributes,
+    resolve_column_metadata,
+)
 from app.data_use_contracts.odcs_extension import (
     ASSET_PROPERTY,
     AssetIdentity,
@@ -124,9 +128,15 @@ def validate_marketplace_extension(
         if isinstance(servers, list)
         else []
     )
+    # Fetch evidence once, but report errors in the original table and property order.
+    column_ids = {column_id for _, _, column_id in expected_columns}
+    assets, ambiguous = bound_assets(
+        db, column_ids | {binding.table_asset_id for binding in proposal.bindings}
+    )
+    attributes = load_column_attributes(db, column_ids)
     used_servers: set[str] = set()
     for binding in proposal.bindings:
-        table = db.get(Asset, binding.table_asset_id)
+        table = assets.get(binding.table_asset_id)
         assert table is not None
         if table.source_system is None:
             raise invalid(
@@ -135,7 +145,7 @@ def validate_marketplace_extension(
                 "A table must belong to a Source System",
             )
         location = resolve_location(table, table.source_system)
-        validate_location_uniqueness(db, table)
+        validate_location_uniqueness(table, ambiguous)
         used_servers.add(location.server_reference)
         server = [
             entry
@@ -181,10 +191,10 @@ def validate_marketplace_extension(
             item.get("id"): item for item in raw_properties if isinstance(item, dict)
         }
         for column_binding in binding.columns:
-            column = db.get(Asset, column_binding.column_asset_id)
+            column = assets.get(column_binding.column_asset_id)
             assert column is not None
             column_location = resolve_location(column, table.source_system)
-            validate_location_uniqueness(db, column)
+            validate_location_uniqueness(column, ambiguous)
             validate_column_location(column_location, location)
             item = properties[column_binding.odcs_property_id]
             identity = AssetIdentity(
@@ -195,7 +205,7 @@ def validate_marketplace_extension(
                 location=column_location,
             )
             validate_identity(item, identity)
-            native, logical, nullable = column_metadata(db, column)
+            native, logical, nullable = resolve_column_metadata(column, attributes)
             if (
                 item.get("physicalName") != column_location.column
                 or item.get("physicalType") != native
@@ -274,19 +284,38 @@ def validate_identity(container: dict[str, JsonValue], expected: AssetIdentity) 
         )
 
 
-def validate_location_uniqueness(db: Session, asset: Asset) -> None:
-    # Native external IDs allow historical path reuse; two available records cannot both claim the same location.
-    duplicate = db.scalar(
-        select(Asset.id)
+def bound_assets(db: Session, ids: set[int]) -> tuple[dict[int, Asset], set[int]]:
+    # Check each selected path against the entire eligible inventory, including unbound peers.
+    peer = aliased(Asset)
+    duplicate = (
+        select(peer.id)
         .where(
-            Asset.source_system_id == asset.source_system_id,
-            Asset.external_qualified_name == asset.external_qualified_name,
-            Asset.id != asset.id,
-            Asset.status.in_({"active", "deprecated"}),
+            peer.source_system_id == Asset.source_system_id,
+            peer.external_qualified_name == Asset.external_qualified_name,
+            peer.id != Asset.id,
+            peer.status.in_({"active", "deprecated"}),
         )
-        .limit(1)
+        .correlate(Asset)
+        .exists()
     )
-    if duplicate is not None:
+    assets: dict[int, Asset] = {}
+    ambiguous: set[int] = set()
+    for batch in asset_batches(ids):
+        # Location parsing needs the Asset type even when the session starts with no loaded Assets.
+        for asset, conflict in db.execute(
+            select(Asset, duplicate)
+            .options(joinedload(Asset.asset_type))
+            .where(Asset.id.in_(batch))
+        ):
+            assets[asset.id] = asset
+            if conflict:
+                ambiguous.add(asset.id)
+    return assets, ambiguous
+
+
+def validate_location_uniqueness(asset: Asset, ambiguous: set[int]) -> None:
+    # Native external IDs allow historical path reuse, but only one available record can claim a location.
+    if asset.id in ambiguous:
         raise invalid(
             "PHYSICAL_AMBIGUITY",
             f"assets/{asset.id}",

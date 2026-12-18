@@ -38,6 +38,7 @@ def test_initial_document_includes_effective_access(
         Asset(
             id=identity,
             name=f"column_{identity}",
+            metadata_json={"native_type": "BIGINT", "nullable": False},
             asset_type=AssetType(code="column"),
             source_system_id=source.id,
             external_qualified_name=f"mysql://test-source/catalog/customer/column_{identity}",
@@ -62,9 +63,8 @@ def test_initial_document_includes_effective_access(
         "effective_codes",
         lambda *_: {20: "INTERNAL", 30: "INTERNAL", 31: "INTERNAL"},
     )
-    monkeypatch.setattr(
-        generation, "column_metadata", lambda *_: ("BIGINT", "integer", False)
-    )
+    # Without typed rows the generator must use the stored physical metadata.
+    monkeypatch.setattr(generation, "load_column_attributes", lambda *_: {})
     proposal = generation.generate_initial_document(Mock(spec=Session), contract)
     scope = ContractScope.model_validate(
         custom_value(proposal.odcs_document, SCOPE_PROPERTY)

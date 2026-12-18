@@ -130,7 +130,13 @@ class Context:
             return run.id
 
     def run(
-        self, batches=None, *, scope=None, callback=None, run_id: int | None = None
+        self,
+        batches=None,
+        *,
+        scope=None,
+        callback=None,
+        run_id: int | None = None,
+        should_stop: Callable[[], bool] | None = None,
     ):
         registry = ConnectorRegistry()
         registry.register(
@@ -146,7 +152,9 @@ class Context:
             sync_policy_factory=MySQLSyncPolicy,
         )
         return run_source_system_sync(
-            self.enqueue(scope) if run_id is None else run_id, registry=registry
+            self.enqueue(scope) if run_id is None else run_id,
+            registry=registry,
+            should_stop=should_stop,
         )
 
     def assets(self) -> dict[str, Asset]:
@@ -160,8 +168,8 @@ class Context:
             return result
 
 
-@pytest.fixture
-def context() -> Generator[Context, None, None]:
+def create_context() -> Context:
+    # Use the same non-staged source for ordinary checks and disposable scale catalogues.
     code = f"sync_{uuid4().hex[:12]}"
     with SessionLocal() as db, db.begin():
         source = SourceSystem(code=code, name=code, source_type="mysql")
@@ -180,7 +188,13 @@ def context() -> Generator[Context, None, None]:
                 is_enabled=True,
             )
         )
-        result = Context(source.id, code)
+        return Context(source.id, code)
+
+
+@pytest.fixture
+def context() -> Generator[Context, None, None]:
+    # Keep ordinary orchestration tests independent even within a shared test catalogue.
+    result = create_context()
     try:
         yield result
     finally:
@@ -339,7 +353,7 @@ def test_failed_partial_or_warning_scan_never_runs_missing_detection(
     def forbidden(*args, **kwargs):
         raise AssertionError("Missing detection must not run")
 
-    monkeypatch.setattr(sync, "find_unseen_assets", forbidden)
+    monkeypatch.setattr(sync, "unseen_asset_windows", forbidden)
 
     def discover(scope):
         try:

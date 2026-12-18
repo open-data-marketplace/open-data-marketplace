@@ -619,7 +619,7 @@ def test_quantum_limits_are_pinned_until_the_next_run(world, monkeypatch):
     # A resumed run keeps its accepted work budgets even if another worker starts with different operator defaults.
     from app.connectors import create_default_registry
     from app.core.config import unity_staging_settings
-    from app.source_systems.sync_service import _prepare
+    from app.source_systems.sync_service import prepare_scan
     from tests.source_systems.test_unity_coordination import claimed
 
     assert UnityStagingSettings().discovery_quantum_pages == 20
@@ -631,13 +631,12 @@ def test_quantum_limits_are_pinned_until_the_next_run(world, monkeypatch):
         monkeypatch.setenv("UNITY_STAGING_DISCOVERY_QUANTUM_PAGES", "10")
         monkeypatch.setenv("UNITY_STAGING_DISCOVERY_QUANTUM_SECONDS", "5")
         monkeypatch.setenv("UNITY_STAGING_DISCOVERY_QUANTUM_BYTES", "67108864")
-        context, connector = _prepare(
+        context, connector = prepare_scan(
             run_id,
-            factory,
-            create_default_registry(),
-            JobSettings(unity_discovery_mode="staged", stale_run_seconds=60),
-            lambda: False,
-            lease,
+            lease=lease,
+            session_factory=factory,
+            registry=create_default_registry(),
+            settings=JobSettings(unity_discovery_mode="staged", stale_run_seconds=60),
         )
         try:
             store = StagingStore(context, factory, unity_staging_settings())

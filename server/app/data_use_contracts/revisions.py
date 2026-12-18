@@ -11,8 +11,7 @@ from pydantic import BaseModel, JsonValue
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.assets.model import Asset, AssetRelationship, AssetRelationshipType
-from app.data_products.model import DataProduct, DataProductAsset
+from app.assets.model import Asset
 from app.data_use_contracts.filter_predicates import comparisons
 from app.data_use_contracts.models import (
     DataUseContract,
@@ -20,8 +19,11 @@ from app.data_use_contracts.models import (
     DataUseContractRevision,
 )
 from app.data_use_contracts.models.revision import RevisionStatus, RevisionType
+from app.data_use_contracts.native_types import load_columns
 from app.data_use_contracts.odcs_metadata import shared_document_properties
 from app.data_use_contracts.policies import AccessPolicies, Author
+from app.data_use_contracts.product_membership import ProductMembership
+from app.data_use_contracts.requested_scope import related
 from app.external_agents.model import ExternalAgent
 from app.users.model import User
 
@@ -67,82 +69,13 @@ def _validate_author(db: Session, author: Author) -> None:
         raise ValueError("Unknown revision author")
 
 
-def accountable_product_ids(db: Session, asset_id: int) -> set[int]:
-    """Trace explicit product mappings through contains ancestors; ambiguity is retained."""
-    frontier, visited, products = {asset_id}, set(), set()
-    while frontier:
-        # Collect every explicit mapping rather than assuming an Asset owner is a Product owner.
-        products.update(
-            db.scalars(
-                select(DataProductAsset.data_product_id).where(
-                    DataProductAsset.asset_id.in_(frontier)
-                )
-            )
-        )
-        visited.update(frontier)
-        frontier = (
-            set(
-                db.scalars(
-                    select(AssetRelationship.source_asset_id)
-                    .join(AssetRelationshipType)
-                    .where(
-                        AssetRelationship.target_asset_id.in_(frontier),
-                        AssetRelationshipType.code == "contains",
-                    )
-                )
-            )
-            - visited
-        )
-    return products
-
-
-def asset_belongs_to_product(db: Session, asset_id: int, product_id: int) -> bool:
-    # Shared physical Assets retain distinct requested Product scopes; unrelated families never confer authority.
-    assigned = accountable_product_ids(db, asset_id)
-    if product_id not in assigned:
-        return False
-    if assigned == {product_id}:
-        return True
-    families = set(
-        db.scalars(select(DataProduct.family_id).where(DataProduct.id.in_(assigned)))
-    )
-    return len(families) == 1
-
-
 def _descendants(db: Session, table_id: int) -> set[int]:
     # Both tables and views may contain columns; visited IDs terminate malformed catalogue cycles.
     frontier, visited = {table_id}, {table_id}
     while frontier:
-        frontier = (
-            set(
-                db.scalars(
-                    select(AssetRelationship.target_asset_id)
-                    .join(AssetRelationshipType)
-                    .where(
-                        AssetRelationship.source_asset_id.in_(frontier),
-                        AssetRelationshipType.code == "contains",
-                    )
-                )
-            )
-            - visited
-        )
+        frontier = related(db, frontier) - visited
         visited.update(frontier)
     return visited - {table_id}
-
-
-def table_belongs_to_product(
-    db: Session, table_id: int, product_id: int, column_ids: set[int]
-) -> bool:
-    # Explicit column projections can identify Product scope when the shared physical table has no Product mapping.
-    assigned = accountable_product_ids(db, table_id)
-    return asset_belongs_to_product(db, table_id, product_id) or (
-        not assigned
-        and bool(column_ids)
-        and all(
-            asset_belongs_to_product(db, column_id, product_id)
-            for column_id in column_ids
-        )
-    )
 
 
 def _validate_policies(
@@ -159,6 +92,7 @@ def _validate_policies(
             )
         )
     )
+    membership = ProductMembership(db)
     for product in policies.products:
         if product.data_product_id not in included:
             raise ValueError("Policy product is outside this contract")
@@ -177,19 +111,20 @@ def _validate_policies(
                     columns.update(
                         p.column_asset_id for p in comparisons(row.expression)
                     )
-            if not table_belongs_to_product(
-                db, asset.id, product.data_product_id, columns
-            ):
+            # Include filter-only columns in the same accountability check as projected outputs.
+            membership.load(columns | {asset.id})
+            if not membership.table_belongs(asset.id, product.data_product_id, columns):
                 raise ValueError("Table has missing or ambiguous accountable product")
+            columns_by_id = load_columns(db, columns)
             for column_id in columns:
-                column = db.get(Asset, column_id)
+                column = columns_by_id.get(column_id)
                 if (
                     column is None
                     or column.asset_type.code != "column"
                     or column_id not in descendants
                 ):
                     raise ValueError("Column does not belong to the policy table")
-                if not asset_belongs_to_product(db, column_id, product.data_product_id):
+                if not membership.belongs(column_id, product.data_product_id):
                     raise ValueError("Column has ambiguous accountable product")
             for column_policy in table.columns:
                 if column_policy.mask is None:

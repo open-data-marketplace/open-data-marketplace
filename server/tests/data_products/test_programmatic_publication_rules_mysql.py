@@ -188,3 +188,66 @@ def test_foreign_and_missing_publication_identities_are_indistinguishable(
     ]
     assert [response.status_code for response in responses] == [404, 404]
     assert responses[0].json() == responses[1].json()
+
+
+def test_steward_and_application_retries_preserve_the_same_evidence(
+    world, transport, application_table
+):
+    # A steward reviewing an application release can replay its declaration without
+    # adding the Domain that was inferred from the original application token.
+    from fastapi import HTTPException
+
+    from app.data_products import publication_service
+    from app.data_products.publication_schemas import PublishRequest, ReleaseResponse
+
+    product, _, document, token = application_table
+    headers = {"Authorization": f"Bearer {token}"}
+    path = "/data-product-publications"
+    request = {
+        "declaration": document,
+        "data_product_id": product.id,
+        "confirmed": True,
+    }
+    created = transport.post(path, headers=headers, json=request)
+    assert created.status_code == 201, created.text
+    identity = created.json()["id"]
+
+    def evidence() -> ReleaseResponse:
+        # Reload from storage so an in-memory receipt cannot mask a changed release.
+        world.db.expire_all()
+        saved = world.db.scalars(
+            select(DataProductRelease).where(
+                DataProductRelease.data_product_id == product.id
+            )
+        ).one()
+        return ReleaseResponse.model_validate(saved)
+
+    original = evidence()
+    assert original.id == identity and original.actor_application_id is not None
+    retry = publication_service.publish(
+        PublishRequest.model_validate(request),
+        world.db,
+        world.requester,
+        channel="steward_ui",
+    )
+    assert retry == original
+
+    # Changing the declaration must conflict before any current-version check.
+    document["description"]["purpose"] = "Changed historical content"
+    rejected = transport.post(path, headers=headers, json=request)
+    assert rejected.status_code == 409, rejected.text
+    with pytest.raises(HTTPException) as conflict:
+        publication_service.publish(
+            PublishRequest.model_validate(request),
+            world.db,
+            world.requester,
+            channel="steward_ui",
+        )
+    assert conflict.value.status_code == 409
+    detail = rejected.json()["detail"]
+    assert conflict.value.detail == detail
+    assert detail["code"] == "VERSION_CONTENT_CONFLICT"
+    assert detail["issues"][0]["path"] == "/version"
+    assert detail["comparison"]["compared_release"]["id"] == identity
+    assert not detail["comparison"]["permitted"]
+    assert evidence() == original

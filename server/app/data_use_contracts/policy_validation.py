@@ -16,6 +16,11 @@ from app.data_use_contracts.filter_predicates import (
 )
 from app.data_use_contracts.filter_types import validate_filter_types
 from app.data_use_contracts.models import DataUseContract
+from app.data_use_contracts.native_types import (
+    asset_batches,
+    load_column_attributes,
+    load_columns,
+)
 from app.data_use_contracts.odcs_extension import (
     SCOPE_PROPERTY,
     ContractScope,
@@ -36,6 +41,7 @@ from app.data_use_contracts.policies import (
     TablePolicy,
 )
 from app.data_use_contracts.policy_validation_errors import invalid as invalid
+from app.data_use_contracts.product_membership import ProductMembership
 from app.data_use_contracts.requested_scope import effective_codes
 from app.data_use_contracts.revision_schemas import (
     AccessPolicyDocument,
@@ -49,8 +55,6 @@ from app.data_use_contracts.revisions import (
     MaskRegistry,
     _descendants,
     _validate_policies,
-    asset_belongs_to_product,
-    table_belongs_to_product,
 )
 from app.users.model import User
 
@@ -268,6 +272,20 @@ def validate_policy_document(
             else str(error)
         )
         raise invalid("ACCESS_POLICY", "policies", message) from None
+    # Multiple filters may use the same physical column, including repeated comparisons.
+    filter_columns = load_columns(
+        db,
+        (
+            identity
+            for row in document.row_filters
+            for identity in row.referenced_column_asset_ids
+        ),
+    )
+    attributes = (
+        load_column_attributes(db, filter_columns)
+        if document.target == "source_system"
+        else {}
+    )
     previews = []
     for row in document.row_filters:
         table = db.get(Asset, row.table_asset_id)
@@ -305,7 +323,7 @@ def validate_policy_document(
             resolve_location(table, table.source_system)
         names: dict[int, str] = {}
         for identity in row.referenced_column_asset_ids:
-            column = db.get(Asset, identity)
+            column = filter_columns.get(identity)
             assert column is not None
             # Generated contracts use connector-qualified physical column names; old MySQL snapshots retain their profile.
             names[identity] = (
@@ -315,7 +333,7 @@ def validate_policy_document(
             )
         # Generated ODCS profiles carry reviewed native types; legacy manual snapshots retain their older compatibility path.
         if document.target == "source_system":
-            validate_filter_types(db, row)
+            validate_filter_types(row, filter_columns, attributes)
         parameters: dict[str, Scalar] = {}
 
         previews.append(
@@ -360,6 +378,33 @@ def _objects(
     return result
 
 
+def _snapshot_native_types(
+    db: Session, columns: dict[int, Asset]
+) -> dict[int, str | None]:
+    # Legacy snapshots compare only the native_type attribute, preferring text over string.
+    result: dict[int, str | None] = {}
+    for batch in asset_batches(columns):
+        rows = db.execute(
+            select(
+                AssetAttributeValue.asset_id,
+                func.coalesce(
+                    AssetAttributeValue.value_text, AssetAttributeValue.value_string
+                ),
+            )
+            .join(
+                AssetAttributeType,
+                AssetAttributeType.id == AssetAttributeValue.attribute_type_id,
+            )
+            .where(
+                AssetAttributeValue.asset_id.in_(batch),
+                AssetAttributeType.code == "native_type",
+            )
+        )
+        for identity, native in rows:
+            result.setdefault(identity, native)
+    return result
+
+
 def build_snapshot(
     db: Session, actor: Principal, proposal: ProposedRevision
 ) -> ScopeSnapshot:
@@ -368,13 +413,31 @@ def build_snapshot(
     result = proposal_snapshot(proposal)
     validate_bundle_decisions(result.bundles, proposal.policies)
     references: list[tuple[TargetReference, str]] = []
+    columns_by_id = load_columns(
+        db,
+        (
+            column.column_asset_id
+            for binding in proposal.bindings
+            for column in binding.columns
+        ),
+    )
+    native_types = _snapshot_native_types(db, columns_by_id)
+    # Recheck the live catalogue independently of preview and subsequent policy checks.
+    membership = ProductMembership(db)
+    membership.load(
+        {binding.table_asset_id for binding in proposal.bindings}
+        | {
+            column.column_asset_id
+            for binding in proposal.bindings
+            for column in binding.columns
+        }
+    )
     for binding in proposal.bindings:
         table = db.get(Asset, binding.table_asset_id)
         if (
             table is None
             or table.asset_type.code not in {"table", "view"}
-            or not table_belongs_to_product(
-                db,
+            or not membership.table_belongs(
                 table.id,
                 binding.data_product_id,
                 {c.column_asset_id for c in binding.columns},
@@ -428,12 +491,12 @@ def build_snapshot(
             )
         )
         for column_binding in binding.columns:
-            column = db.get(Asset, column_binding.column_asset_id)
+            column = columns_by_id.get(column_binding.column_asset_id)
             if (
                 column is None
                 or column.asset_type.code != "column"
                 or column.id not in descendants
-                or not asset_belongs_to_product(db, column.id, binding.data_product_id)
+                or not membership.belongs(column.id, binding.data_product_id)
             ):
                 raise invalid(
                     "COLUMN_MEMBERSHIP",
@@ -476,21 +539,7 @@ def build_snapshot(
                     "ODCS classification must match the bound effective classification",
                 )
             # Native types can be stored as text or as legacy string attributes.
-            native = db.scalar(
-                select(
-                    func.coalesce(
-                        AssetAttributeValue.value_text, AssetAttributeValue.value_string
-                    )
-                )
-                .join(
-                    AssetAttributeType,
-                    AssetAttributeType.id == AssetAttributeValue.attribute_type_id,
-                )
-                .where(
-                    AssetAttributeValue.asset_id == column.id,
-                    AssetAttributeType.code == "native_type",
-                )
-            )
+            native = native_types.get(column.id)
             if native is not None and value.get("physicalType") != native:
                 raise invalid(
                     "PHYSICAL_TYPE",

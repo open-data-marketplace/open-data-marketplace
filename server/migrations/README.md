@@ -5,7 +5,7 @@ or revision-adoption procedure. The `pg_` revision identities deliberately diffe
 from the previous MySQL baseline. Never stamp an existing MySQL installation with
 these revision IDs.
 
-The five revisions include Domain contribution groups and application-wide
+The first five revisions include Domain contribution groups and application-wide
 experience settings. Use this baseline for **fresh installations**. Databases
 retaining data need a separately reviewed transition with the original artifact,
 schema and reference-data reconciliation, even when their ledger already says
@@ -31,6 +31,8 @@ ledger matches.
 | `pg_0007_source_tag_assignments` | Adds exact-case tag name comparison and source-owned assignment values. Existing manually managed links retain their IDs. |
 | `pg_0008_canonical_tag_names` | Consolidates Tag case variants into canonical lowercase names while preserving links. |
 | `pg_0009_merge_application_access` | Joins both retained migration branches under one head without changing their revision IDs. |
+| `pg_0010_agent_term_authorship` | Records the independent agent that created a Business Term draft while retaining existing authors. |
+| `pg_0011_agent_term_publication` | Records the independent agent that published a Business Term revision while retaining existing publishers. |
 
 Definitions are frozen SQL and never import runtime ORM models. Alembic's
 environment imports model metadata only for future autogeneration. JSON storage
@@ -140,8 +142,16 @@ revision with the Product format and Tag migration chain ending at
 either retained branch to `head` applies the other branch and records one shared
 head without renaming or rewriting an applied revision.
 
-Add feature-oriented revisions after the current migration head, `pg_0009_merge_application_access`. Do not edit an
-already installed baseline or restore the removed MySQL history.
+The merge is followed by `pg_0010_agent_term_authorship` and
+`pg_0011_agent_term_publication`. These preserve the agent that authored or
+published a Business Term revision. Both downgrades require an online check.
+Each refuses to drop its attribution column while any retained revision uses
+it, including superseded revisions.
+
+Before adding a feature revision, run `uv run --no-sync alembic heads` from
+`server/` and use the single reported head as its parent. If there are multiple
+heads, resolve the branch history first. Do not edit an already installed
+baseline or restore the removed MySQL history.
 
 Upgrading a compatible PostgreSQL catalogue from `pg_0005_reference_data` adds
 the product format column in place. Downgrade is blocked once the catalogue

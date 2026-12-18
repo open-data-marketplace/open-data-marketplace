@@ -13,7 +13,7 @@ from sqlalchemy.dialects.postgresql import insert
 from app.connectors import create_default_registry
 from app.core.config import JobSettings, UnityStagingSettings
 from app.source_systems.jobs import enqueue_source_sync
-from app.source_systems.sync_service import _claim, _prepare
+from app.source_systems.sync_service import _claim, prepare_scan
 from app.unity_catalog.sync.staging_model import StagedObservation
 from app.unity_catalog.sync.staging_store import StagingStore, digest
 from tests.connectors.unity_catalog.test_unity_catalog_views_mysql import configure
@@ -29,8 +29,12 @@ def test_small_copy_and_batched_insert_comparison(world):
     db.commit()
     settings = JobSettings(unity_discovery_mode="staged")
     lease = _claim(queued.id, factory, settings)
-    context, connector = _prepare(
-        queued.id, factory, create_default_registry(), settings, lambda: False, lease
+    context, connector = prepare_scan(
+        queued.id,
+        lease=lease,
+        session_factory=factory,
+        registry=create_default_registry(),
+        settings=settings,
     )
     store = StagingStore(context, factory, UnityStagingSettings())
     try:

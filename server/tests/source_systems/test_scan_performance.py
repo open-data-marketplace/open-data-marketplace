@@ -345,7 +345,7 @@ def test_statistics_lock_timeout_cannot_skip_identity_conflicts(world, monkeypat
     from app.connectors import create_default_registry
     from app.connectors.models import DiscoveredAsset
     from app.core.config import JobSettings, unity_staging_settings
-    from app.source_systems.sync_service import _prepare
+    from app.source_systems.sync_service import prepare_scan
     from app.unity_catalog.sync.staging_model import StagedConflict, StagedDiscovery
     from app.unity_catalog.sync.staging_store import StagingStore
     from tests.source_systems.test_unity_coordination import claimed
@@ -353,13 +353,12 @@ def test_statistics_lock_timeout_cannot_skip_identity_conflicts(world, monkeypat
     monkeypatch.setenv("SYNC_UNITY_DISCOVERY_MODE", "staged")
     with provider(world):
         run_id, lease, factory = claimed(world)
-        context, connector = _prepare(
+        context, connector = prepare_scan(
             run_id,
-            factory,
-            create_default_registry(),
-            JobSettings(unity_discovery_mode="staged", stale_run_seconds=60),
-            lambda: False,
-            lease,
+            lease=lease,
+            session_factory=factory,
+            registry=create_default_registry(),
+            settings=JobSettings(unity_discovery_mode="staged", stale_run_seconds=60),
         )
         store = StagingStore(context, factory, unity_staging_settings())
         store.initialize()

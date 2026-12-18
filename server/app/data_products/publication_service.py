@@ -59,6 +59,15 @@ from app.data_products.odps_validation import (
     parse_declaration,
     validate_profile,
 )
+from app.data_products.publication_decisions import (
+    adoption_predecessor,
+    reject_comparison,
+    release_reference,
+    replay_comparison,
+    require_entry_version,
+    require_family_version,
+    require_release_owner,
+)
 from app.data_products.publication_declaration import (
     extension,
     extension_path,
@@ -879,24 +888,6 @@ def metadata_only_declaration(
     return same_schema_value(contracts[0], contracts[1])
 
 
-def release_reference(release: DataProductRelease) -> ComparedRelease:
-    return ComparedRelease(
-        id=release.id, data_product_id=release.data_product_id, version=release.version
-    )
-
-
-def reject_comparison(report: CompatibilityReport, *, status: int = 422) -> None:
-    if report.blockers:
-        report.permitted = False
-        issue = report.blockers[0]
-        error = declaration_error(
-            issue.message, issue.code, issue.path, status=status, issues=report.blockers
-        )
-        if isinstance(error.detail, dict):
-            error.detail["comparison"] = report.model_dump(mode="json")
-        raise error
-
-
 def check_shared_interfaces(
     report: CompatibilityReport,
     db: Session,
@@ -1190,7 +1181,7 @@ def _plan_publication(
         raise invalid("Family identity must be a UUID", path="/id") from None
     try:
         version = text(document, "version")
-        major, minor, patch = semantic_version(version)
+        parsed_version = semantic_version(version)
     except ValueError:
         raise invalid(
             "Use a supported normal semantic version", "VERSION_PROGRESSION", "/version"
@@ -1354,7 +1345,7 @@ def _plan_publication(
             product
             for product in family_products
             if product.environment == root.environment
-            and product.major_version == major
+            and product.major_version == parsed_version[0]
         ),
         None,
     )
@@ -1390,34 +1381,11 @@ def _plan_publication(
             .execution_options(populate_existing=True)
         )
         if existing is not None:
-            if existing.declaration_sha256 != content_hash(document):
-                report = compare_release(
-                    existing.schema_snapshot,
-                    existing.schema_snapshot,
-                    requested=version,
-                    compared=release_reference(existing),
-                    old_document=existing.declaration,
-                    new_document=document,
-                )
-                report.blockers = [
-                    DeclarationIssue(
-                        code="VERSION_CONTENT_CONFLICT",
-                        path="/version",
-                        message="This immutable version already exists with different content",
-                    )
-                ]
-                reject_comparison(report, status=409)
-            report = (
-                CompatibilityReport.model_validate(
-                    existing.validation_report["comparison"]
-                )
-                if "comparison" in existing.validation_report
-                else compare_release(
-                    None,
-                    existing.schema_snapshot,
-                    requested=version,
-                    compared=None,
-                )
+            report = replay_comparison(
+                existing,
+                document,
+                version=version,
+                declaration_hash=content_hash(document),
             )
             return Plan(
                 document,
@@ -1437,35 +1405,13 @@ def _plan_publication(
             )
     # Exact authorized receipts return above; only genuinely new releases advance the family.
     require_family_version(version, family_products)
-    if (
-        publish
-        and target is None
-        and predecessor is not None
-        and isinstance(actor, ApplicationPrincipal)
-    ):
-        raise invalid(
-            "Each new major requires its own human ownership acknowledgement in My tasks. Stage it through PUT /application/data-products/{predecessor_id} first.",
-            "OWNER_ACKNOWLEDGEMENT",
-            "/version",
-            status=409,
-        )
-    source = target or predecessor
-    if source is not None and source.data_product_owner_id != owner.id:
-        # Historical exact receipts returned above; a new declaration needs the live nominee's acceptance.
-        if target is None or target.pending_data_product_owner_id != owner.id:
-            raise invalid(
-                "An administrator must nominate the new owner through ownership-proposals before publication",
-                "OWNER_ACKNOWLEDGEMENT",
-                "/team/members",
-                status=409,
-            )
-        if publish and not ownership_transfer.accepted_owner(target, owner.id):
-            raise invalid(
-                "The nominated owner must acknowledge the transfer through My tasks",
-                "OWNER_ACKNOWLEDGEMENT",
-                "/team/members",
-                status=409,
-            )
+    require_release_owner(
+        target,
+        predecessor,
+        owner.id,
+        publish=publish,
+        application=isinstance(actor, ApplicationPrincipal),
+    )
     if implicit_family is not None:
         raise declaration_error(
             "Family identity exists; target it explicitly for a new release",
@@ -1484,31 +1430,16 @@ def _plan_publication(
             )
     if target is None and predecessor is None:
         require_owner_nomination(owner, actor)
+    require_entry_version(
+        parsed_version,
+        target=target,
+        predecessor=predecessor,
+        family_id=family.id if family is not None else None,
+    )
     if target is None:
-        if minor or patch:
-            raise invalid(
-                "A new major starts at major.0.0", "VERSION_PROGRESSION", "/version"
-            )
         if predecessor:
-            if (
-                family is None
-                or predecessor.family_id != family.id
-                or major != predecessor.major_version + 1
-                or predecessor.current_published_version is None
-            ):
-                raise invalid(
-                    "New major requires a published immediate predecessor in the same explicit family",
-                    "TARGET_IDENTITY",
-                    "/id",
-                )
             require_successor_predecessor(
                 predecessor.id, db, actor, publish=publish, draft=draft
-            )
-        elif major != 1:
-            raise invalid(
-                "An independent family starts at 1.0.0",
-                "VERSION_PROGRESSION",
-                "/version",
             )
         elif publish and not allow_new_owner and owner.id != getattr(actor, "id", None):
             raise invalid(
@@ -1519,12 +1450,6 @@ def _plan_publication(
             select(DataProductFamily.id).where(DataProductFamily.public_id == public_id)
         ):
             raise HTTPException(409, "Family identity exists; target it explicitly")
-    elif major != target.major_version:
-        raise invalid(
-            "A major release requires the explicit family/predecessor operation",
-            "TARGET_IDENTITY",
-            "/version",
-        )
     if target is not None and document["type"] != target.type:
         raise invalid("Product architecture type changes require a new major")
     family_releases: dict[int, DataProductRelease] = {}
@@ -1614,41 +1539,16 @@ def _plan_publication(
                 409, "Current published version changed; reload before publishing"
             )
         if target.current_published_version is None:
-            if target.predecessor_id is not None:
-                # A staged next-major entry must revalidate against its real immutable predecessor.
-                staged_predecessor = next(
-                    (
-                        item
-                        for item in family_products
-                        if item.id == target.predecessor_id
-                    ),
-                    None,
-                )
-                if (
-                    staged_predecessor is None
-                    or staged_predecessor.domain_id != target.domain_id
-                    or staged_predecessor.environment != target.environment
-                    or major != staged_predecessor.major_version + 1
-                    or minor
-                    or patch
-                ):
-                    raise invalid(
-                        "Staged major has no valid immediate predecessor",
-                        "TARGET_IDENTITY",
-                        "/id",
-                    )
+            staged_predecessor = adoption_predecessor(
+                target, family_products, parsed_version
+            )
+            if staged_predecessor is not None:
                 require_publisher(
                     db, actor, staged_predecessor.domain_id, publish=publish
                 )
                 previous = family_releases.get(staged_predecessor.id)
                 if previous is None:
                     raise HTTPException(409, "Predecessor release is unavailable")
-            elif (major, minor, patch) != (1, 0, 0):
-                raise invalid(
-                    "Legacy adoption establishes version 1.0.0",
-                    "VERSION_PROGRESSION",
-                    "/version",
-                )
             existing = set(
                 db.scalars(
                     select(DataProductAsset.asset_id)
@@ -1808,24 +1708,6 @@ def require_output_family(
                 "This table is already linked to another Data Product family. Tables can only be reused by releases within the same Product family.",
                 "ASSET_FAMILY_CONFLICT",
                 mapping_path(document, name) + "/qualified_name",
-                status=409,
-            )
-
-
-def require_family_version(version: str, products: list[DataProduct]) -> None:
-    # Once a newer major is published, older majors cannot introduce a lower new release.
-    published = [
-        product.current_published_version
-        for product in products
-        if product.current_published_version is not None
-    ]
-    if published:
-        latest = max(published, key=semantic_version)
-        if semantic_version(version) <= semantic_version(latest):
-            raise invalid(
-                f"Version {version} must be higher than the latest published family version {latest}. Choose a newer version; published versions cannot be overwritten.",
-                "VERSION_PROGRESSION",
-                "/version",
                 status=409,
             )
 

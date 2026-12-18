@@ -336,8 +336,8 @@ def test_live_stale_worker_cannot_finalize_or_commit_new_batch(
         yield DiscoveryBatch(is_complete=True)
 
     fake_registry(monkeypatch, discover)
-    forbidden = MagicMock(wraps=source_sync.find_unseen_assets)
-    monkeypatch.setattr(source_sync, "find_unseen_assets", forbidden)
+    forbidden = MagicMock(wraps=source_sync.unseen_asset_windows)
+    monkeypatch.setattr(source_sync, "unseen_asset_windows", forbidden)
     with ThreadPoolExecutor(max_workers=1) as pool:
         future = pool.submit(run_source_system_sync, run_id)
         try:
@@ -382,7 +382,7 @@ def test_shutdown_stops_at_batch_boundary_and_never_marks_missing(
     registry = fake_registry(monkeypatch, discover)
     monkeypatch.setattr(sync_service, "_batch", stop_during_batch)
     forbidden = MagicMock(side_effect=AssertionError("Missing detection forbidden"))
-    monkeypatch.setattr(source_sync, "find_unseen_assets", forbidden)
+    monkeypatch.setattr(source_sync, "unseen_asset_windows", forbidden)
     result = run_source_system_sync(
         run_id, should_stop=stopped.is_set, settings=JobSettings(batch_size=7)
     )

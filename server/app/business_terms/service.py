@@ -15,6 +15,7 @@ Definitions
 """
 
 import re
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -23,7 +24,7 @@ from fastapi import (
 )
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Load, Session, joinedload, raiseload
 
 import app.glossaries.repository as glossary_repository
 import app.glossaries.service as glossary_service
@@ -53,6 +54,8 @@ from app.business_terms.schemas import (
     TermProperty,
     WorkingRevisionWrite,
 )
+from app.domains.model import Domain
+from app.glossaries.model import Glossary
 from app.relationships import repository as relationship_repository
 from app.semantic_index.indexing import catalogue
 from app.semantic_index.model import SemanticEntityType as SemanticEntity
@@ -796,6 +799,59 @@ def get_revision(
     ):
         raise HTTPException(status_code=404, detail="Revision not found")
     return _revision_detail(db, revision)
+
+
+@dataclass(frozen=True)
+class ReadableTerm:
+    """A local Term and the catalogue context authorized for its summary."""
+
+    term: BusinessTerm
+    glossary: Glossary
+    domain: Domain | None
+    owner: User
+
+
+def readable_term_page(
+    db: Session, term_ids: list[int], actor: Principal
+) -> list[ReadableTerm]:
+    # Search hits can disappear or lose access before their summaries are read.
+    if not term_ids:
+        return []
+    local = Glossary.id == BusinessTerm.glossary_id
+    visibility = glossary_repository.visibility_clause(actor)
+    if visibility is not None:
+        local = local & visibility
+    # Check the authoritative Glossary too. Imported Terms keep their local
+    # description and links but take their owner and revisions from the source.
+    statement = (
+        select(BusinessTerm, Glossary, Domain, User)
+        .select_from(BusinessTerm)
+        .outerjoin(Glossary, local)
+        .outerjoin(Domain, Domain.id == Glossary.domain_id)
+        .outerjoin(User, User.id == BusinessTerm.business_term_owner_id)
+        .where(BusinessTerm.id.in_(term_ids))
+        .options(
+            glossary_repository.reference_read_options(actor),
+            joinedload(BusinessTerm.referenced_concept),
+            Load(User).load_only(User.id, User.firstname, User.lastname, User.username),
+            raiseload("*"),
+        )
+        .execution_options(populate_existing=True)
+    )
+    rows = {row[0].id: row for row in db.execute(statement)}
+    # Preserve search order and the single-Term errors instead of dropping stale hits.
+    page = []
+    for identity in term_ids:
+        row = rows.get(identity)
+        if row is None:
+            raise HTTPException(status_code=404, detail="Business term not found")
+        term, glossary, domain, owner = row
+        if glossary is None:
+            raise HTTPException(status_code=404, detail="Glossary not found")
+        if owner is None or (term.is_imported and term.referenced_concept is None):
+            raise HTTPException(status_code=404, detail="Business term not found")
+        page.append(ReadableTerm(term, glossary, domain, owner))
+    return page
 
 
 def readable_term(db: Session, term_id: int, actor: Principal) -> BusinessTerm:

@@ -218,6 +218,21 @@ def render_handbook(registry) -> str:
         "",
         f"{len(entries)} canonical tools. Only these public names are accepted for invocation and grants. See [tool identities](../../../../docs/mcp.md#canonical-tool-identities).",
         "",
+        # Guide maintainers to the two session lifetimes without repeating internals per tool.
+        "## Authentication and audit",
+        "",
+        "Most adapters use [`runtime._execute`](../runtime.py), which calls "
+        "[`service.run_authenticated`](../service.py) to check the caller and "
+        "run the operation with its database session and invocation log.",
+        "",
+        "[`data_management_search`](search_marketplace.py) uses "
+        "[`runtime._execute_independent_read`](../runtime.py). "
+        "[`service.authenticate_independent_read`](../service.py) checks the caller "
+        "and releases the authentication session before discovery opens independent "
+        "sessions. The runtime records the invocation with `independent_read_log`.",
+        "",
+        "## Tools",
+        "",
     ]
     for entry in entries:
         tool = registry[entry.name]
@@ -236,6 +251,19 @@ def render_handbook(registry) -> str:
             "Authorization: " + " ".join(entry.authorization),
             "",
         ]
+        if entry.name == "use_case_create":
+            # The pooled-session suite owns recovery cases that a feature-only selection misses.
+            rows += [
+                "For Use Case creation changes, run the [feature tests](../../../tests/mcp/test_mcp_use_cases.py) "
+                "and [mutation recovery tests](../../../tests/mcp/test_mcp_logging_pool_mysql.py) "
+                "from `server/` against isolated PostgreSQL. The latter cover atomic receipts, "
+                "concurrent replay, changed input, cancellation and credential rotation.",
+                "",
+                "```bash",
+                "uv run --no-sync pytest tests/mcp/test_mcp_use_cases.py tests/mcp/test_mcp_logging_pool_mysql.py",
+                "```",
+                "",
+            ]
     return "\n".join(rows).rstrip() + "\n"
 
 

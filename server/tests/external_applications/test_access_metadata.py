@@ -134,3 +134,23 @@ def test_manual_read_documents_no_human_application_grant_requirement():
     assert any(
         "without an application grant" in condition for condition in human["conditions"]
     )
+
+
+def test_application_asset_detail_and_write_failure_contracts():
+    # Keep absent Assets and failed saves distinguishable from authentication failures.
+    schema = app.openapi()
+    detail = "/application/assets/{asset_id}"
+    for suffix, method in [
+        ("", "get"),
+        ("/description", "patch"),
+        ("/ownership", "patch"),
+    ]:
+        operation = schema["paths"][detail + suffix][method]
+        assert operation["security"] == [{"applicationBearer": []}]
+        responses = operation["responses"]
+        assert {"401", "403", "404"} <= responses.keys()
+        assert ("409" in responses) == (method == "patch")
+        for code in ("404", "409") if method == "patch" else ("404",):
+            assert responses[code]["content"]["application/json"]["schema"] == {
+                "$ref": "#/components/schemas/HttpErrorResponse"
+            }
