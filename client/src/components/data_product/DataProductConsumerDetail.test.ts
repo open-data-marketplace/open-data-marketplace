@@ -786,11 +786,12 @@ describe('DataProductConsumerDetail', () => {
     expect(wrapper.get('.data-quality-card').text()).toContain('Insufficient coverage')
     expect(wrapper.get('.data-quality-card').text()).toContain('1 of 3 Assets assessed')
     expect(wrapper.find('.data-quality-card__progress').exists()).toBe(true)
-    expect(wrapper.findAll('.data-assets-table__quality').map((item) => item.text())).toEqual([
-      '96%',
-      'Not assessed',
-      'Not assessed',
-    ])
+    // A spoken score or missing assessment must identify the same action as its visible label.
+    const scores = wrapper.findAll('.data-assets-table__quality')
+    for (const score of scores) {
+      expect(score.attributes('aria-label')).toContain(score.text())
+    }
+    expect(scores.map((item) => item.text())).toEqual(['96%', 'Not assessed', 'Not assessed'])
     wrapper.unmount()
   })
 

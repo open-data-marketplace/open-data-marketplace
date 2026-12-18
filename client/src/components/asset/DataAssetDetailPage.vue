@@ -1487,7 +1487,7 @@ const pageNavigationItems = computed(() =>
               <button
                 type="button"
                 class="asset-detail-inline-link"
-                :aria-label="canManage ? 'Manage ownership' : 'View ownership'"
+                :aria-label="canManage ? 'Details — Manage ownership' : 'Details — View ownership'"
                 @click="selectTab('ownership')"
               >
                 Details <ArrowRight aria-hidden="true" />

@@ -303,3 +303,24 @@ test('product metadata keeps four readable term and value pairs', async ({ page 
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#domains\/\d+/)
 })
+
+test('visible catalogue labels remain available to voice and keyboard users', async ({ page }) => {
+  // The home link includes the organization shown next to the logo.
+  await page.goto('/#products/1')
+  const brand = page.locator('a.brand')
+  await expect(brand).toHaveAccessibleName(/Marketplace Your organization/)
+  await expect(brand).toHaveText('Marketplace Your organization')
+  const quality = page.getByRole('button', { name: /Not assessed.*View Data Quality for/ }).first()
+  await expect(quality).toBeVisible()
+  await quality.focus()
+  await expect(quality).toBeFocused()
+  await page.goto('/#assets/425')
+  const ownership = page.getByRole('button', { name: /Details.*Manage ownership/ })
+  await expect(ownership).toBeVisible()
+  await ownership.focus()
+  await ownership.press('Enter')
+  await expect(page.getByRole('tab', { name: 'Ownership', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+})

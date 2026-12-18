@@ -656,7 +656,7 @@ for (const [name, width, height, theme] of [
     const nav = page.getByRole('navigation', { name: 'Primary navigation', exact: true })
     // The shared logo is the Home control at compact widths; it remains available outside overflow.
     const home = page.getByRole('link', {
-      name: `${brandingDefaults.logo_alt} — ${brandingDefaults.application_name} home`,
+      name: `${brandingDefaults.logo_alt} — ${brandingDefaults.application_name} ${brandingDefaults.organization_name} home`,
       exact: true,
     })
     await expect(home).toBeVisible()

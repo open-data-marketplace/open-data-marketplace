@@ -25,19 +25,31 @@ function tokenize(text: string): string[] {
   return text.match(TOKEN) ?? []
 }
 
+// Alignment and grouping operate on dense sequences. An internal gap must never become revision text.
+function itemAt<T>(items: ArrayLike<T>, index: number): T {
+  const item = items[index]
+  if (item === undefined) throw new RangeError('Missing revision comparison item')
+  return item
+}
+
 function longestCommonSubsequence(before: string[], after: string[]): Operation[] {
   // Classic dynamic programming alignment over tokens; descriptions are short.
   const rows = before.length
   const columns = after.length
   const lengths = Array.from({ length: rows + 1 }, () => new Uint32Array(columns + 1))
   for (let i = rows - 1; i >= 0; i -= 1) {
+    // The extra row and column represent an empty suffix on either side.
+    const row = itemAt(lengths, i)
+    const below = itemAt(lengths, i + 1)
     for (let j = columns - 1; j >= 0; j -= 1) {
-      lengths[i][j] =
+      row[j] =
         before[i] === after[j]
-          ? lengths[i + 1][j + 1] + 1
-          : Math.max(lengths[i + 1][j], lengths[i][j + 1])
+          ? itemAt(below, j + 1) + 1
+          : Math.max(itemAt(below, j), itemAt(row, j + 1))
     }
   }
+  // Compare the remaining suffix lengths to preserve the original tie-breaking order.
+  const lengthAt = (row: number, column: number) => itemAt(itemAt(lengths, row), column)
   const operations: Operation[] = []
   const push = (kind: TextDiffKind, token: string) => {
     const last = operations[operations.length - 1]
@@ -47,15 +59,21 @@ function longestCommonSubsequence(before: string[], after: string[]): Operation[
   let i = 0
   let j = 0
   while (i < rows || j < columns) {
-    if (i < rows && j < columns && before[i] === after[j]) {
-      push('unchanged', before[i])
+    // One side may be exhausted. Prefer deletion when both paths have the same length.
+    const oldToken = before[i]
+    const newToken = after[j]
+    if (oldToken !== undefined && oldToken === newToken) {
+      push('unchanged', oldToken)
       i += 1
       j += 1
-    } else if (j >= columns || (i < rows && lengths[i + 1][j] >= lengths[i][j + 1])) {
-      push('deleted', before[i])
+    } else if (
+      oldToken !== undefined &&
+      (newToken === undefined || lengthAt(i + 1, j) >= lengthAt(i, j + 1))
+    ) {
+      push('deleted', oldToken)
       i += 1
     } else {
-      push('added', after[j])
+      push('added', itemAt(after, j))
       j += 1
     }
   }
@@ -95,7 +113,7 @@ function bridgeShortPassages(parts: Part[]): Part[] {
   // reworded phrase, unless they cross a sentence or paragraph boundary.
   const result: Part[] = []
   for (let index = 0; index < parts.length; index += 1) {
-    const part = parts[index]
+    const part = itemAt(parts, index)
     const previous = result[result.length - 1]
     const next = parts[index + 1]
     if (
@@ -126,7 +144,13 @@ function includeLeadingWord(parts: Part[]): void {
     const length = tokens.length
     const space = tokens[length - 1]
     const word = tokens[length - 2]
-    if (length >= 2 && isSpace(space) && !space.includes('\n') && isWord(word)) {
+    if (
+      space !== undefined &&
+      word !== undefined &&
+      isSpace(space) &&
+      !space.includes('\n') &&
+      isWord(word)
+    ) {
       tokens.splice(length - 2, 2)
       part.deleted.unshift(word, space)
       part.added.unshift(word, space)
@@ -144,7 +168,7 @@ function trimSharedWhitespace(segments: TextDiffSegment[]): TextDiffSegment[] {
     else result.push({ ...segment })
   }
   for (let index = 0; index < segments.length; index += 1) {
-    const segment = segments[index]
+    const segment = itemAt(segments, index)
     const next = segments[index + 1]
     if (segment.kind === 'deleted' && next?.kind === 'added') {
       const lead = Math.min(leading(segment.text), leading(next.text))

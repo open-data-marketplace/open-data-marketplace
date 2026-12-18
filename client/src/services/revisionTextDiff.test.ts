@@ -2,6 +2,29 @@ import { describe, expect, it } from 'vitest'
 import { diffRevisionText } from './revisionTextDiff'
 
 describe('diffRevisionText', () => {
+  it('handles empty revisions and a single token on either side', () => {
+    expect(diffRevisionText('', '')).toEqual([])
+    expect(diffRevisionText('', 'Å')).toEqual([{ kind: 'added', text: 'Å' }])
+    expect(diffRevisionText('Å', '')).toEqual([{ kind: 'deleted', text: 'Å' }])
+  })
+
+  it('keeps the longer shared passage when the first word moves to the end', () => {
+    expect(diffRevisionText('a b c d', 'b c d a')).toEqual([
+      { kind: 'deleted', text: 'a ' },
+      { kind: 'unchanged', text: 'b c d' },
+      { kind: 'added', text: ' a' },
+    ])
+  })
+
+  it('retains shared spaces when only one word changes', () => {
+    expect(diffRevisionText(' a ', ' b ')).toEqual([
+      { kind: 'unchanged', text: ' ' },
+      { kind: 'deleted', text: 'a' },
+      { kind: 'added', text: 'b' },
+      { kind: 'unchanged', text: ' ' },
+    ])
+  })
+
   it('shows a reworded phrase as deleted text followed by added text', () => {
     expect(
       diffRevisionText(

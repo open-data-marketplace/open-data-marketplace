@@ -10,6 +10,10 @@ import { anonymousVisitor } from '../services/accessState'
 import type { AssetTypeListItem } from '../services/generated/asset_type_list_item'
 import type { Domain } from '../services/generated/domain'
 
+// Both source projections cap pages at 100. Limit parallel reads on large installations.
+const pageSize = 100
+const batchSize = 4
+
 export function useDataQualityFilterOptions() {
   const assetTypes = ref<AssetTypeListItem[]>([])
   const domains = ref<Domain[]>([])
@@ -21,15 +25,16 @@ export function useDataQualityFilterOptions() {
   async function loadOptions() {
     // A retry owns the complete choice list, including any subsequent pages.
     active?.abort()
-    active = new AbortController()
-    const { signal } = active
+    const controller = new AbortController()
+    active = controller
+    const { signal } = controller
     try {
       // Public quality filters use safe catalogue identities, not connector configuration.
       const isPublic = anonymousVisitor.value
       const loadSources = (offset: number) =>
         isPublic
-          ? listPublicExplorerSources(offset, 100, signal)
-          : listSourceSystems({ offset, limit: 100 }, signal)
+          ? listPublicExplorerSources(offset, pageSize, signal)
+          : listSourceSystems({ offset, limit: pageSize }, signal)
       const [typePage, domainRows, sources] = await Promise.all([
         listAssetTypes(),
         listDomains({ signal }),
@@ -37,17 +42,25 @@ export function useDataQualityFilterOptions() {
       ])
       if (signal.aborted) return
       const rows = [...sources.items]
-      for (let next = rows.length; next < sources.total; next += 100) {
-        const page = await loadSources(next)
+      // Keep the API's ordering even when later pages arrive first. Publish only complete lists.
+      for (let offset = pageSize; offset < sources.total; offset += batchSize * pageSize) {
+        const pending = []
+        for (let i = 0; i < batchSize && offset + i * pageSize < sources.total; i++) {
+          pending.push(loadSources(offset + i * pageSize))
+        }
+        const pages = await Promise.all(pending)
         if (signal.aborted) return
-        rows.push(...page.items)
+        for (const page of pages) rows.push(...page.items)
       }
       assetTypes.value = typePage.items
       domains.value = domainRows
       sourceSystems.value = rows
       optionsError.value = ''
     } catch {
-      if (!signal.aborted) optionsError.value = 'Filter options could not be loaded.'
+      if (signal.aborted) return
+      // Stop siblings of a failed read without cancelling a replacement inventory.
+      controller.abort()
+      optionsError.value = 'Filter options could not be loaded.'
     }
   }
   return { assetTypes, domains, sourceSystems, optionsError, loadOptions }

@@ -88,16 +88,16 @@ it.each([0, 100])('stops authenticated enumeration after leaving at offset %i', 
       ? new Promise<Response>((resolve) => {
           finish = resolve
         })
-      : page(301, offset),
+      : page(601, offset),
   )
   const work = view.loadOptions()
   await flushPromises()
   view.scope.stop()
   expect(view.calls[view.calls.length - 1]?.path).toContain('/source-systems')
   expect(view.calls[view.calls.length - 1]?.signal?.aborted).toBe(true)
-  finish(page(301, pending))
+  finish(page(601, pending))
   await work
-  expect(view.calls.map((call) => call.offset)).toEqual(pending ? [0, 100] : [0])
+  expect(view.calls.map((call) => call.offset)).toEqual(pending ? [0, 100, 200, 300, 400] : [0])
   expect(view.sourceSystems.value).toEqual([])
 })
 
@@ -135,5 +135,44 @@ it('retries a failed second page without publishing partial choices', async () =
   await view.loadOptions()
   expect(view.sourceSystems.value).toHaveLength(101)
   expect(view.optionsError.value).toBe('')
+  view.scope.stop()
+})
+
+it.each([true, false])(
+  'bounds page requests and retains source order (public = %s)',
+  async (isPublic) => {
+    // A slow first page in the batch must not reorder choices or trigger unlimited reads.
+    setAnonymousVisitor(isPublic)
+    let release!: (response: Response) => void
+    const view = inventory(async (offset) =>
+      offset === 100
+        ? new Promise<Response>((resolve) => {
+            release = resolve
+          })
+        : page(501, offset),
+    )
+    const pending = view.loadOptions()
+    await flushPromises()
+    expect(view.calls.map(({ offset }) => offset)).toEqual([0, 100, 200, 300, 400])
+    expect(view.sourceSystems.value).toEqual([])
+    release(page(501, 100))
+    await pending
+    expect(view.sourceSystems.value.map((row) => row.id)).toEqual(
+      Array.from({ length: 501 }, (_, i) => i + 1),
+    )
+    expect(view.calls.map(({ offset }) => offset)).toEqual([0, 100, 200, 300, 400, 500])
+    view.scope.stop()
+  },
+)
+
+it('cancels sibling source reads after a failed page and stops before the next batch', async () => {
+  const view = inventory(async (offset) =>
+    offset === 100 ? new Response(null, { status: 503 }) : page(601, offset),
+  )
+  await view.loadOptions()
+  expect(view.optionsError.value).toBeTruthy()
+  expect(view.sourceSystems.value).toEqual([])
+  expect(view.calls.map(({ offset }) => offset)).toEqual([0, 100, 200, 300, 400])
+  expect(view.calls.every((call) => call.signal?.aborted)).toBe(true)
   view.scope.stop()
 })

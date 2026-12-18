@@ -877,7 +877,7 @@ test('compact Asset sidebar preserves quality evidence, owner navigation and cla
       expect((await classification.boundingBox()).height).toBeLessThan(200)
     }
   }
-  await page.getByRole('button', { name: 'View ownership', exact: true }).click()
+  await page.getByRole('button', { name: 'Details — View ownership', exact: true }).click()
   await expect(page.getByRole('tab', { name: 'Ownership', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',

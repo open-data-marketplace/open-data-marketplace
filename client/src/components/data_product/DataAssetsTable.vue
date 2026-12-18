@@ -130,7 +130,7 @@ function formatQualityScore(value: string | null | undefined): string {
                   ? `Data Quality loading for ${link.asset.display_name || link.asset.name}`
                   : qualityError
                     ? `Data Quality unavailable for ${link.asset.display_name || link.asset.name}`
-                    : `View Data Quality for ${link.asset.display_name || link.asset.name}`
+                    : `${formatQualityScore(qualityByAsset?.get(link.asset.id)?.score)} — View Data Quality for ${link.asset.display_name || link.asset.name}`
               "
             >
               <span class="data-assets-table__quality-dot" aria-hidden="true" />

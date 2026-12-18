@@ -966,7 +966,7 @@ onUnmounted(() => {
         <a
           class="brand"
           href="#discover"
-          :aria-label="`${branding.logo_alt} — ${branding.application_name} home`"
+          :aria-label="`${branding.logo_alt} — ${branding.application_name} ${branding.organization_name} home`"
           @click.prevent="navigate('discover')"
         >
           <img
@@ -975,10 +975,11 @@ onUnmounted(() => {
             :alt="branding.logo_alt"
             @error="($event.target as HTMLImageElement).src = fallbackLogo"
           />
-          <span class="brand-copy"
-            ><span class="brand-title">{{ branding.application_name }}</span
-            ><small>{{ branding.organization_name }}</small></span
-          >
+          <span class="brand-copy">
+            <span class="brand-title">{{ branding.application_name }}</span
+            >{{ ' ' }}
+            <small>{{ branding.organization_name }}</small>
+          </span>
         </a>
         <button
           class="icon-button mobile-toggle"

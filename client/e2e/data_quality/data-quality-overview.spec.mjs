@@ -93,8 +93,15 @@ for (const anonymous of [false, true]) {
             { id: 9, name: 'Retail', description: '', parent_domain_id: 8 },
           ],
         })
-      if (path === '/api/source-systems' || path === '/api/application-domain-explorer/sources')
-        return route.fulfill({ json: { items: [{ id: 4, name: 'Warehouse' }], total: 1 } })
+      if (path === '/api/source-systems' || path === '/api/application-domain-explorer/sources') {
+        // A short final page must remain reachable through both catalogue projections.
+        const offset = Number(url.searchParams.get('offset'))
+        const items = Array.from({ length: Math.min(100, 101 - offset) }, (_, i) => ({
+          id: offset + i + 1,
+          name: offset + i === 3 ? 'Warehouse' : 'Source ' + (offset + i + 1),
+        }))
+        return route.fulfill({ json: { items, total: 101 } })
+      }
       if (path === '/api/data-quality/overview') {
         qualityRequests.push(url)
         const filter = url.searchParams.get('rag_status')
@@ -395,6 +402,13 @@ for (const anonymous of [false, true]) {
       .poll(() => qualityRequests.at(-1)?.searchParams.get('sort_direction'))
       .toBe(retainedDirection)
     await page.screenshot({ path: testInfo.outputPath('cleared-filters-retained-table.png') })
+    // Select the last source without a pointer and check the actual inventory query.
+    const source = page.getByRole('combobox', { name: 'Source System', exact: true })
+    await source.press('End')
+    await expect(source).toHaveValue('101')
+    await expect
+      .poll(() => qualityRequests.at(-1)?.searchParams.get('source_system_id'))
+      .toBe('101')
     // Navigation may promote Data Quality into the configured primary destinations.
     const qualityEntry = page.locator('.navigation-link[href="#data-quality"]:visible')
     await expect(qualityEntry).toBeVisible()
