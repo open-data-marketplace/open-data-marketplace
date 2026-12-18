@@ -13,7 +13,7 @@ import AppSelect from '../shared/AppSelect.vue';
 import type { AppSelectOption } from '../shared/AppSelect.vue';
 import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import { getAuditLog } from '../../services/auditLog';
 import type { AuditLogOptions } from '../../services/auditLog';
 import type { AuditLogEntry } from '../../services/generated/audit_log_entry';
@@ -203,7 +203,7 @@ function actorName(entry: AuditLogEntry) {
       </button>
     </div>
     <template v-if="page">
-      <TechnicalMetadataPagination
+      <MarketplacePagination
         :offset="page.offset"
         :count="page.items.length"
         :total="page.total"
@@ -292,7 +292,7 @@ function actorName(entry: AuditLogEntry) {
           </tr>
         </tbody>
       </table>
-      <TechnicalMetadataPagination
+      <MarketplacePagination
         v-if="page.items.length > 10"
         :offset="page.offset"
         :count="page.items.length"

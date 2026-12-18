@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { onScopeDispose, ref } from 'vue'
 import { listAssetTypes } from '../services/assets'
 import { listDomains } from '../services/domains'
 import {
@@ -15,30 +15,39 @@ export function useDataQualityFilterOptions() {
   const domains = ref<Domain[]>([])
   const sourceSystems = ref<Pick<SourceSystem, 'id' | 'name'>[]>([])
   const optionsError = ref('')
-  let sequence = 0
+  let active: AbortController | undefined
+  // A departed inventory must stop enumerating source systems.
+  onScopeDispose(() => active?.abort())
   async function loadOptions() {
-    const request = ++sequence
+    // A retry owns the complete choice list, including any subsequent pages.
+    active?.abort()
+    active = new AbortController()
+    const { signal } = active
     try {
       // Public quality filters use safe catalogue identities, not connector configuration.
+      const isPublic = anonymousVisitor.value
       const loadSources = (offset: number) =>
-        anonymousVisitor.value
-          ? listPublicExplorerSources(offset, 100)
-          : listSourceSystems({ offset, limit: 100 })
+        isPublic
+          ? listPublicExplorerSources(offset, 100, signal)
+          : listSourceSystems({ offset, limit: 100 }, signal)
       const [typePage, domainRows, sources] = await Promise.all([
         listAssetTypes(),
-        listDomains(),
+        listDomains({ signal }),
         loadSources(0),
       ])
+      if (signal.aborted) return
       const rows = [...sources.items]
-      for (let next = rows.length; next < sources.total; next += 100)
-        rows.push(...(await loadSources(next)).items)
-      if (request !== sequence) return
+      for (let next = rows.length; next < sources.total; next += 100) {
+        const page = await loadSources(next)
+        if (signal.aborted) return
+        rows.push(...page.items)
+      }
       assetTypes.value = typePage.items
       domains.value = domainRows
       sourceSystems.value = rows
       optionsError.value = ''
     } catch {
-      if (request === sequence) optionsError.value = 'Filter options could not be loaded.'
+      if (!signal.aborted) optionsError.value = 'Filter options could not be loaded.'
     }
   }
   return { assetTypes, domains, sourceSystems, optionsError, loadOptions }

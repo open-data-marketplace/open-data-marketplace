@@ -26,7 +26,7 @@ function setup(newMajor = false) {
     global: {
       stubs: {
         Teleport: true,
-        TagDialogShell: { template: '<div><slot/><slot name="footer"/></div>' },
+        MarketplaceDialog: { template: '<div><slot/><slot name="footer"/></div>' },
         DataProductAssetsManager: true,
       },
     },
@@ -71,7 +71,7 @@ describe('governed UI publication', () => {
       global: {
         stubs: {
           Teleport: true,
-          TagDialogShell: { template: '<div><slot/><slot name="footer"/></div>' },
+          MarketplaceDialog: { template: '<div><slot/><slot name="footer"/></div>' },
           DataProductAssetsManager: true,
         },
       },

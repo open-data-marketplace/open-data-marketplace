@@ -9,8 +9,8 @@ import type { DataProductOwnershipTask } from '../../services/generated/data_pro
 import type { DataProductOwnershipTaskPage } from '../../services/generated/data_product_ownership_task_page';
 import EntityIconBadge from '../shared/EntityIconBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
-import { formatDate } from '../use_case/useCasePresentation';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
+import { formatDate } from '../../utils/presentation';
 import OwnershipAcknowledgementDialog from './OwnershipAcknowledgementDialog.vue';
 import TaskEmptyState from './TaskEmptyState.vue';
 
@@ -248,7 +248,7 @@ const contributions = useContributionAccess(
           </tr>
         </tbody>
       </MarketplaceTableSurface>
-      <TechnicalMetadataPagination
+      <MarketplacePagination
         :offset="offset"
         :count="result.items.length"
         :total="result.total"

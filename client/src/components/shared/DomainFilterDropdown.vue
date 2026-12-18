@@ -71,14 +71,14 @@ const displayLabel = computed(() => (props.modelValue.length ? 'Selected domains
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
 }
-.domain-filter :deep(.filter-dropdown__trigger) {
+.domain-filter :deep(.marketplace-filter-control) {
   width: 100%;
   color: var(--fg-primary);
   font-size: var(--font-size-control);
   font-weight: normal;
 }
 /* Custom sidebars retain the same field height as MarketplaceFilterPanel. */
-.domain-filter--sidebar :deep(.filter-dropdown__trigger) {
+.domain-filter--sidebar :deep(.marketplace-filter-control) {
   min-height: var(--form-control-height);
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDialogScrollLock } from '../../composables/useDialogScrollLock';
 import { requestUnsavedAction, useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { useAgentAvailability } from '../../composables/useAgentAvailability';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -52,7 +53,7 @@ const submitted = ref(false);
 const form = ref(emptyForm());
 let controller: AbortController | undefined;
 let requestId = 0;
-const previousOverflow = document.body.style.overflow;
+useDialogScrollLock();
 
 function emptyForm() {
   // A new manually authored benefit starts without an invented numeric estimate.
@@ -289,7 +290,6 @@ function close(event?: Event) {
 }
 onMounted(async () => {
   // Native modal semantics provide keyboard containment and a backdrop in every layout.
-  document.body.style.overflow = 'hidden';
   dialog.value?.showModal();
   if (props.initialValue && props.canManage) edit(props.initialValue);
   await nextTick();
@@ -297,7 +297,6 @@ onMounted(async () => {
   else if (props.canManage) nameInput.value?.focus();
 });
 onBeforeUnmount(() => {
-  document.body.style.overflow = previousOverflow;
   requestId++;
   controller?.abort();
   dialog.value?.close();

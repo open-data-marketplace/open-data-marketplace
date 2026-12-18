@@ -339,3 +339,80 @@ for (const theme of ['light', 'dark']) {
     expect(aliases).toEqual(['#cc4c00', '#bf4900', '#b84a00'])
   })
 }
+
+for (const theme of ['light', 'dark']) {
+  test(`catalog actions and panel controls preserve their states in ${theme}`, async ({
+    page,
+  }, testInfo) => {
+    await privateAccessMode(page)
+    await page.goto('/e2e/fixtures/button-states.html')
+    const retry = page.getByRole('button', { name: 'Retry', exact: true })
+    const confirm = page.getByRole('button', { name: 'Confirm deletion' })
+    const disabled = page.getByRole('button', { name: 'Deleting' })
+    await expect(retry).toBeVisible()
+    await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme)
+    // The compact and filled variants retain their semantic colors across brand presets.
+    const palette = (button) =>
+      button.evaluate((node) => {
+        const style = getComputedStyle(node)
+        return [style.color, style.backgroundColor, style.borderColor]
+      })
+    for (const brand of ['orange', 'blue']) {
+      await page.evaluate((value) => (document.documentElement.dataset.brand = value), brand)
+      await expect(retry).toHaveCSS('min-height', '42px')
+      await expect(retry).toHaveCSS('border-top-width', '1px')
+      await expect(retry).toHaveCSS('font-weight', '600')
+      const pending = await palette(disabled)
+      const resting = await palette(confirm)
+      await confirm.hover()
+      expect(await palette(confirm)).not.toEqual(resting)
+      await disabled.hover()
+      expect(await palette(disabled)).toEqual(pending)
+      await retry.focus()
+      await page.keyboard.press('Tab')
+      await expect(confirm).toBeFocused()
+      await expect(confirm).toHaveCSS('outline-style', 'solid')
+      await confirm
+        .locator('..')
+        .screenshot({ path: testInfo.outputPath(`actions-${brand}-${theme}.png`) })
+    }
+
+    // Long labels must leave the chevron and keyboard focus inside the visible panel.
+    const trigger = page.locator('#panel-filter-trigger')
+    const select = page.locator('#panel-select')
+    for (const width of [1440, 768, 390]) {
+      await page.setViewportSize({ width, height: 960 })
+      const disclosure = page.getByRole('button', { name: 'Filters', exact: true })
+      if (width <= 900) {
+        await expect(trigger).toBeHidden()
+        await disclosure.press('Enter')
+      }
+      await expect(select).toBeDisabled()
+      // A replacement picker needs only the public panel hook to inherit the disabled palette.
+      const expected = await palette(select)
+      const actual = await select.evaluate((element) => {
+        const control = document.createElement('button')
+        control.className = 'marketplace-filter-control'
+        control.disabled = true
+        element.after(control)
+        const style = getComputedStyle(control)
+        const colors = [style.color, style.backgroundColor]
+        control.remove()
+        return colors
+      })
+      expect(actual).toEqual(expected.slice(0, 2))
+      await expect(trigger).toHaveCSS('height', '46px')
+      await expect(select).toHaveCSS('height', '46px')
+      expect(await trigger.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+      await trigger.press('ArrowDown')
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      await page.keyboard.press('Escape')
+      await expect(trigger).toBeFocused()
+      await expect(trigger).toHaveCSS('outline-style', 'solid')
+      await page
+        .locator('.marketplace-filter-panel')
+        .screenshot({ path: testInfo.outputPath(`filter-${width}-${theme}.png`) })
+      if (width <= 900) await trigger.press('Escape')
+    }
+  })
+}

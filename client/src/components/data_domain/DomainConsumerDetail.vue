@@ -27,7 +27,7 @@ import MarketplaceIcon from '../shared/MarketplaceIcon.vue';
 import EntityIconBadge from '../shared/EntityIconBadge.vue';
 import DomainStewardsPanel from './DomainStewardsPanel.vue';
 import UserLink from '../shared/UserLink.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 
 // Leaving this view cancels all remaining term catalogue pages.
 let termReads = new AbortController();
@@ -671,7 +671,7 @@ const pageNavigationItems = computed(() =>
             ><small>{{ product.definition }}</small></span
           ><span class="domain-tab-date">Updated {{ formatDate(product.last_updated) }}</span>
         </article>
-        <TechnicalMetadataPagination
+        <MarketplacePagination
           v-if="products && !productsLoading && !productsError && productTotal > 0"
           :offset="productOffset"
           :count="products.length"

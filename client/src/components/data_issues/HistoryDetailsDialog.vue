@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { ArrowRight, FileText, Info } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import MarketplaceLoadingRows from '../shared/MarketplaceLoadingRows.vue';
 import { getIssueHistoryDetails } from '../../services/dataIssues';
 import {
@@ -100,7 +100,7 @@ function display(value: string | null, kind: string): string {
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     aria-modal="true"
     title="History details"
     description="Detailed information about this change and the fields that were updated."
@@ -225,7 +225,7 @@ function display(value: string | null, kind: string): string {
     <template #footer
       ><button type="button" class="tag-button" @click="emit('close')">Close</button></template
     >
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>

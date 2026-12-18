@@ -12,7 +12,7 @@ import {
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import AppSelect from '../shared/AppSelect.vue';
 import TagPill from '../tags/TagPill.vue';
-import '../tags/tags.css';
+import '../shared/dialog-controls.css';
 
 const props = defineProps<{ assetId: number; disabled: boolean }>();
 const emit = defineEmits<{ 'dirty-change': [dirty: boolean]; busy: [busy: boolean]; saved: [] }>();

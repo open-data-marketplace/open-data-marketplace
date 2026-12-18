@@ -15,7 +15,7 @@ import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
 import UserLink from '../shared/UserLink.vue';
 import UseCaseActivityDialog from './UseCaseActivityDialog.vue';
 import { activityTypes } from './activityTypes';
-import { userName } from './useCasePresentation';
+import { userName } from '../../utils/presentation';
 
 const props = defineProps<{ useCase: UseCaseDetailResponse }>();
 const items = ref<UseCaseActivityResponse[]>([]);

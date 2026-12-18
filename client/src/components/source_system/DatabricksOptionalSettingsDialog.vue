@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
 import { ChevronRight } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import SqlWarehouseOptions from './SqlWarehouseOptions.vue';
 import type { OptionValues } from './connectorOptions';
 import type { RuntimeLineageTestResult } from '../../services/generated/runtime_lineage_test_result';
@@ -109,7 +109,7 @@ function save() {
 }
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="databricks-settings-dialog"
     title="Optional settings"
     :description="native ? 'Databricks' : 'Unity Catalog (REST)'"
@@ -240,7 +240,7 @@ function save() {
       <button type="button" class="secondary-button" @click="emit('close')">Cancel</button>
       <button type="submit" :form="formId" class="save-button">Save settings</button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 <style scoped src="../shared/editor-form.css"></style>
 <style scoped>

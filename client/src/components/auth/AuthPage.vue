@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { getAuthProviders, login, register, type User } from '../../services/auth';
 import type { AuthProviders } from '../../services/generated/auth_providers';
 import microsoftLogo from '../../assets/branding/logos/microsoft.svg';
@@ -12,8 +12,9 @@ import {
 } from '../../services/branding';
 import MarketplaceIcon from '../shared/MarketplaceIcon.vue';
 
-const emit = defineEmits<{ authenticated: [user: User]; clearSession: [] }>();
+const emit = defineEmits<{ authenticated: [user: User]; clearSession: []; beforeSso: [] }>();
 const props = defineProps<{
+  interrupted?: boolean;
   sessionExpired?: boolean;
   inRecoveryDialog?: boolean;
   sessionError?: string;
@@ -64,13 +65,15 @@ onMounted(() => {
   if (url.searchParams.has('auth_error')) {
     error.value = 'Single sign-on could not be completed. Please try again or contact IT Support.';
     url.searchParams.delete('auth_error');
-    window.history.replaceState(null, '', url);
+    // Removing the provider error leaves the current page and its history position intact.
+    window.history.replaceState(window.history.state, '', url);
   }
   void loadProviders();
 });
 
 function signInWithSso() {
   // The backend keeps provider tokens private and returns through the existing session check.
+  emit('beforeSso');
   submitting.value = true;
   window.location.assign('/api/auth/oidc/login');
 }
@@ -83,16 +86,41 @@ const showMismatch = computed(
     password.value !== passwordConfirmation.value,
 );
 
-function switchMode() {
-  if (props.registrationEnabled === false) return;
-  mode.value = isRegister.value ? 'login' : 'register';
-  error.value = '';
+function clearPasswords() {
+  // Never retain secrets across an interrupted session or an authentication mode change.
   password.value = '';
   passwordConfirmation.value = '';
   showPassword.value = false;
 }
 
+watch(
+  () => props.interrupted,
+  (interrupted) => {
+    // The native recovery modal protects the mounted form. Keep only the non-secret fields.
+    if (interrupted) clearPasswords();
+    else if (providersUnavailable.value) void loadProviders();
+  },
+);
+watch(
+  () => props.registrationEnabled === false || props.sessionExpired,
+  (loginOnly) => {
+    // A deployment may withdraw registration while the visitor is offline.
+    if (loginOnly && isRegister.value) {
+      mode.value = 'login';
+      clearPasswords();
+    }
+  },
+);
+
+function switchMode() {
+  if (props.registrationEnabled === false) return;
+  mode.value = isRegister.value ? 'login' : 'register';
+  error.value = '';
+  clearPasswords();
+}
+
 async function submit() {
+  if (props.interrupted || submitting.value) return;
   error.value = '';
   if (isRegister.value && password.value !== passwordConfirmation.value) {
     error.value = 'Passwords do not match.';

@@ -6,6 +6,12 @@ import { uxCatalogue } from '../fixtures/ux-regression.mjs'
 async function navbarCatalogue(page) {
   // Reuse the audit catalogue; glossary overview counters use valid isolated empty count projections.
   const state = await orangeCatalogue(page)
+  // The Tags destination reads its own inventory, independently of tag selectors.
+  await page.route(/\/api\/tags\/overview(?:\?|$)/, (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { items: [], total: 0 } })
+      : route.fallback(),
+  )
   await page.route(/\/api\/tags(?:\?|$)/, (route) =>
     route.fulfill({ json: { items: [], total: 0 } }),
   )
@@ -217,6 +223,7 @@ test('navigation disclosure, directory and retained account tools', async ({ pag
   await panel.getByRole('link', { name: /Tags/ }).click()
   await expect(page).toHaveURL(/#tags$/)
   await expect(page.getByRole('heading', { name: 'Tags', exact: true })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: /No (active )?tags yet/ })).toBeVisible()
   await expect(page.getByRole('dialog', { name: 'Manage tags', exact: true })).toHaveCount(0)
   await trigger.click()
   await panel.getByRole('link', { name: 'View all sections', exact: true }).click()

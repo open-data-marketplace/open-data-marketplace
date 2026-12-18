@@ -236,7 +236,22 @@ test('administrator confirms deletion; dialog is responsive, themed and keyboard
   const dialog = page.getByRole('dialog', { name: 'Delete data use contract', exact: true })
   await expect(dialog).toContainText('Customer Churn Prediction')
   await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused()
+  // Both Tab boundaries wrap inside the native dialog until dismissal.
+  const close = dialog.getByRole('button', { name: 'Close Delete data use contract' })
+  const confirm = dialog.getByRole('button', { name: 'Delete contract', exact: true })
+  await page.keyboard.press('Shift+Tab')
+  await expect(close).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(confirm).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(close).toBeFocused()
   await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  // Backdrop dismissal must also restore focus without deleting anything.
+  await trigger.click()
+  await expect(dialog).toBeVisible()
+  await page.mouse.click(2, 2)
   await expect(dialog).toHaveCount(0)
   await expect(trigger).toBeFocused()
   expect(rows).toHaveLength(12)
@@ -402,8 +417,16 @@ test('server-side search, filters, sorting, pagination and browser history', asy
   await privateAccessMode(page)
   await page.goto('/#admin/data-use-contracts')
   await expect(page.locator('tbody tr')).toHaveCount(10)
-  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Next', exact: true }).press('Space')
   await expect(page).toHaveURL(/page=2/)
+  await expect
+    .poll(() =>
+      calls.some(
+        (url) =>
+          url.pathname.endsWith('/data-use-contracts') && url.searchParams.get('page') === '2',
+      ),
+    )
+    .toBe(true)
   await expect(page.getByRole('button', { name: 'Page 2', exact: true })).toHaveAttribute(
     'aria-current',
     'page',

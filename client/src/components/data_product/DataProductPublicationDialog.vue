@@ -3,7 +3,7 @@ import { useProductReviewProgress } from '../../composables/useProductReviewProg
 import { useContributionAccess } from '../../composables/useContributionAccess';
 import ContributionNotice from '../shared/ContributionNotice.vue';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import DataProductAssetsManager from './DataProductAssetsManager.vue';
 import type { DataProduct } from '../../services/dataProducts';
 import {
@@ -205,7 +205,7 @@ const contributions = useContributionAccess(
 
 <template>
   <Teleport to="body">
-    <TagDialogShell
+    <MarketplaceDialog
       :title="newMajor ? 'Create new major version' : 'Publish a Data Product release'"
       :description="
         newMajor
@@ -345,7 +345,7 @@ const contributions = useContributionAccess(
           }}
         </button></template
       >
-    </TagDialogShell>
+    </MarketplaceDialog>
   </Teleport>
 </template>
 

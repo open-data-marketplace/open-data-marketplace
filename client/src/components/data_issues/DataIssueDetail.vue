@@ -45,7 +45,7 @@ import type { PlanningPatch } from '../../services/generated/planning_patch';
 import type { SubjectRead } from '../../services/generated/subject_read';
 import MarketplacePageHeader from '../shared/MarketplacePageHeader.vue';
 import MarketplacePageNavigation from '../shared/MarketplacePageNavigation.vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import CommentsSection from '../comments/CommentsSection.vue';
 import DataIssueLifecycle from './DataIssueLifecycle.vue';
 import LifecycleStageDetailsDialog from './LifecycleStageDetailsDialog.vue';
@@ -1412,7 +1412,7 @@ const pageNavigationItems = computed(() =>
       :issue-id="issue.id"
       :stage="historicalStage"
       @close="historicalStage = null" />
-    <TagDialogShell
+    <MarketplaceDialog
       v-if="dialog && issue"
       class="subtle-control-focus"
       :title="
@@ -1700,7 +1700,7 @@ const pageNavigationItems = computed(() =>
           </button>
         </div>
       </form>
-    </TagDialogShell>
+    </MarketplaceDialog>
     <SimilarDataIssueDialog
       v-if="issueFinderOpen && dialog === 'transition' && transition === 'close' && issue"
       :issue="issue"

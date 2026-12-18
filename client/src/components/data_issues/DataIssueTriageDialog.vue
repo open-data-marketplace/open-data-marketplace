@@ -15,7 +15,7 @@ import {
 } from '../../services/dataIssues';
 import { ApiError } from '../../services/auth';
 import AppSelect, { type AppSelectOption } from '../shared/AppSelect.vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 
 const props = defineProps<{ issue: IssueDetail; suggestedPerson: string }>();
 const emit = defineEmits<{ close: []; completed: [issue: IssueDetail] }>();
@@ -294,7 +294,7 @@ const domainOptions = useContributionDomainOptions(
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="triage-dialog subtle-control-focus"
     title="Start triage"
     description="Review and complete the issue information to confirm its scope, impact and responsibility."
@@ -593,7 +593,7 @@ const domainOptions = useContributionDomainOptions(
         </button>
       </div>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>

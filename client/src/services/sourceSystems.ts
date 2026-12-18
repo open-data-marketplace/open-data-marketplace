@@ -40,10 +40,13 @@ export type ExplorerSource = Pick<
   'id' | 'name' | 'source_type' | 'is_active'
 > &
   Partial<SourceSystemRead>
-export const listPublicExplorerSources = (offset: number, limit: number) =>
+export const listPublicExplorerSources = (offset: number, limit: number, signal?: AbortSignal) =>
   request<ExplorerSourceSystemPage>(
     `/application-domain-explorer/sources?offset=${offset}&limit=${limit}`,
     'GET',
+    undefined,
+    undefined,
+    signal,
   )
 export const getSourceCatalogueSystem = (id: number) =>
   request<ExplorerSourceSystem | SourceSystemDetailRead>(`/source-systems/${id}`, 'GET')
@@ -88,6 +91,7 @@ export interface SourceSystemListOptions {
 
 export function listSourceSystems(
   options: SourceSystemListOptions = {},
+  signal?: AbortSignal,
 ): Promise<SourceSystemPage> {
   const params = new URLSearchParams()
   if (options.managed !== undefined) params.set('managed', String(options.managed))
@@ -106,8 +110,8 @@ export function listSourceSystems(
   for (const environment of options.environments ?? []) params.append('environments', environment)
   const path = `/source-systems?${params}`
   return anonymousVisitor.value
-    ? request<PublicSourceSystemPageResponse>(path, 'GET')
-    : request<SourceSystemPage>(path, 'GET')
+    ? request<PublicSourceSystemPageResponse>(path, 'GET', undefined, undefined, signal)
+    : request<SourceSystemPage>(path, 'GET', undefined, undefined, signal)
 }
 
 export const getSourceSystemFilterOptions = () =>

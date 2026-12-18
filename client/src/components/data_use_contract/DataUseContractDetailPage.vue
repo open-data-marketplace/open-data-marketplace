@@ -15,7 +15,7 @@ import {
   getDataUseContract,
   type DataUseContractDetailResponse,
 } from '../../services/dataUseContracts';
-import { formatDate, userName } from '../use_case/useCasePresentation';
+import { formatDate, userName } from '../../utils/presentation';
 import EntityIcon from '../shared/EntityIcon.vue';
 import EntityIconBadge from '../shared/EntityIconBadge.vue';
 import AppBreadcrumb from '../shared/AppBreadcrumb.vue';

@@ -9,7 +9,7 @@ import MarketplaceSelectFilter from '../shared/MarketplaceSelectFilter.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
 import TechnicalMetadataToolbar from './TechnicalMetadataToolbar.vue';
-import TechnicalMetadataPagination from './TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import TechnicalMetadataActions from './TechnicalMetadataActions.vue';
 import AttributeDefinitionForm from './AttributeDefinitionForm.vue';
 import { listAllAssetTypes, type AssetType } from '../../services/assetTypes';
@@ -454,7 +454,7 @@ function defaultLabel(definition: AttributeDefinition) {
             </tr>
           </tbody>
         </MarketplaceTableSurface>
-        <TechnicalMetadataPagination
+        <MarketplacePagination
           :offset="offset"
           :count="definitions.length"
           :total="total"

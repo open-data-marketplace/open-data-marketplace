@@ -65,6 +65,49 @@ function workspace(names: string[]): CatalogWorklist {
   }
 }
 describe('catalog mapping working copy', () => {
+  it('preserves first-pattern identity, conflict order and both analysis limits', () => {
+    const snapshot = workspace([])
+    const draft = editablePolicy(snapshot.policy)
+    const project = () => projectCatalogWorkspace(snapshot, draft, source, true)
+    expect(project().validation).toEqual([])
+    const rule = {
+      name: 'First',
+      logical_key: 'one',
+      kind: 'catalog' as const,
+      match: 'exact' as const,
+      pattern: 'finance',
+      action: 'include' as const,
+    }
+    draft.scope_rules = [rule]
+    expect(project().validation).toEqual([])
+    // A logical mapping may have several patterns without conflicting with itself.
+    draft.scope_rules.push({ ...rule, name: 'Second', pattern: 'sales' })
+    expect(project().rules).toMatchObject([{ name: 'First', names: ['finance', 'sales'] }])
+    expect(project().validation).toEqual([])
+
+    // Fifteen overlapping rules produce 105 pairs. Only the first 100 are reported.
+    draft.scope_rules = Array.from({ length: 15 }, (_, i) => ({
+      ...rule,
+      logical_key: String(i),
+      name: String(i),
+    }))
+    const issues = project().validation ?? []
+    expect(issues).toHaveLength(101)
+    expect(issues[0]?.rules?.map((row) => row.name)).toEqual(['0', '1'])
+    expect(issues[99]?.rules?.map((row) => row.name)).toEqual(['11', '12'])
+    expect(issues[100]?.code).toBe('analysis_limit')
+
+    // Even disjoint rules stop after 10,000 comparisons.
+    draft.scope_rules = Array.from({ length: 142 }, (_, i) => ({
+      ...rule,
+      logical_key: String(i),
+      pattern: String(i),
+    }))
+    expect(project().validation).toMatchObject([{ code: 'analysis_limit' }])
+    draft.scope_rules.pop()
+    expect(project().validation).toEqual([])
+  })
+
   it('suggests distinct selection-based names within the 255-character limit', () => {
     expect(suggestCatalogRuleName('include', ['finance', 'reporting'], [])).toBe(
       'Include finance, reporting',

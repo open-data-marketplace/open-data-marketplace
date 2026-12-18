@@ -4,7 +4,7 @@ import { Ellipsis, Reply } from '@lucide/vue';
 import { commentsKey } from '../../composables/useComments';
 import type { Comment } from '../../services/commentsApi';
 import InitialsAvatar from '../shared/InitialsAvatar.vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import CommentComposer from './CommentComposer.vue';
 const props = withDefaults(defineProps<{ comment: Comment; depth?: number }>(), { depth: 0 });
 const context = inject(commentsKey);
@@ -220,7 +220,7 @@ async function confirmDeletion() {
             : `View ${comment.reply_count} ${comment.reply_count === 1 ? 'reply' : 'replies'}`
       }}
     </button>
-    <TagDialogShell v-if="deleting" title="Delete comment" :busy="busy" @close="cancelDeletion">
+    <MarketplaceDialog v-if="deleting" title="Delete comment" :busy="busy" @close="cancelDeletion">
       <p>
         Remove this comment from public view? Its place in the conversation and all existing replies
         will be preserved.
@@ -252,6 +252,6 @@ async function confirmDeletion() {
           {{ busy ? 'Deleting…' : 'Delete comment' }}
         </button></template
       >
-    </TagDialogShell>
+    </MarketplaceDialog>
   </article>
 </template>

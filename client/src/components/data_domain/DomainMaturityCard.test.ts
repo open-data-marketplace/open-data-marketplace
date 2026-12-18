@@ -18,7 +18,7 @@ function open() {
   // Keep native dialog mechanics in the shared shell's existing browser coverage.
   const wrapper = mount(DomainMaturityCard, {
     props: { domainId: 17, domainName: 'Banking' },
-    global: { stubs: { TagDialogShell: { template: '<section><slot /></section>' } } },
+    global: { stubs: { MarketplaceDialog: { template: '<section><slot /></section>' } } },
   })
   wrappers.push(wrapper)
   return wrapper

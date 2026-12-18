@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue';
 import { useAssetSelection } from '../../composables/useAssetSelection';
 import { CheckCircle2, Folder, Search, X } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import RetryNotice from '../shared/RetryNotice.vue';
 import { listAssetTypes, type AssetType } from '../../services/assets';
 import { sourceTypeLabel } from '../../services/sourceSystems';
@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <TagDialogShell
+    <MarketplaceDialog
       class="asset-dialog"
       :class="{
         'asset-dialog--find': step === 0 && !completed,
@@ -460,7 +460,7 @@ onBeforeUnmount(() => {
           </button>
         </template>
       </template>
-    </TagDialogShell>
+    </MarketplaceDialog>
   </Teleport>
 </template>
 

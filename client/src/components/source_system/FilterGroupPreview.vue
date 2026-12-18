@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import MarketplacePageNavigation from '../shared/MarketplacePageNavigation.vue';
 import { useId } from 'vue';
 import RetryNotice from '../shared/RetryNotice.vue';
@@ -65,7 +65,7 @@ const pageNavigationItems = computed(() =>
 );
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="filter-preview"
     title="Filter preview"
     :description="`${request.candidate.name} · ${groupName}`"
@@ -153,7 +153,7 @@ const pageNavigationItems = computed(() =>
       </p>
       <button class="button button-secondary" type="button" @click="emit('close')">Close</button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 <style scoped>
 /* Keep results scrollable while the modal heading, result tabs and Close action remain visible. */

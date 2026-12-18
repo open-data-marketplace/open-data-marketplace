@@ -1,13 +1,9 @@
 import { request } from './auth'
 import type { AssetPage } from './generated/asset_page'
 import { listAssetTypes } from './assets'
-import { assetTypeIcon } from '../components/shared/assetTypeIcons'
-import type { AppSelectOption } from '../components/shared/AppSelect.vue'
 import type { AnalysisRead } from './generated/analysis_read'
 import type { SuggestionRead } from './generated/suggestion_read'
 import type { MappingRequest } from './generated/mapping_request'
-import type { CollectionAnalysisRead } from './collectionMapping'
-import type { PhysicalAnalysisRead } from './physicalMapping'
 export type { AnalysisRead, SuggestionRead }
 
 const root = (glossaryId: number) => `/glossaries/${glossaryId}/ai-mapping-analyses`
@@ -40,62 +36,15 @@ export function decideMapping(
     'POST',
   )
 }
-export function metadataText(context: Record<string, unknown>, key: string): string {
-  // Metadata remains plain text even when the provider's source includes markup or instructions.
-  return typeof context[key] === 'string' ? context[key] : ''
+export function searchMappingAssets(glossaryId: number, query: string, signal?: AbortSignal) {
+  // Glossaries search within their own authorized asset scope.
+  return searchMappingAssetPage(`${root(glossaryId)}/available-assets`, query, signal)
 }
-export function assetPath(context: Record<string, unknown>): string {
-  // Assets without qualified names still retain the explicit parent context supplied by the backend.
-  const qualified = metadataText(context, 'qualified_name')
-  if (qualified) return qualified
-  const parents = context.parents
-  return Array.isArray(parents)
-    ? parents
-        .flatMap((parent: unknown) => {
-          if (
-            !parent ||
-            typeof parent !== 'object' ||
-            !('name' in parent) ||
-            typeof parent.name !== 'string'
-          )
-            return []
-          return [parent.name]
-        })
-        .join(' / ')
-    : ''
-}
-export function scopeOption(
-  analysis: AnalysisRead | CollectionAnalysisRead | PhysicalAnalysisRead,
-): AppSelectOption<number | null> {
-  // Restore the original scope's identity independently of subsequent picker changes.
-  const kind = metadataText(analysis.scope_context, 'type')
-  if (!('asset_id' in analysis))
-    return {
-      value: analysis.logical_model_id,
-      label: metadataText(analysis.scope_context, 'name') || `Model ${analysis.logical_model_id}`,
-      description: metadataText(analysis.scope_context, 'code'),
-      badge: 'Logical data model',
-    }
-  return {
-    value: analysis.asset_id,
-    label: metadataText(analysis.scope_context, 'name') || `Asset ${analysis.asset_id}`,
-    description: metadataText(analysis.scope_context, 'qualified_name'),
-    badge: kind === 'database' ? 'Database' : 'Table',
-    icon: assetTypeIcon(kind),
-  }
-}
-export async function searchMappingAssets(
-  glossaryId: number,
-  query: string,
-  signal?: AbortSignal,
-): Promise<AppSelectOption<number | null>[]> {
-  return searchMappingAssetOptions(`${root(glossaryId)}/available-assets`, query, signal)
-}
-export async function searchMappingAssetOptions(
+export async function searchMappingAssetPage(
   endpoint: string,
   query: string,
   signal?: AbortSignal,
-): Promise<AppSelectOption<number | null>[]> {
+) {
   // Resolve supported metamodel IDs, then search one bounded server-filtered catalogue page.
   const types = (await listAssetTypes()).items.filter((type) =>
     ['database', 'table'].includes(type.code),
@@ -111,19 +60,6 @@ export async function searchMappingAssetOptions(
     undefined,
     signal,
   )
-  return page.items.map((asset) => {
-    const type = byId.get(asset.asset_type_id)
-    return {
-      value: asset.id,
-      label: asset.display_name || asset.name,
-      badge: type?.name,
-      icon: assetTypeIcon(type?.code ?? ''),
-      description: [
-        asset.external_qualified_name,
-        asset.source_system_id ? `Source system #${asset.source_system_id}` : `Asset #${asset.id}`,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    }
-  })
+  // Keep the search order even when a type is missing from the metamodel.
+  return page.items.map((asset) => ({ asset, type: byId.get(asset.asset_type_id) }))
 }

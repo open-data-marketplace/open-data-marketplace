@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '../shared/catalog-actions.css';
 import { computed, nextTick, ref } from 'vue';
 import { ChevronLeft, ChevronRight, UserMinus, UserPlus } from '@lucide/vue';
 import AppSelect from '../shared/AppSelect.vue';
@@ -461,7 +462,7 @@ function searchCandidates(query: string, signal?: AbortSignal) {
             Cancel
           </button>
           <button
-            class="button button-danger steward-dialog__danger"
+            class="button button-danger button-danger-filled steward-dialog__danger"
             type="button"
             :disabled="isRemoving"
             @click="confirmRemove"
@@ -794,15 +795,6 @@ function searchCandidates(query: string, signal?: AbortSignal) {
 .steward-dialog__actions .button:disabled {
   opacity: var(--disabled-opacity);
   cursor: not-allowed;
-}
-.steward-dialog__danger {
-  /* Confirm destructive changes with the dedicated filled-action palette. */
-  border-color: var(--action-danger-bg);
-  background: var(--action-danger-bg);
-  color: var(--action-text);
-}
-.steward-dialog__danger:hover:not(:disabled) {
-  background: var(--action-danger-bg-hover);
 }
 
 @media (max-width: 900px) {

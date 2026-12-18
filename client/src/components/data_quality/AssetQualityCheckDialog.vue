@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { AlertTriangle, BadgeCheck, CircleAlert, ExternalLink } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import AppSelect from '../shared/AppSelect.vue';
 import MarketplaceLoadingRows from '../shared/MarketplaceLoadingRows.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
@@ -141,7 +141,7 @@ function goToSection(section: string) {
 const json = (value: unknown) => (value == null ? '—' : JSON.stringify(value, null, 2));
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="quality-check-dialog"
     :title="check.name"
     widescreen
@@ -568,5 +568,5 @@ const json = (value: unknown) => (value == null ? '—' : JSON.stringify(value, 
         </div>
       </div>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>

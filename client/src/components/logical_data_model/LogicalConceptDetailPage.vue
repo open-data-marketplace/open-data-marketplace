@@ -13,7 +13,7 @@ import MarketplaceInformationCard from '../shared/MarketplaceInformationCard.vue
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
 import EntityIcon from '../shared/EntityIcon.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import LogicalIdentifierBadges from './LogicalIdentifierBadges.vue';
 
 // Layer-link controls load only when an authorized visitor opens an edit destination.
@@ -350,7 +350,7 @@ const contributions = useContributionAccess(
                 </tr>
               </tbody>
             </MarketplaceTableSurface>
-            <TechnicalMetadataPagination
+            <MarketplacePagination
               v-if="attributes.total > attributes.limit"
               :offset="attributes.offset"
               :count="attributes.items.length"
@@ -416,7 +416,7 @@ const contributions = useContributionAccess(
               </tr>
             </tbody>
           </MarketplaceTableSurface>
-          <TechnicalMetadataPagination
+          <MarketplacePagination
             v-if="section.page.total > section.page.limit"
             :offset="section.page.offset"
             :count="section.page.items.length"

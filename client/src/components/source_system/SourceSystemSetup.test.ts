@@ -6,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SourceSystemSetup from './SourceSystemSetup.vue'
 import { confirmAction } from '../../composables/useActionConfirmation'
 import { ApiError } from '../../services/auth'
-import { getSourceConnection } from '../../services/sourceSystems'
+import {
+  getSourceConnection,
+  getSourceSyncRun,
+  listSourceSyncRuns,
+} from '../../services/sourceSystems'
 import * as policies from '../../services/sourceScanPolicies'
 import { editablePolicy } from '../../services/sourceScanPolicies'
 import type { PolicyRead } from '../../services/generated/policy_read'
@@ -38,6 +42,7 @@ vi.mock('../../services/sourceSystems', () => ({
     environments: [],
     connector_configurations: profileFixtures as ConnectorConfiguration[],
   })),
+  getSourceSyncRun: vi.fn(),
   listSourceSyncRuns: vi.fn(async () => ({ items: [] })),
 }))
 const source: SourceSystem = {
@@ -516,6 +521,49 @@ describe('Source setup policy workflow', () => {
     expect(wrapper.text()).not.toContain('#99')
   })
 
+  it.each(['unmount', 'discovery'])(
+    'ignores a terminal progress response after %s',
+    async (replacement) => {
+      // Even a transport that ignores cancellation must not trigger a new inventory request.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        const job = { id: 24, status: 'running' } as Awaited<ReturnType<typeof getSourceSyncRun>>
+        vi.mocked(listSourceSyncRuns).mockResolvedValueOnce({ items: [job], total: 1 })
+        let finish!: (value: typeof job) => void
+        vi.mocked(getSourceSyncRun).mockReturnValueOnce(
+          new Promise((resolve) => {
+            finish = resolve
+          }),
+        )
+        // A newer catalog listing can complete while the previous scan progress read is in flight.
+        let discover!: (value: typeof job) => void
+        vi.mocked(policies.discoverCatalogs).mockReturnValueOnce(
+          new Promise((resolve) => {
+            discover = resolve
+          }),
+        )
+        const wrapper = setup()
+        await flushPromises()
+        await vi.advanceTimersByTimeAsync(1200)
+        const signal = vi.mocked(getSourceSyncRun).mock.calls[0][2]
+        if (replacement === 'unmount') wrapper.unmount()
+        else {
+          discover({ ...job, id: 99, status: 'succeeded', job_kind: 'discovery' })
+          await flushPromises()
+          expect(prepareInventory).toHaveBeenCalledOnce()
+        }
+        expect(signal?.aborted).toBe(true)
+        vi.mocked(policies.containerDecisions).mockClear()
+        finish({ ...job, status: 'succeeded' })
+        await flushPromises()
+        if (replacement === 'discovery') expect(wrapper.text()).not.toContain('#24')
+        expect(policies.containerDecisions).not.toHaveBeenCalled()
+      } finally {
+        vi.useRealTimers()
+      }
+    },
+  )
+
   it('preserves explicit discovery for MySQL setup', async () => {
     // Other connectors retain their existing inventory workflow.
     const mysql = { ...source, source_type: 'mysql' }
@@ -682,6 +730,30 @@ describe('Source setup policy workflow', () => {
       draft.revision,
     )
   })
+  it('does not fetch a preview after leaving during mapping preparation', async () => {
+    // The mapping save may finish, but no subsequent policy reads belong to this editor.
+    let finish!: (ready: boolean) => void
+    prepareReview.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+    )
+    const wrapper = setup()
+    await advance(wrapper)
+    vi.mocked(policies.listPolicies).mockClear()
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Publish')!
+      .trigger('click')
+    expect(prepareReview).toHaveBeenCalledOnce()
+    wrapper.unmount()
+    finish(true)
+    await flushPromises()
+    expect(policies.listPolicies).not.toHaveBeenCalled()
+    expect(policies.previewPolicy).not.toHaveBeenCalled()
+    expect(policies.publishPolicy).not.toHaveBeenCalled()
+  })
+
   it('does not publish when saving the local mapping batch fails', async () => {
     prepareReview.mockResolvedValueOnce(false)
     const wrapper = setup()

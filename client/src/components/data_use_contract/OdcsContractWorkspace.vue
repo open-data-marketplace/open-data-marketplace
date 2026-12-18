@@ -12,7 +12,7 @@ import {
 } from '../../services/ducRevisions';
 import type { BundleDecision } from '../../services/generated/bundle_decision';
 import { record } from '../../services/odcsPresentation';
-import { userName } from '../use_case/useCasePresentation';
+import { userName } from '../../utils/presentation';
 import EntityIconBadge from '../shared/EntityIconBadge.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import UserLink from '../shared/UserLink.vue';

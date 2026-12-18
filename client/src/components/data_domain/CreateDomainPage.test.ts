@@ -10,6 +10,20 @@ vi.mock('../../services/auth', async (original) => ({
     total: users.length,
   })),
 }))
+// Keep optional inventory reads independent from the form submission fixtures.
+vi.mock('../../services/domainStatistics', () => ({
+  getDomainEditorCounts: vi.fn(async () => {
+    throw new Error('Unavailable')
+  }),
+}))
+vi.mock('../../services/domains', async (original) => ({
+  ...(await original<typeof import('../../services/domains')>()),
+  getDomainStewards: vi.fn(async () => {
+    throw new Error('Unavailable')
+  }),
+}))
+import { getDomainEditorCounts } from '../../services/domainStatistics'
+import { getDomainStewards } from '../../services/domains'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import CreateDomainPage from './CreateDomainPage.vue'
@@ -72,6 +86,89 @@ function jsonResponse(body: unknown): Response {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('CreateDomainPage edit mode', () => {
+  it.each([10, 11])('shows only verified counts for Domain %i', async (id) => {
+    // A real zero is different from missing dates. Users include owners and are not a steward count.
+    vi.mocked(getDomainEditorCounts).mockResolvedValueOnce({
+      data_products: id === 10 ? 0 : 4,
+      business_terms: 12,
+      use_cases: 2,
+    })
+    vi.mocked(getDomainStewards).mockResolvedValueOnce({
+      domain_owner: { id: 1, display_name: 'Owner', email: 'owner@example.test' },
+      assignments: [],
+      permissions: { can_manage_stewards: true },
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(users))
+        .mockResolvedValueOnce(jsonResponse(domains)),
+    )
+    const wrapper = mount(CreateDomainPage, {
+      props: { currentUser, domain: domains.find((row) => row.id === id) },
+    })
+    await flushPromises()
+    expect(getDomainEditorCounts).toHaveBeenLastCalledWith(id)
+    expect(getDomainStewards).toHaveBeenLastCalledWith(id)
+    expect(wrapper.findAll('.domain-information-list strong').map((item) => item.text())).toEqual([
+      id === 10 ? '0' : '4',
+      '12',
+      '2',
+      '0',
+      'Unavailable',
+      'Unavailable',
+    ])
+  })
+
+  it.each(['inventory', 'stewards'])(
+    'shows available facts while %s is pending and after it fails',
+    async (pending) => {
+      // A slow optional lookup must never hide verified facts or disrupt the administrator's draft.
+      let fail!: (reason: Error) => void
+      const delayed = new Promise<never>((_, reject) => {
+        fail = reject
+      })
+      if (pending === 'inventory') {
+        vi.mocked(getDomainEditorCounts).mockReturnValueOnce(delayed)
+        vi.mocked(getDomainStewards).mockResolvedValueOnce({
+          domain_owner: { id: 1, display_name: 'Owner', email: 'owner@example.test' },
+          assignments: [],
+          permissions: { can_manage_stewards: true },
+        })
+      } else {
+        vi.mocked(getDomainStewards).mockReturnValueOnce(delayed)
+        vi.mocked(getDomainEditorCounts).mockResolvedValueOnce({
+          data_products: 0,
+          business_terms: 12,
+          use_cases: 2,
+        })
+      }
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValueOnce(jsonResponse(users))
+          .mockResolvedValueOnce(jsonResponse(domains)),
+      )
+      const wrapper = mount(CreateDomainPage, { props: { currentUser, domain } })
+      await flushPromises()
+      const facts = () =>
+        wrapper.findAll('.domain-information-list strong').map((item) => item.text())
+      const expected =
+        pending === 'inventory'
+          ? ['Unavailable', 'Unavailable', 'Unavailable', '0', 'Unavailable', 'Unavailable']
+          : ['0', '12', '2', 'Unavailable', 'Unavailable', 'Unavailable']
+      expect(facts()).toEqual(expected)
+      await wrapper.get('#domain-name').setValue('Finance draft')
+      fail(new Error('Unavailable'))
+      await flushPromises()
+      expect(facts()).toEqual(expected)
+      expect(wrapper.get<HTMLInputElement>('#domain-name').element.value).toBe('Finance draft')
+      expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
+    },
+  )
+
   it('creates a subdomain with a fixed parent and no parent lookup or selector', async () => {
     const fetchMock = vi
       .fn()
@@ -132,8 +229,10 @@ describe('CreateDomainPage edit mode', () => {
     expect(
       wrapper.get('.domain-edit-header .domain-icon-badge').attributes('data-entity-icon'),
     ).toBe('network')
-    expect(wrapper.get('.domain-information-list').text()).toContain('342')
-    expect(wrapper.get('.domain-information-list').text()).toContain('12 Jan 2024')
+    // An unavailable snapshot must leave all six facts unknown without disabling editing.
+    expect(wrapper.findAll('.domain-information-list strong').map((item) => item.text())).toEqual(
+      Array(6).fill('Unavailable'),
+    )
     await wrapper.get('#domain-parent').trigger('click')
     await flushPromises()
     const parentOptions = Array.from(

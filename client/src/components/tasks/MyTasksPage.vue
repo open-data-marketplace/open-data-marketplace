@@ -19,7 +19,7 @@ import MarketplacePageHeader from '../shared/MarketplacePageHeader.vue';
 import taskArtwork from '../../assets/hero-my-tasks-calm.svg?no-inline';
 import MarketplacePageNavigation from '../shared/MarketplacePageNavigation.vue';
 import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import DataUseContractDecisionDialog from './DataUseContractDecisionDialog.vue';
 import CompletedTaskTable from './CompletedTaskTable.vue';
 import TaskTable from './TaskTable.vue';
@@ -577,7 +577,7 @@ const pageNavigationItems = computed(() => [
               v-else-if="selectedStatus === 'completed' && completedResult"
               :tasks="completedResult.items"
             />
-            <TechnicalMetadataPagination
+            <MarketplacePagination
               :offset="(currentResult.page - 1) * currentResult.page_size"
               :count="currentResult.items.length"
               :total="currentResult.total"

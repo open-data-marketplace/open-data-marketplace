@@ -1,0 +1,338 @@
+{
+  "bindings": [
+    {
+      "data_product_id": 4,
+      "table_asset_id": 41,
+      "odcs_object_id": "table-41",
+      "canonical_location": null,
+      "classification_code": "INTERNAL",
+      "columns": [
+        {
+          "column_asset_id": 410,
+          "odcs_property_id": "column-41",
+          "canonical_location": null,
+          "classification_code": "CONFIDENTIAL"
+        }
+      ]
+    },
+    {
+      "data_product_id": 4,
+      "table_asset_id": 42,
+      "odcs_object_id": "table-42",
+      "canonical_location": null,
+      "classification_code": "CONFIDENTIAL",
+      "columns": [
+        {
+          "column_asset_id": 420,
+          "odcs_property_id": "column-42",
+          "canonical_location": null,
+          "classification_code": "UNCLASSIFIED"
+        }
+      ]
+    },
+    {
+      "data_product_id": 4,
+      "table_asset_id": 43,
+      "odcs_object_id": "table-43",
+      "canonical_location": null,
+      "classification_code": "UNCLASSIFIED",
+      "columns": [
+        {
+          "column_asset_id": 430,
+          "odcs_property_id": "column-43",
+          "canonical_location": null,
+          "classification_code": "UNCLASSIFIED"
+        }
+      ]
+    },
+    {
+      "data_product_id": 4,
+      "table_asset_id": 44,
+      "odcs_object_id": "table-44",
+      "canonical_location": null,
+      "classification_code": "INTERNAL",
+      "columns": [
+        {
+          "column_asset_id": 440,
+          "odcs_property_id": "column-44",
+          "canonical_location": null,
+          "classification_code": "INTERNAL"
+        }
+      ]
+    }
+  ],
+  "bundles": [
+    {
+      "data_product_id": 4,
+      "bundle_asset_id": 45,
+      "release_id": 1,
+      "release_version": "1.0.0",
+      "kind": "volume",
+      "logical_name": "Guide",
+      "qualified_name": "docs.guide",
+      "classification_code": "UNCLASSIFIED"
+    }
+  ],
+  "cases": [
+    {
+      "name": "unmasked sensitive column",
+      "expected": "high",
+      "product": "UNCLASSIFIED",
+      "policies": {
+        "target": "source_system",
+        "columns": [
+          {
+            "data_product_id": 4,
+            "table_asset_id": 41,
+            "column_asset_id": 410,
+            "action": "include",
+            "reason": "Reviewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "approved full redaction",
+      "expected": "low",
+      "product": "UNCLASSIFIED",
+      "policies": {
+        "target": "source_system",
+        "columns": [
+          {
+            "data_product_id": 4,
+            "table_asset_id": 41,
+            "column_asset_id": 410,
+            "action": "mask",
+            "reason": "Reviewed",
+            "masking_policy_id": "redact",
+            "masking_policy_version": "1",
+            "expected_output_type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "different redaction version",
+      "expected": "medium",
+      "product": "UNCLASSIFIED",
+      "policies": {
+        "target": "source_system",
+        "columns": [
+          {
+            "data_product_id": 4,
+            "table_asset_id": 41,
+            "column_asset_id": 410,
+            "action": "mask",
+            "reason": "Reviewed",
+            "masking_policy_id": "redact",
+            "masking_policy_version": "2",
+            "expected_output_type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "partial masking",
+      "expected": "medium",
+      "product": "UNCLASSIFIED",
+      "policies": {
+        "target": "source_system",
+        "columns": [
+          {
+            "data_product_id": 4,
+            "table_asset_id": 41,
+            "column_asset_id": 410,
+            "action": "mask",
+            "reason": "Reviewed",
+            "masking_policy_id": "partial",
+            "masking_policy_version": "1",
+            "expected_output_type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "excluded table with retained column decision",
+      "expected": "low",
+      "product": "UNCLASSIFIED",
+      "policies": {
+        "target": "source_system",
+        "columns": [
+          {
+            "data_product_id": 4,
+            "table_asset_id": 41,
+            "column_asset_id": 410,
+            "action": "include",
+            "reason": "Reviewed"
+          },
+          {
+            "data_product_id": 4,
+            "table_asset_id": 44,
+            "column_asset_id": 440,
+            "action": "include",
+            "reason": "Reviewed"
+          }
+        ],
+        "tables": [
+          {
+            "data_product_id": 4,
+            "table_asset_id": 41,
+            "action": "exclude",
+            "reason": "Not needed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "excluded column",
+      "expected": "low",
+      "product": "UNCLASSIFIED",
+      "policies": {
+        "target": "source_system",
+        "columns": [
+          {
+            "data_product_id": 4,
+            "table_asset_id": 41,
+            "column_asset_id": 410,
+            "action": "exclude",
+            "reason": "Reviewed"
+          },
+          {
+            "data_product_id": 4,
+            "table_asset_id": 44,
+            "column_asset_id": 440,
+            "action": "include",
+            "reason": "Reviewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fallback to table",
+      "expected": "high",
+      "product": "PUBLIC",
+      "policies": {
+        "target": "source_system",
+        "columns": [
+          {
+            "data_product_id": 4,
+            "table_asset_id": 42,
+            "column_asset_id": 420,
+            "action": "include",
+            "reason": "Reviewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fallback to product",
+      "expected": "high",
+      "product": "HIGHLY_CONFIDENTIAL",
+      "policies": {
+        "target": "source_system",
+        "columns": [
+          {
+            "data_product_id": 4,
+            "table_asset_id": 43,
+            "column_asset_id": 430,
+            "action": "include",
+            "reason": "Reviewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown classification",
+      "expected": "medium",
+      "product": "UNCLASSIFIED",
+      "policies": {
+        "target": "source_system",
+        "columns": [
+          {
+            "data_product_id": 4,
+            "table_asset_id": 43,
+            "column_asset_id": 430,
+            "action": "include",
+            "reason": "Reviewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "classified column overrides product",
+      "expected": "low",
+      "product": "CONFIDENTIAL",
+      "policies": {
+        "target": "source_system",
+        "columns": [
+          {
+            "data_product_id": 4,
+            "table_asset_id": 44,
+            "column_asset_id": 440,
+            "action": "include",
+            "reason": "Reviewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bundle only with sensitive product",
+      "expected": "high",
+      "product": "CONFIDENTIAL",
+      "policies": {
+        "target": "source_system",
+        "columns": [],
+        "bundles": [
+          {
+            "data_product_id": 4,
+            "bundle_asset_id": 45,
+            "action": "include",
+            "reason": "Reviewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bundle only without classification",
+      "expected": "medium",
+      "product": "UNCLASSIFIED",
+      "policies": {
+        "target": "source_system",
+        "columns": [],
+        "bundles": [
+          {
+            "data_product_id": 4,
+            "bundle_asset_id": 45,
+            "action": "include",
+            "reason": "Reviewed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "excluded sensitive bundle",
+      "expected": "low",
+      "product": "CONFIDENTIAL",
+      "policies": {
+        "target": "source_system",
+        "columns": [
+          {
+            "data_product_id": 4,
+            "table_asset_id": 44,
+            "column_asset_id": 440,
+            "action": "include",
+            "reason": "Reviewed"
+          }
+        ],
+        "bundles": [
+          {
+            "data_product_id": 4,
+            "bundle_asset_id": 45,
+            "action": "exclude",
+            "reason": "Reviewed"
+          }
+        ]
+      }
+    }
+  ]
+}

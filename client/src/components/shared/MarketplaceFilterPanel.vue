@@ -92,6 +92,10 @@ onBeforeUnmount(() => media?.removeEventListener('change', syncViewport));
 <style scoped>
 /* One calm filter surface keeps catalogue choices aligned across pages and themes. */
 .marketplace-filter-panel {
+  /* Slotted controls own their markup and inherit the panel's presentation. */
+  --filter-control-height: var(--form-control-height);
+  --filter-label-color: var(--fg-secondary);
+
   min-width: 0;
   align-self: start;
   padding: var(--space-4);
@@ -168,8 +172,6 @@ onBeforeUnmount(() => media?.removeEventListener('change', syncViewport));
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
 }
-.marketplace-filter-panel :deep(.app-select__label),
-.marketplace-filter-panel :deep(.marketplace-date-field__label),
 .marketplace-filter-panel :deep(legend),
 .marketplace-filter-panel :deep(h3),
 .marketplace-filter-panel :deep(.search-filter-group__toggle) {
@@ -177,19 +179,12 @@ onBeforeUnmount(() => media?.removeEventListener('change', syncViewport));
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
 }
-.marketplace-filter-panel :deep(.app-select),
-.marketplace-filter-panel :deep(.filter-dropdown) {
-  width: 100%;
-  min-width: 0;
-}
 .marketplace-filter-panel :deep(select),
-.marketplace-filter-panel :deep(.marketplace-date-field__trigger),
-.marketplace-filter-panel :deep(.app-select__trigger),
-.marketplace-filter-panel :deep(.filter-dropdown__trigger) {
+.marketplace-filter-panel :deep(.marketplace-filter-control) {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: var(--form-control-height);
+  min-height: var(--filter-control-height);
   padding: 0 var(--space-3);
   border: var(--border-width) solid var(--border-default);
   border-radius: var(--radius-md);
@@ -198,16 +193,6 @@ onBeforeUnmount(() => media?.removeEventListener('change', syncViewport));
   font: inherit;
   font-size: var(--font-size-control);
   font-weight: normal;
-}
-.marketplace-filter-panel :deep(.app-select__value) {
-  color: inherit;
-}
-.marketplace-filter-panel :deep(.filter-dropdown__trigger) {
-  justify-content: flex-start;
-}
-.marketplace-filter-panel :deep(.filter-dropdown__trigger > span) {
-  flex: 1;
-  text-align: start;
 }
 .marketplace-filter-panel :deep(select:hover:not(:disabled)) {
   border-color: var(--border-hover);
@@ -237,8 +222,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', syncViewport));
   margin: 0;
 }
 .marketplace-filter-panel :deep(select:disabled),
-.marketplace-filter-panel :deep(.app-select__trigger:disabled),
-.marketplace-filter-panel :deep(.filter-dropdown__trigger:disabled) {
+.marketplace-filter-panel :deep(.marketplace-filter-control:disabled) {
   background: var(--bg-canvas);
   color: var(--fg-muted);
 }

@@ -27,12 +27,15 @@ def test_inventory_requires_admin_before_querying():
     db.execute.assert_not_called()
 
 
-def test_inventory_endpoint_requires_session():
+@pytest.mark.parametrize(
+    "path", ["/admin/domain-statistics", "/admin/domain-statistics/7"]
+)
+def test_inventory_endpoint_requires_session(path):
     # A bearer credential alone cannot enter browser-session administration endpoints.
     app.dependency_overrides[get_db] = lambda: MagicMock()
     try:
         response = TestClient(app).get(
-            "/admin/domain-statistics", headers={"Authorization": "Bearer invalid"}
+            path, headers={"Authorization": "Bearer invalid"}
         )
         assert response.status_code == 401
     finally:
@@ -66,5 +69,36 @@ def test_inventory_endpoint_contract(role, expected):
             assert response.json()["totals"] == snapshot.totals.model_dump()
             assert response.json()["domains"] == []
             assert "checked_at" in response.json()
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize(
+    "role, row, expected",
+    [
+        ("guest", (1, 2, 3), 403),
+        ("admin", None, 404),
+        ("admin", (0, 2, 3), 200),
+    ],
+)
+def test_domain_editor_inventory(role, row, expected):
+    # Only an administrator can distinguish an empty Domain from a missing one.
+    db = MagicMock()
+    db.execute.return_value.one_or_none.return_value = row
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_current_user] = lambda: User(id=7, role=role)
+    try:
+        response = TestClient(app).get("/admin/domain-statistics/42")
+        assert response.status_code == expected
+        if expected == 403:
+            db.execute.assert_not_called()
+        else:
+            db.execute.assert_called_once()
+        if expected == 200:
+            assert response.json() == {
+                "data_products": 0,
+                "use_cases": 2,
+                "business_terms": 3,
+            }
     finally:
         app.dependency_overrides.clear()

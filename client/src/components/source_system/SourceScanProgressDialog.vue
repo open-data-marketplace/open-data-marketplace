@@ -10,7 +10,7 @@ import {
   RefreshCw,
   Settings2,
 } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplacePageNavigation from '../shared/MarketplacePageNavigation.vue';
 import SourceScanScopes from './SourceScanScopes.vue';
@@ -258,7 +258,7 @@ const pageNavigationItems = computed(() =>
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     v-if="open"
     class="source-scan-dialog"
     :title="title"
@@ -547,7 +547,7 @@ const pageNavigationItems = computed(() =>
         </div>
       </div>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>

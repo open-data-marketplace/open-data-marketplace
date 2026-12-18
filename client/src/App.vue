@@ -1,52 +1,69 @@
 <script setup lang="ts">
-import { refreshBranding } from './services/branding';
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { useSession } from './composables/useSession';
 import UnsavedChangesDialog from './components/shared/UnsavedChangesDialog.vue';
-import { setFavoritesAccount } from './services/dataProductActions';
 import { lazyComponent } from './components/shared/lazyComponent';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AuthPage from './components/auth/AuthPage.vue';
-import {
-  ApiError,
-  getOptionalSession,
-  logout,
-  onAuthenticationRequired,
-  type User,
-} from './services/auth';
-import type { PublicConfiguration } from './services/generated/public_configuration';
-import {
-  getPublicConfiguration,
-  publicDetailEndpoint,
-  safeReturnRoute,
-} from './services/applicationAccess';
-import { onSignInRequested, setAnonymousVisitor } from './services/accessState';
-import { setApplicationExperiences } from './services/experienceState';
+import type { User } from './services/auth';
+import { safeReturnRoute } from './services/applicationAccess';
+import { onSignInRequested } from './services/accessState';
 
 // The same shell and catalogue pages serve authenticated people and anonymous visitors.
 const WelcomePage = lazyComponent(() => import('./components/application/WelcomePage.vue'));
-const user = ref<User | null>(null);
-watch(() => user.value?.id ?? null, setFavoritesAccount, { immediate: true, flush: 'sync' });
-const configuration = ref<PublicConfiguration | null>(null);
-watch(configuration, (value) => setApplicationExperiences(value?.experiences), { flush: 'sync' });
-const loading = ref(true);
-const loggingOut = ref(false);
-const logoutError = ref('');
-const sessionUnavailable = ref(false);
-const sessionRejected = ref(false);
-const authenticationRequired = ref(false);
-const authPageOpen = ref(false);
+const {
+  user,
+  configuration,
+  loading,
+  checkingSession,
+  sessionUnavailable,
+  sessionRejected,
+  authenticationRequired,
+  publicMode,
+  registrationEnabled,
+  canBrowse,
+  loggingOut,
+  logoutError,
+  checkSession,
+  authenticate,
+  handleUpdatedUser,
+  handleLogout,
+  rememberDestination,
+  saveSsoDestination,
+  clearDestination,
+} = useSession();
+const unavailableDialog = ref<HTMLDialogElement | null>(null);
+watch(unavailableDialog, (dialog) => dialog?.showModal());
+// Close the native modal explicitly so the previously focused form control regains focus.
+watch(sessionUnavailable, (locked) => {
+  if (!locked) unavailableDialog.value?.close();
+});
+// A failed provider attempt must not redirect a later, unrelated sign-in.
+const ssoFailed = new URLSearchParams(window.location.search).has('auth_error');
+if (ssoFailed) clearDestination();
+const authPageOpen = ref(ssoFailed);
 const authPageMode = ref<'login' | 'register'>('login');
 const contributionPrompt = ref(false);
 const recoveryDialog = ref<HTMLDialogElement | null>(null);
 const contributionDialog = ref<HTMLDialogElement | null>(null);
-const publicMode = computed(() => configuration.value?.access_mode === 'public');
-const registrationEnabled = computed(() => configuration.value?.registration_enabled === true);
-const canBrowse = computed(
-  () => Boolean(user.value) || (publicMode.value && !sessionRejected.value),
-);
 let returnFocus: HTMLElement | null = null;
 let pendingRoute: string | undefined;
-let configTimer: ReturnType<typeof setInterval> | undefined;
 
+watch(
+  authenticationRequired,
+  (required) => {
+    if (required)
+      returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  },
+  { flush: 'sync' },
+);
+watch(user, (account) => {
+  // A verified account replaces anonymous sign-in prompts, including after a retry.
+  if (account) {
+    pendingRoute = undefined;
+    contributionPrompt.value = false;
+    authPageOpen.value = false;
+  }
+});
 watch(recoveryDialog, (dialog) => {
   // Reauthentication preserves the mounted authenticated page and its unsaved draft.
   dialog?.showModal();
@@ -57,12 +74,6 @@ watch(contributionDialog, (dialog) => {
   dialog?.showModal();
   dialog?.querySelector<HTMLButtonElement>('button')?.focus();
 });
-const stopAuthenticationListener = onAuthenticationRequired(() => {
-  if (!user.value || authenticationRequired.value) return;
-  returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  rememberDestination();
-  authenticationRequired.value = true;
-});
 const stopSignInListener = onSignInRequested((route) => {
   if (user.value) return;
   pendingRoute = safeReturnRoute(route);
@@ -70,85 +81,13 @@ const stopSignInListener = onSignInRequested((route) => {
   contributionPrompt.value = true;
 });
 
-async function checkSession() {
-  // Fetch authoritative configuration first; neither an outage nor invalid credentials imply public access.
-  loading.value = true;
-  sessionUnavailable.value = false;
-  sessionRejected.value = false;
-  try {
-    configuration.value = await getPublicConfiguration();
-    user.value = await getOptionalSession();
-    setAnonymousVisitor(user.value === null && publicMode.value);
-    if (new URLSearchParams(window.location.search).has('auth_error')) authPageOpen.value = true;
-    if (user.value) restoreDestination(user.value);
-    else if (!publicMode.value) rememberDestination();
-  } catch (caught) {
-    if (caught instanceof ApiError && caught.status === 401) {
-      user.value = null;
-      sessionRejected.value = true;
-      authPageOpen.value = true;
-      setAnonymousVisitor(false);
-    } else sessionUnavailable.value = true;
-  } finally {
-    loading.value = false;
-  }
-}
+onBeforeUnmount(stopSignInListener);
 
-async function refreshConfiguration() {
-  void refreshBranding();
-  // Recheck active deployments so a long-lived anonymous tab cannot retain a stale entry mode.
-  try {
-    configuration.value = await getPublicConfiguration();
-    setAnonymousVisitor(!user.value && !sessionRejected.value && publicMode.value);
-    if (!user.value && !publicMode.value) rememberDestination();
-  } catch {
-    sessionUnavailable.value = true;
-  }
-}
-function onWindowFocus() {
-  // Window events revalidate deployment settings without leaking a promise to the browser.
-  void refreshConfiguration();
-}
-onMounted(() => {
-  void checkSession();
-  configTimer = setInterval(() => void refreshConfiguration(), 60000);
-  window.addEventListener('focus', onWindowFocus);
-  window.addEventListener('contributions-changed', onWindowFocus);
-  window.addEventListener('storage', onWindowFocus);
-});
-onBeforeUnmount(() => {
-  stopAuthenticationListener();
-  stopSignInListener();
-  if (configTimer) clearInterval(configTimer);
-  window.removeEventListener('focus', onWindowFocus);
-  window.removeEventListener('contributions-changed', onWindowFocus);
-  window.removeEventListener('storage', onWindowFocus);
-});
-
-function rememberDestination() {
-  // Only validated internal hashes survive an SSO round trip; storage never supplies a URL.
-  const route = pendingRoute ?? safeReturnRoute(window.location.hash);
-  if (route) sessionStorage.setItem('marketplace.auth.returnTo', route);
-}
-function restoreDestination(account: User, useStartPage = true) {
-  const route =
-    pendingRoute ?? safeReturnRoute(sessionStorage.getItem('marketplace.auth.returnTo'));
-  sessionStorage.removeItem('marketplace.auth.returnTo');
-  pendingRoute = undefined;
-  // Explicit links and return destinations take precedence over a personal start page.
-  if (route) window.history.replaceState(null, '', `/#${route}`);
-  else if (
-    useStartPage &&
-    window.location.pathname === '/' &&
-    !window.location.hash &&
-    account.start_domain_id
-  )
-    window.history.replaceState(null, '', `/#domains/${account.start_domain_id}`);
-}
 function openAuthentication(mode: 'login' | 'register' = 'login') {
   // Both entry points use the configured authentication screen and return destination.
   authPageMode.value = mode;
-  rememberDestination();
+  rememberDestination(pendingRoute);
+  pendingRoute = undefined;
   contributionPrompt.value = false;
   authPageOpen.value = true;
 }
@@ -160,87 +99,19 @@ function cancelPrompt() {
 function continueBrowsing() {
   // Cancelling authentication does not resume an action or change the current public page.
   authPageOpen.value = false;
-  pendingRoute = undefined;
-  sessionStorage.removeItem('marketplace.auth.returnTo');
-}
-
-async function handleLogout() {
-  // Do not clear a visible session until its server-side revocation succeeds.
-  if (loggingOut.value) return;
-  loggingOut.value = true;
-  logoutError.value = '';
-  const clearingExpiredSession = sessionRejected.value;
-  try {
-    await logout();
-    loading.value = true;
-    sessionStorage.removeItem('marketplace.auth.returnTo');
-    pendingRoute = undefined;
-    setAnonymousVisitor(publicMode.value);
-    user.value = null;
-    authenticationRequired.value = false;
-    authPageOpen.value = false;
-    sessionRejected.value = false;
-    if (publicMode.value && clearingExpiredSession) {
-      window.history.replaceState(null, '', '/#discover');
-      return;
-    }
-    const route = safeReturnRoute(window.location.hash) ?? 'discover';
-    const endpoint = publicDetailEndpoint(route);
-    if (publicMode.value && endpoint) {
-      try {
-        const response = await fetch(`/api${endpoint}`, {
-          credentials: 'same-origin',
-          cache: 'no-store',
-        });
-        if (!response.ok) window.history.replaceState(null, '', '/#discover');
-      } catch {
-        // Session revocation succeeded; an unavailable public read returns to the safe home shell.
-        window.history.replaceState(null, '', '/#discover');
-      }
-    } else if (
-      publicMode.value &&
-      /^(?:admin|users|requests|my-tasks|my-issues|saved|activity|data-use-contracts|ask-the-agent|data-management-maturity)/.test(
-        route,
-      )
-    ) {
-      window.history.replaceState(null, '', '/#discover');
-    }
-  } catch {
-    logoutError.value = sessionRejected.value
-      ? 'Your expired session could not be cleared. Please retry.'
-      : 'Logout could not be confirmed. Please retry before leaving this device.';
-  } finally {
-    loading.value = false;
-    loggingOut.value = false;
-  }
+  clearDestination();
 }
 
 function handleAuthenticated(authenticatedUser: User) {
-  // Navigation may resume, but no favorite, comment, import or other mutation is automatically replayed.
-  const resuming = authenticationRequired.value && user.value?.id === authenticatedUser.id;
-  restoreDestination(authenticatedUser, !resuming);
+  const resuming = authenticate(authenticatedUser);
   authPageMode.value = 'login';
-  user.value = authenticatedUser;
-  setAnonymousVisitor(false);
-  sessionRejected.value = false;
-  authenticationRequired.value = false;
   authPageOpen.value = false;
-  logoutError.value = '';
   if (resuming)
     void nextTick(() => {
       if (returnFocus?.isConnected) returnFocus.focus();
       returnFocus = null;
     });
   else returnFocus = null;
-}
-function handleUpdatedUser(updated: User) {
-  // Self-suspension leaves no anonymous fallback for a rejected authenticated account.
-  if (user.value?.id === updated.id) {
-    user.value = updated.is_disabled
-      ? null
-      : { start_domain_id: user.value.start_domain_id, ...updated };
-    if (updated.is_disabled) sessionRejected.value = true;
-  }
 }
 </script>
 
@@ -249,23 +120,31 @@ function handleUpdatedUser(updated: User) {
   <!-- Routed pages own their main landmark; bootstrap states have no page shell yet. -->
   <div
     class="application-layout"
-    :role="loading || sessionUnavailable ? 'main' : undefined"
+    :role="loading ? 'main' : undefined"
     :class="{
       'home-layout': canBrowse && !loading,
       'auth-layout': !loading && (!canBrowse || authPageOpen),
     }"
   >
     <p v-if="loading" aria-live="polite">Loading…</p>
-    <section
-      v-else-if="sessionUnavailable"
-      class="session-unavailable"
+    <dialog
+      v-if="sessionUnavailable"
+      ref="unavailableDialog"
+      class="session-recovery application-layout"
       aria-labelledby="session-unavailable-title"
+      @cancel.prevent
     >
-      <h1 id="session-unavailable-title">Marketplace unavailable</h1>
-      <p role="alert">We couldn't load your application configuration or session. Please retry.</p>
-      <button type="button" @click="checkSession">Retry session check</button>
-    </section>
-    <template v-else>
+      <section class="session-unavailable" role="main" aria-labelledby="session-unavailable-title">
+        <h1 id="session-unavailable-title">Marketplace unavailable</h1>
+        <p role="alert">
+          We couldn't load your application configuration or session. Please retry.
+        </p>
+        <button type="button" autofocus :disabled="checkingSession" @click="checkSession()">
+          {{ checkingSession ? 'Checking session…' : 'Retry session check' }}
+        </button>
+      </section>
+    </dialog>
+    <template v-if="!loading && configuration">
       <WelcomePage
         v-if="canBrowse"
         v-show="!authenticationRequired && !authPageOpen"
@@ -290,6 +169,7 @@ function handleUpdatedUser(updated: User) {
           Continue browsing
         </button>
         <AuthPage
+          :interrupted="sessionUnavailable"
           :session-expired="sessionRejected"
           :session-error="sessionRejected ? logoutError : undefined"
           :can-clear-session="publicMode && sessionRejected"
@@ -297,6 +177,7 @@ function handleUpdatedUser(updated: User) {
           :registration-enabled="registrationEnabled"
           :initial-mode="authPageMode"
           @clear-session="handleLogout"
+          @before-sso="saveSsoDestination"
           @authenticated="handleAuthenticated"
         />
       </template>
@@ -309,9 +190,11 @@ function handleUpdatedUser(updated: User) {
       @cancel.prevent
     >
       <AuthPage
+        :interrupted="sessionUnavailable"
         session-expired
         in-recovery-dialog
         :registration-enabled="registrationEnabled"
+        @before-sso="saveSsoDestination"
         @authenticated="handleAuthenticated"
       />
     </dialog>

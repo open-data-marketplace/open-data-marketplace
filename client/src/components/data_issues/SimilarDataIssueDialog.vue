@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import { Info, Search, Sparkles } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import EntityIcon from '../shared/EntityIcon.vue';
 import type { IssueDetail } from '../../services/generated/issue_detail';
 import {
@@ -113,7 +113,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="similar-issue-dialog subtle-control-focus"
     title="Find an existing data quality issue"
     description="Review a match and select the issue this report duplicates."
@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>

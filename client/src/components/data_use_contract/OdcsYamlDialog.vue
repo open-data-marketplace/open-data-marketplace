@@ -6,7 +6,7 @@ import { ApiError } from '../../services/auth';
 import { downloadYaml, odcsComparison } from '../../services/odcsPresentation';
 import { odcsSections, yamlLines } from '../../services/contractYamlDiff';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import ContractViewMode from '../contracts/ContractViewMode.vue';
 import ContractYamlDocument from '../contracts/ContractYamlDocument.vue';
 const props = defineProps<{
@@ -203,7 +203,7 @@ async function loadBase() {
   }
 }
 function cancelReads() {
-  // Closing invalidates every async branch; TagDialogShell restores focus to the original opening control.
+  // Closing invalidates every async branch; MarketplaceDialog restores focus to the original opening control.
   ++session;
   ++generation;
   ++baseGeneration;
@@ -264,7 +264,7 @@ onBeforeUnmount(cancelReads);
 </script>
 <template>
   <Teleport to="body">
-    <TagDialogShell
+    <MarketplaceDialog
       v-if="open"
       class="contract-viewer-dialog odcs-modal"
       :class="{ 'contract-viewer-dialog--expanded': expanded }"
@@ -447,7 +447,7 @@ onBeforeUnmount(cancelReads);
           ><button type="button" class="button button-secondary" @click="close">Close</button>
         </div></template
       >
-    </TagDialogShell>
+    </MarketplaceDialog>
   </Teleport>
 </template>
 <style scoped src="../contracts/contractViewer.css"></style>

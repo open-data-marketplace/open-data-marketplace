@@ -27,7 +27,7 @@ import {
   type DataUseContractSummary,
 } from '../../services/dataUseContracts';
 import MarketplaceIconAction from '../shared/MarketplaceIconAction.vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import { listDomains, type Domain } from '../../services/domains';
 import AppSelect from '../shared/AppSelect.vue';
 import DomainFilterDropdown from '../shared/DomainFilterDropdown.vue';
@@ -38,7 +38,7 @@ import MarketplacePrimaryAction from '../shared/MarketplacePrimaryAction.vue';
 import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import DataUseContractProductChips from './DataUseContractProductChips.vue';
 import {
   dataUseContractStatusLabels as labels,
@@ -856,7 +856,7 @@ async function confirmDelete() {
                 </tr>
               </tbody>
             </MarketplaceTableSurface>
-            <TechnicalMetadataPagination
+            <MarketplacePagination
               v-if="result.items.length"
               :offset="(result.page - 1) * result.page_size"
               :count="result.items.length"
@@ -880,7 +880,7 @@ async function confirmDelete() {
           </p>
         </div>
       </aside>
-      <TagDialogShell
+      <MarketplaceDialog
         v-if="pendingDelete && isAdmin"
         title="Delete data use contract"
         entity-type="data_use_contract"
@@ -913,7 +913,7 @@ async function confirmDelete() {
             {{ deleting ? 'Deleting…' : 'Delete contract' }}
           </button>
         </template>
-      </TagDialogShell>
+      </MarketplaceDialog>
     </div></MarketplacePage
   >
 </template>

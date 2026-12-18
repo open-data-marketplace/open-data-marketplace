@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import '../../src/components/shared/catalog-actions.css';
+import '../../src/styles/branding-presets.css';
+import MarketplaceFilterPanel from '../../src/components/shared/MarketplaceFilterPanel.vue';
 import MarketplacePrimaryAction from '../../src/components/shared/MarketplacePrimaryAction.vue';
 import MarketplaceIconAction from '../../src/components/shared/MarketplaceIconAction.vue';
 import FilterDropdown from '../../src/components/shared/FilterDropdown.vue';
 import AppSelect from '../../src/components/shared/AppSelect.vue';
 import PersonSelect from '../../src/components/shared/PersonSelect.vue';
-import TechnicalMetadataPagination from '../../src/components/technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../../src/components/shared/MarketplacePagination.vue';
 import TaxonomyImportDialog from '../../src/components/business_glossary/TaxonomyImportDialog.vue';
 
 // Mount production controls so popup, keyboard and disabled states use their real rendering.
@@ -14,6 +17,7 @@ const person = ref(null);
 const filters = ref<string[]>([]);
 const open = ref(false);
 const taxonomy = ref(false);
+const panelOpen = ref(false);
 const offset = ref(0);
 const people = async () => [{ id: 1, display_name: 'Alex Example', email: 'alex@example.test' }];
 </script>
@@ -50,7 +54,7 @@ const people = async () => [{ id: 1, display_name: 'Alex Example', email: 'alex@
       icon="folder"
       :options="[{ value: 'customer', label: 'Customer', count: 2 }]"
     />
-    <TechnicalMetadataPagination
+    <MarketplacePagination
       :offset="offset"
       :count="5"
       :total="15"
@@ -60,6 +64,29 @@ const people = async () => [{ id: 1, display_name: 'Alex Example', email: 'alex@
       :loading="false"
       @page="offset = ($event - 1) * 5"
     />
+    <div class="audit-actions">
+      <button class="secondary-button catalog-secondary">Retry</button>
+      <button class="secondary-button catalog-secondary" disabled>Retry pending</button>
+      <button class="button button-danger button-danger-filled">Confirm deletion</button>
+      <button class="button button-danger button-danger-filled" disabled>Deleting</button>
+    </div>
+    <MarketplaceFilterPanel>
+      <FilterDropdown
+        id="panel-filter"
+        v-model="filters"
+        v-model:open="panelOpen"
+        label="A very long catalogue selection that must stay inside the available space even with a very long name"
+        icon="folder"
+        :options="[{ value: 'customer', label: 'Customer' }]"
+      />
+      <AppSelect
+        id="panel-select"
+        label="Unavailable selection"
+        :model-value="null"
+        :options="[]"
+        disabled
+      />
+    </MarketplaceFilterPanel>
     <TaxonomyImportDialog v-if="taxonomy" :glossary-id="1" @cancel="taxonomy = false" />
   </section>
 </template>

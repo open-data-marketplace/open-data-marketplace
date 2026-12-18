@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+from fastapi import HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import Select, func, select, union
 from sqlalchemy.orm import Session
@@ -17,13 +18,17 @@ from app.users.domain_responsibility import UserDomainResponsibility
 from app.users.model import User
 
 
-class DomainStatisticsCounts(BaseModel):
+class DomainEditorCounts(BaseModel):
     # Required non-negative counts distinguish a measured zero from unavailable data.
-    users: int = Field(ge=0)
     data_products: int = Field(ge=0)
     use_cases: int = Field(ge=0)
-    glossaries: int = Field(ge=0)
     business_terms: int = Field(ge=0)
+
+
+class DomainStatisticsCounts(DomainEditorCounts):
+    # The administrator overview additionally reports membership and contractual coverage.
+    users: int = Field(ge=0)
+    glossaries: int = Field(ge=0)
     data_use_contracts: int = Field(ge=0)
 
 
@@ -39,6 +44,41 @@ class DomainStatisticsOverview(BaseModel):
     checked_at: datetime
     totals: DomainStatisticsCounts
     domains: list[DomainStatisticsRow]
+
+
+def read_domain_editor_counts(
+    db: Session, actor: User, domain_id: int
+) -> DomainEditorCounts:
+    """Return only the edited Domain's inventory, including private and draft records."""
+    require_admin(actor)
+    # Independent counts avoid multiplying products by use cases or aggregating other Domains.
+    products = (
+        select(func.count())
+        .select_from(DataProduct)
+        .where(DataProduct.domain_id == domain_id)
+    )
+    cases = (
+        select(func.count()).select_from(UseCase).where(UseCase.domain_id == domain_id)
+    )
+    terms = (
+        select(func.count())
+        .select_from(BusinessTerm)
+        .join(Glossary, Glossary.id == BusinessTerm.glossary_id)
+        .where(Glossary.domain_id == domain_id, BusinessTerm.current.is_(True))
+    )
+    # Anchor the projection on the Domain so missing records never look like measured zeros.
+    row = db.execute(
+        select(
+            products.scalar_subquery(), cases.scalar_subquery(), terms.scalar_subquery()
+        )
+        .select_from(Domain)
+        .where(Domain.id == domain_id)
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Domain not found")
+    return DomainEditorCounts(
+        data_products=row[0], use_cases=row[1], business_terms=row[2]
+    )
 
 
 def read_domain_statistics(db: Session, actor: User) -> DomainStatisticsOverview:

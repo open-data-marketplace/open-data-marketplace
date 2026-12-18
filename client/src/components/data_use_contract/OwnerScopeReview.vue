@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import '../shared/editor-form.css';
+import { productScope, countChanges, tableAction } from './scopeComparison';
 import KnowledgeBundleReview from './KnowledgeBundleReview.vue';
 import type { BundleDecision } from '../../services/generated/bundle_decision';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
@@ -62,11 +63,7 @@ const bundles = computed(() =>
     (bundle) => bundle.data_product_id === props.productId,
   ),
 );
-const bundleDecisions = computed(() =>
-  (policies.value?.bundles ?? []).filter(
-    (decision) => decision.data_product_id === props.productId,
-  ),
-);
+const bundleDecisions = computed(() => draftIndex.value.bundles);
 const requesterBundles = computed(() =>
   props.requestScope
     ? undefined
@@ -82,7 +79,7 @@ function setBundleAccess(id: number, action: BundleDecision['action']) {
     )
   )
     return;
-  const decision = bundleDecisions.value.find((row) => row.bundle_asset_id === id);
+  const decision = draftIndex.value.bundleById.get(id);
   if (!decision) return;
   decision.action = action;
   changed();
@@ -110,77 +107,19 @@ defineExpose({
   confirmDiscard: (action: () => void) => draftGuard.confirm(action),
   approvalFields,
 });
-const modifications = computed(() => {
-  // Count changed decisions in this Product only; other owners' policies never enter the review summary.
-  const original = current.value?.policies;
-  return (
-    bundleDecisions.value.filter(
-      (decision) =>
-        decision.action !==
-        original?.bundles?.find(
-          (saved) =>
-            saved.data_product_id === props.productId &&
-            saved.bundle_asset_id === decision.bundle_asset_id,
-        )?.action,
-    ).length +
-    tables.value.filter(
-      (table) =>
-        tableAction(policies.value, table.table_asset_id) !==
-        tableAction(original, table.table_asset_id),
-    ).length +
-    (policies.value?.columns ?? []).filter(
-      (item) =>
-        item.data_product_id === props.productId &&
-        JSON.stringify(item) !==
-          JSON.stringify(
-            original?.columns?.find(
-              (before) =>
-                before.column_asset_id === item.column_asset_id &&
-                before.data_product_id === props.productId,
-            ),
-          ),
-    ).length +
-    new Set(
-      [...filtersFor(original), ...filtersFor(policies.value)]
-        .map((row) => row.filter_id)
-        .filter(
-          (id) =>
-            JSON.stringify(filtersFor(original).find((row) => row.filter_id === id)) !==
-            JSON.stringify(filtersFor(policies.value).find((row) => row.filter_id === id)),
-        ),
-    ).size +
-    Number(
-      JSON.stringify(
-        original?.product_conditions?.find((item) => item.data_product_id === props.productId)
-          ?.conditions ?? [],
-      ) !==
-        JSON.stringify(
-          policies.value?.product_conditions?.find(
-            (item) => item.data_product_id === props.productId,
-          )?.conditions ?? [],
-        ),
-    )
-  );
-});
-function filtersFor(value: AccessPolicyDocumentInput | null | undefined) {
-  // Table restrictions remain separate from column projection decisions.
-  return value?.row_filters?.filter((row) => row.data_product_id === props.productId) ?? [];
-}
+const originalIndex = computed(() => productScope(current.value?.policies, props.productId));
+const draftIndex = computed(() => productScope(policies.value, props.productId));
+const modifications = computed(() =>
+  countChanges(originalIndex.value, draftIndex.value, tables.value),
+);
 const tables = computed(
   () =>
     editorRevision.value?.bindings?.filter((table) => table.data_product_id === props.productId) ??
     [],
 );
 const filters = (table: number) =>
-  policies.value?.row_filters?.filter(
-    (row) => row.data_product_id === props.productId && row.table_asset_id === table,
-  ) ?? [];
-const conditions = computed(
-  () =>
-    policies.value?.product_conditions
-      ?.find((item) => item.data_product_id === props.productId)
-      ?.conditions?.join('\n') ?? '',
-);
+  draftIndex.value.filters.filter((row) => row.table_asset_id === table);
+const conditions = computed(() => draftIndex.value.conditions.join('\n'));
 
 async function load() {
   // Load the actual reviewed revision and fingerprint together; a race requires an explicit refresh.
@@ -299,9 +238,7 @@ watch(
 );
 function columnPolicy(id: number): ColumnPolicy | undefined {
   // Keep projection edits attached to the bound stable column identity.
-  return policies.value?.columns?.find(
-    (column) => column.data_product_id === props.productId && column.column_asset_id === id,
-  );
+  return draftIndex.value.columnById.get(id);
 }
 function setAction(id: number, action: ColumnPolicy['action']) {
   // Clear obsolete transformation details when the owner changes a projection decision.
@@ -364,14 +301,6 @@ function columnInfo(tableId: number) {
         classification: binding.classification_code,
       };
     }) ?? []
-  );
-}
-function tableAction(value: AccessPolicyDocumentInput | null | undefined, tableId: number) {
-  // Older contracts without table decisions retain their requested Include access.
-  return (
-    value?.tables?.find(
-      (table) => table.data_product_id === props.productId && table.table_asset_id === tableId,
-    )?.action ?? 'include'
   );
 }
 function setTableAccess(tableId: number, action: 'include' | 'exclude') {
@@ -442,7 +371,9 @@ function updatePredicate(
 function removeFilter(id: string) {
   // Removing a row restriction is recorded by the next immutable owner commit.
   if (policies.value)
-    policies.value.row_filters = policies.value.row_filters?.filter((row) => row.filter_id !== id);
+    policies.value.row_filters = policies.value.row_filters?.filter(
+      (row) => row.data_product_id !== props.productId || row.filter_id !== id,
+    );
   changed();
 }
 function setConditions(text: string) {
@@ -508,49 +439,34 @@ function approvalFields(): Pick<
   for (const table of proposed.tables ?? [])
     if (
       table.data_product_id === props.productId &&
-      table.action !== tableAction(current.value?.policies, table.table_asset_id)
+      table.action !== tableAction(originalIndex.value, table.table_asset_id)
     )
       table.reason = reason.value.trim();
   for (const bundle of proposed.bundles ?? [])
     if (
       bundle.data_product_id === props.productId &&
-      bundle.action !==
-        current.value?.policies?.bundles?.find(
-          (saved) =>
-            saved.data_product_id === props.productId &&
-            saved.bundle_asset_id === bundle.bundle_asset_id,
-        )?.action
+      bundle.action !== originalIndex.value.bundleById.get(bundle.bundle_asset_id)?.action
     )
       bundle.reason = reason.value.trim();
   for (const column of proposed.columns ?? [])
     if (
       column.data_product_id === props.productId &&
       JSON.stringify(column) !==
-        JSON.stringify(
-          current.value?.policies?.columns?.find(
-            (item) =>
-              item.column_asset_id === column.column_asset_id &&
-              item.data_product_id === props.productId,
-          ),
-        )
+        JSON.stringify(originalIndex.value.columnById.get(column.column_asset_id))
     )
       column.reason = reason.value.trim();
   for (const row of proposed.row_filters ?? [])
     if (
       row.data_product_id === props.productId &&
-      JSON.stringify(row) !==
-        JSON.stringify(
-          current.value?.policies?.row_filters?.find((item) => item.filter_id === row.filter_id),
-        )
+      JSON.stringify(row) !== JSON.stringify(originalIndex.value.filterById.get(row.filter_id))
     )
       row.reason = reason.value.trim();
   return { ...baseline, policies: proposed, addendum_reason: reason.value.trim() };
 }
 function scopeSummary() {
   // Confirmation describes the resulting projection separately from independent row restrictions and usage terms.
-  const own =
-    policies.value?.columns?.filter((column) => column.data_product_id === props.productId) ?? [];
-  return `${tables.value.filter((table) => tableAction(policies.value, table.table_asset_id) === 'exclude').length} tables excluded (overriding column decisions); column decisions: ${own.filter((column) => column.action === 'include').length} included, ${own.filter((column) => column.action === 'exclude').length} excluded, ${own.filter((column) => column.action === 'mask').length} masked; ${filtersFor(policies.value).length} row filters; ${conditions.value.split('\n').filter(Boolean).length} usage restrictions.`;
+  const own = draftIndex.value.columns;
+  return `${tables.value.filter((table) => tableAction(draftIndex.value, table.table_asset_id) === 'exclude').length} tables excluded (overriding column decisions); column decisions: ${own.filter((column) => column.action === 'include').length} included, ${own.filter((column) => column.action === 'exclude').length} excluded, ${own.filter((column) => column.action === 'mask').length} masked; ${draftIndex.value.filters.length} row filters; ${conditions.value.split('\n').filter(Boolean).length} usage restrictions.`;
 }
 async function decide(reject = false) {
   // Decisions bind the displayed immutable revision and Product fingerprint, with a stable retry key.
@@ -733,22 +649,14 @@ async function decide(reject = false) {
           </p>
           <p v-else class="review-policy-summary">
             {{
-              tables.filter((table) => tableAction(policies, table.table_asset_id) === 'exclude')
+              tables.filter((table) => tableAction(draftIndex, table.table_asset_id) === 'exclude')
                 .length
             }}
             excluded tables ·
-            {{
-              policies.columns?.filter(
-                (column) => column.data_product_id === productId && column.action === 'exclude',
-              ).length ?? 0
-            }}
+            {{ draftIndex.columns.filter((column) => column.action === 'exclude').length }}
             excluded columns ·
-            {{
-              policies.columns?.filter(
-                (column) => column.data_product_id === productId && column.action === 'mask',
-              ).length ?? 0
-            }}
-            masked · {{ filtersFor(policies).length }} row filters ·
+            {{ draftIndex.columns.filter((column) => column.action === 'mask').length }}
+            masked · {{ draftIndex.filters.length }} row filters ·
             {{ conditions.split('\n').filter(Boolean).length }} restrictions
           </p>
           <fieldset :disabled="blocked || !editable">

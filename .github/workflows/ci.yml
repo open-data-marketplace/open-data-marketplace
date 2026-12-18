@@ -198,6 +198,14 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
       - run: npm run test
       - run: npm run build
+      - name: Prepare locked Chromium and isolated accessibility tooling
+        run: |
+          node_modules/.bin/playwright install --with-deps chromium
+          npm install --prefix ../test-results/frontend-ux/tools --no-save --ignore-scripts --no-audit --no-fund axe-core@4.14.1
+      - name: Check fixture workflows, keyboard access and visual parity
+        env:
+          AXE_CORE_PATH: ../test-results/frontend-ux/tools/node_modules/axe-core/axe.min.js
+        run: npm run test:ux-gate
 
   application-checks:
     name: Required application checks

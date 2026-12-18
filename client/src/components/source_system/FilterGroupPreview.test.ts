@@ -54,7 +54,7 @@ function render() {
       },
     },
     global: {
-      stubs: { TagDialogShell: { template: '<section><slot/><slot name="footer"/></section>' } },
+      stubs: { MarketplaceDialog: { template: '<section><slot/><slot name="footer"/></section>' } },
     },
   })
 }

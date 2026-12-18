@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageHistory } from '../../composables/usePageHistory';
 import { tagDisplayName } from '../tags/tagPresentation';
 import MarketplaceFilterPanel from '../shared/MarketplaceFilterPanel.vue';
 import MarketplacePage from '../shared/MarketplacePage.vue';
@@ -53,6 +54,7 @@ import { cdeLabel, cdeCriticalityTone } from '../../services/criticalDataElement
 type SearchResultItem = CatalogueSearchItem | ClassifiedResultItem;
 type SearchEntityType = CatalogueSearchType | ClassifiedResultItem['entity_type'];
 type SearchResponse = CatalogueSearchResponse | ClassificationDiscoveryPage;
+const pageHistory = usePageHistory();
 const routeSlugs = { ...searchRouteSlugs, tag: searchCategory('tag').slug };
 const props = defineProps<{ currentUser?: User; tagId?: number; classificationCode?: string }>();
 // Scoped Tag and Classification pages share one full-width detail hero presentation.
@@ -591,9 +593,9 @@ function routeHash(): string {
 
 function saveRouteState() {
   // The existing search URL remains authoritative for ancestor returns.
-  rememberViewRoute(scopePath.value, routeHash().split('?')[1] ?? '');
   lastBrowserRoute = routeHash();
-  window.history.pushState(null, '', lastBrowserRoute);
+  pageHistory.push(lastBrowserRoute);
+  rememberViewRoute(scopePath.value, lastBrowserRoute.split('?')[1] ?? '');
   void loadResults();
 }
 

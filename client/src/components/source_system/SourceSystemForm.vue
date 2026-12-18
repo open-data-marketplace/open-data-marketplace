@@ -73,6 +73,8 @@ import {
   type SourceSystemConnectionTest,
 } from '../../services/sourceSystems';
 
+import { sourceConnectionEndpoint } from './sourceConnectionEndpoint';
+
 const props = defineProps<{
   system: SourceSystem | null;
   sourceTypes: SourceTypeOption[];
@@ -147,7 +149,10 @@ onMounted(() => {
   window.addEventListener('resize', positionCodeHelp);
   window.addEventListener('scroll', positionCodeHelp, true);
 });
+let disposed = false;
 onBeforeUnmount(() => {
+  // Stop the setup sequence after the current server operation finishes.
+  disposed = true;
   window.removeEventListener('resize', positionCodeHelp);
   window.removeEventListener('scroll', positionCodeHelp, true);
 });
@@ -840,18 +845,8 @@ const needsCredential = computed(
 );
 // A named DSN supplies the endpoint, port and database on both backend processes.
 const odbcConnection = computed(() => configuration.value?.code === 'odbc');
-const hostError = computed(() => {
-  const host = connection.value.host.trim();
-  if (!host) return '';
-  if (odbcConnection.value) {
-    return /^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$/.test(host)
-      ? ''
-      : 'Enter a DSN of up to 32 letters, digits, dots, underscores or hyphens.';
-  }
-  return /^[^\s/@?#]+$/.test(host)
-    ? ''
-    : 'Enter a hostname or IP address without a URL scheme, path or spaces.';
-});
+const endpoint = computed(() => sourceConnectionEndpoint(odbcConnection.value, connection.value));
+const hostError = computed(() => endpoint.value.error);
 const hostAlreadyRegistered = ref(false);
 watch(
   () => {
@@ -940,9 +935,7 @@ const scope = computed({
 function connectionPayload(): SourceSystemConnectionTest {
   const settings: SourceSystemConnectionTest = {
     connector_type: configuration.value?.code ?? form.value.source_type,
-    host: connection.value.host.trim(),
-    port: odbcConnection.value ? 1 : connection.value.port,
-    database_name: odbcConnection.value ? null : blankToNull(connection.value.database_name),
+    ...endpoint.value.payload,
     ...(needsUsername.value
       ? {
           username: retainingLegacySodaCredential.value
@@ -1058,6 +1051,7 @@ async function recordSodaConnectionTest(saved: SourceSystem) {
   pendingSodaTest.value = saved;
   try {
     await testSourceConnection(saved.id);
+    if (disposed) return;
   } catch (caught) {
     error.value = `Connection settings were saved, but the test result could not be recorded. ${
       caught instanceof ApiError ? caught.message : 'Retry the saved connection test.'
@@ -1069,7 +1063,9 @@ async function recordSodaConnectionTest(saved: SourceSystem) {
 }
 
 async function save() {
-  if (pendingSodaTest.value && !saving.value) {
+  // A retry only records health for the already saved connection.
+  if (saving.value || disposed) return;
+  if (pendingSodaTest.value) {
     saving.value = true;
     error.value = '';
     try {
@@ -1081,7 +1077,6 @@ async function save() {
   }
   if (!runtimeValid.value || runtimeTesting.value) return;
   if (
-    saving.value ||
     codeBlocked.value ||
     domainsLoading.value ||
     domainsError.value ||
@@ -1132,6 +1127,13 @@ async function save() {
     data_domain_id: form.value.data_domain_id,
     application_domain_id: form.value.application_domain_id,
   };
+  // Referenced systems keep their identity. A partial create retries only editable metadata.
+  const newSource = {
+    ...payload,
+    code: form.value.code.trim(),
+    source_type: form.value.source_type.trim(),
+  };
+  const existingSource = identityLocked.value ? payload : newSource;
   saving.value = true;
   try {
     const schedulePayload = {
@@ -1158,16 +1160,10 @@ async function save() {
           intervalMinutes.value !== scheduleBaseline.value));
     // Existing setup saves cancel/fence obsolete work and commit all settings in a single server transaction.
     const atomicSetup = !!props.system && props.workflow && !manualSource.value;
-    let saved =
+    const saved =
       atomicSetup && props.system
         ? await saveSourceSetup(props.system.id, {
-            source: identityLocked.value
-              ? payload
-              : {
-                  ...payload,
-                  code: form.value.code.trim(),
-                  source_type: form.value.source_type.trim(),
-                },
+            source: existingSource,
             connection:
               savedConnection.value &&
               !connection.value.password &&
@@ -1178,27 +1174,12 @@ async function save() {
             ...(!configurationOnly.value ? { lineage: lineageForSave.value } : {}),
           })
         : props.system
-          ? await updateSourceSystem(
-              props.system.id,
-              identityLocked.value
-                ? payload
-                : {
-                    ...payload,
-                    code: form.value.code.trim(),
-                    source_type: form.value.source_type.trim(),
-                  },
-            )
-          : createdSource.value;
-    if (!props.system) {
-      saved = saved
-        ? await updateSourceSystem(saved.id, payload)
-        : await createSourceSystem({
-            ...payload,
-            code: form.value.code.trim(),
-            source_type: form.value.source_type.trim(),
-          });
-      createdSource.value = saved;
-    }
+          ? await updateSourceSystem(props.system.id, existingSource)
+          : createdSource.value
+            ? await updateSourceSystem(createdSource.value.id, payload)
+            : await createSourceSystem(newSource);
+    if (disposed) return;
+    if (!props.system) createdSource.value = saved;
     if (saved && !manualSource.value && (!props.system || props.workflow) && !atomicSetup) {
       if (savedConnection.value && !connection.value.password) {
         const settings = connectionPayload();
@@ -1206,10 +1187,13 @@ async function save() {
         if (connectionBaseline.value !== settingsSnapshot())
           await updateSourceConnection(saved.id, settings);
       } else await setSourceConnection(saved.id, connectionPayload());
+      if (disposed) return;
       if (saveSchedule) await setSourceSchedule(saved.id, schedulePayload);
+      if (disposed) return;
       if (!configurationOnly.value) {
         await setSourceLineage(saved.id, lineageForSave.value);
       }
+      if (disposed) return;
       connection.value.password = '';
       showPassword.value = false;
     }

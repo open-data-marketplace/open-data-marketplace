@@ -2,7 +2,7 @@
 import type { DataUseContractMyCompletedReview } from '../../services/dataUseContracts';
 import EntityIconBadge from '../shared/EntityIconBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import { formatDate } from '../use_case/useCasePresentation';
+import { formatDate } from '../../utils/presentation';
 
 defineProps<{ tasks: DataUseContractMyCompletedReview[] }>();
 </script>

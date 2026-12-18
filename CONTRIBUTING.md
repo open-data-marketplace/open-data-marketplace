@@ -10,6 +10,8 @@ decisions and how to propose significant changes.
 2. Keep local credentials in ignored configuration. Use synthetic data for examples, screenshots and tests. Use an isolated PostgreSQL test database for integration and migration checks.
 3. Use the [architecture guide](docs/solution-architecture.md) and [domain glossary](GLOSSARY.md) to find the module that owns the workflow. The Vue application is in `client/src/`, FastAPI feature modules are in `server/app/` and operator guidance is in `docs/`.
 
+For a first Vue contribution, [trace a protected page](docs/development.md#trace-a-protected-page) from a local browser fixture through routing, the component and the API.
+
 ## Choose the right channel
 
 Start with [Support](SUPPORT.md) to choose between Discussions, Issues and

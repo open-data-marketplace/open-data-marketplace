@@ -7,7 +7,7 @@ import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
 import EntityIconBadge from '../shared/EntityIconBadge.vue';
 import TechnicalMetadataToolbar from '../technical_metadata/TechnicalMetadataToolbar.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import {
   MOVE_ASSET_PAGE_SIZE,
   listMoveAssets,
@@ -438,7 +438,7 @@ void load();
           </tr>
         </tbody>
       </MarketplaceTableSurface>
-      <TechnicalMetadataPagination
+      <MarketplacePagination
         :offset="offset"
         :count="rows.length"
         :total="total"

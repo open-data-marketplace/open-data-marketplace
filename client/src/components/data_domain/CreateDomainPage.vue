@@ -11,7 +11,15 @@ import MarketplaceBrandStatement from '../shared/MarketplaceBrandStatement.vue';
 import AppBreadcrumb from '../shared/AppBreadcrumb.vue';
 import MarketplaceIcon from '../shared/MarketplaceIcon.vue';
 import { getUserIdentities, type User, type UserIdentity } from '../../services/auth';
-import { createDomain, listDomains, updateDomain, type Domain } from '../../services/domains';
+import { getDomainEditorCounts } from '../../services/domainStatistics';
+import type { DomainEditorCounts } from '../../services/generated/domain_editor_counts';
+import {
+  getDomainStewards,
+  createDomain,
+  listDomains,
+  updateDomain,
+  type Domain,
+} from '../../services/domains';
 import DomainIconField from './DomainIconField.vue';
 import { DEFAULT_DOMAIN_ICON } from './domainIcons';
 
@@ -112,36 +120,43 @@ const breadcrumbItems = computed(() =>
       ],
 );
 
-// TODO: Replace placeholder domain information with real marketplace data when those relationships are available.
-const domainInformationPlaceholder = {
-  dataProducts: 24,
-  businessTerms: 342,
-  useCases: 18,
-  stewards: 6,
-  createdOn: '12 Jan 2024',
-  lastUpdated: '2 Oct 2024',
-};
-
-const domainInformationRows = [
+const inventory = ref<DomainEditorCounts>();
+const stewardCount = ref<number>();
+const domainInformationRows = computed(() => [
+  // Inventory counts belong to the exact Domain. Neither user totals nor report dates are substitutes.
   {
     entityType: 'data_product' as const,
     label: 'Data products',
-    value: domainInformationPlaceholder.dataProducts,
+    value: inventory.value?.data_products,
   },
   {
     entityType: 'business_term' as const,
     label: 'Business terms',
-    value: domainInformationPlaceholder.businessTerms,
+    value: inventory.value?.business_terms,
   },
-  {
-    entityType: 'use_case' as const,
-    label: 'Use cases',
-    value: domainInformationPlaceholder.useCases,
-  },
-  { icon: 'users', label: 'Stewards', value: domainInformationPlaceholder.stewards },
-  { icon: 'calendar', label: 'Created on', value: domainInformationPlaceholder.createdOn },
-  { icon: 'calendar', label: 'Last updated', value: domainInformationPlaceholder.lastUpdated },
-];
+  { entityType: 'use_case' as const, label: 'Use cases', value: inventory.value?.use_cases },
+  { icon: 'users', label: 'Stewards', value: stewardCount.value },
+  { icon: 'calendar', label: 'Created on', value: undefined },
+  { icon: 'calendar', label: 'Last updated', value: undefined },
+]);
+
+async function loadInventory(id: number) {
+  // Missing inventory is different from a Domain with no products, terms or use cases.
+  try {
+    inventory.value = await getDomainEditorCounts(id);
+  } catch {
+    inventory.value = undefined;
+  }
+}
+
+async function loadStewardCount(id: number) {
+  // Only a successful assignment lookup can confirm that a Domain has no stewards.
+  try {
+    stewardCount.value = (await getDomainStewards(id)).assignments.length;
+  } catch {
+    stewardCount.value = undefined;
+  }
+}
 
 const relatedLinks = [
   { label: 'View domains', href: '#domains' },
@@ -215,6 +230,12 @@ onMounted(() => {
   // Load owners and hierarchy choices independently so each lookup can be retried safely.
   void loadUsers();
   if (!props.parentDomain) void loadParents();
+  // Only the administrator editor displays the private inventory counts.
+  if (props.domain && !props.parentDomain && props.currentUser.role === 'admin') {
+    // Show each verified fact as soon as it arrives, even if the other lookup stalls.
+    void loadInventory(props.domain.id);
+    void loadStewardCount(props.domain.id);
+  }
 });
 // These editors replace their overview in place; the parent link closes that workflow without saving.
 function navigateBreadcrumb(destination: string, event: MouseEvent) {
@@ -423,7 +444,7 @@ const draftGuard = useUnsavedChanges(
                   size="sm"
                 /><MarketplaceIcon v-else :name="row.icon" />
                 <span>{{ row.label }}</span>
-                <strong>{{ row.value }}</strong>
+                <strong>{{ row.value ?? 'Unavailable' }}</strong>
               </li>
             </ul>
           </section>

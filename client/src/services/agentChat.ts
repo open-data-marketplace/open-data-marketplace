@@ -1,4 +1,3 @@
-import type { AgentReadiness } from './generated/agent_readiness'
 import { ApiError, apiFetch, request } from './auth'
 import type { ChatConversation } from './generated/chat_conversation'
 import type { ChatEvent } from './generated/chat_event'
@@ -147,9 +146,4 @@ export async function streamAgentMessage(
     await reader.cancel().catch(() => undefined)
     reader.releaseLock()
   }
-}
-
-export function getAgentReadiness(): Promise<AgentReadiness> {
-  // Check server configuration without sending a generation request or exposing credentials.
-  return request('/agent/readiness', 'GET')
 }

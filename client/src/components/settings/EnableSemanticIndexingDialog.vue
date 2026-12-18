@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import MarketplaceLoadingRows from '../shared/MarketplaceLoadingRows.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import {
@@ -112,7 +112,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <TagDialogShell
+    <MarketplaceDialog
       class="semantic-enable-dialog"
       title="Enable semantic indexing"
       description="Select the configured model, prepare the vector store and start the indexing service."
@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
           {{ action === 'start' || setup?.state === 'STARTING' ? 'Starting…' : 'Start indexing' }}
         </button>
       </template>
-    </TagDialogShell>
+    </MarketplaceDialog>
   </Teleport>
 </template>
 

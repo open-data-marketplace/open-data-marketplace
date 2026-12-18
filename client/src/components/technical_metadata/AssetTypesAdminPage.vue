@@ -10,7 +10,7 @@ import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
 import AssetTypeForm from './AssetTypeForm.vue';
 import TechnicalMetadataToolbar from './TechnicalMetadataToolbar.vue';
-import TechnicalMetadataPagination from './TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import { getDataProductIcon } from '../data_product/dataProductIcons';
 import {
   deactivateAssetType,
@@ -383,7 +383,7 @@ async function toggleActive(assetType: AssetTypeListEntry, event: MouseEvent) {
             </tr>
           </tbody>
         </MarketplaceTableSurface>
-        <TechnicalMetadataPagination
+        <MarketplacePagination
           :offset="offset"
           :count="assetTypes.length"
           :total="total"

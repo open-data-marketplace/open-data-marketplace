@@ -57,6 +57,70 @@ responsive modes. Inputs, action menus, comboboxes and tabs retain their distinc
 keyboard contracts, accessible names and visible focus. Use explicit labels for
 status and never rely on color alone.
 
+## Shared dialogs and pagination
+
+Import [MarketplaceDialog](../components/shared/MarketplaceDialog.vue) and
+[MarketplacePagination](../components/shared/MarketplacePagination.vue) from
+`src/components/shared/`. The Data Use Contract overview demonstrates both.
+
+- Mount a dialog with `v-if` and remove it on `close`. Give it a title. The default
+  heading connects the title and optional description to the native dialog.
+  If replacing the heading, bind the heading slot's `titleId` to the visible title.
+  Use the default slot for the scrolling body and `footer` for actions.
+  Use `wide` or `widescreen` only when the content needs it.
+- Pass `busy` during writes and guard the form's own submit and cancel controls.
+  The shell guards Escape, backdrop and its close button, consults registered
+  unsaved changes and restores focus and scrolling on unmount. Close nested
+  dialogs from the inside out. Existing `tag-dialog` and `tag-button` hooks are
+  retained for compatibility. The shell loads shared controls independently of
+  Tag management. Standalone cards using those controls import
+  [dialog-controls.css](../components/shared/dialog-controls.css) directly.
+- For offset paging, pass the current page's row count, the filtered server
+  total and a positive page size. Handle the one-based `page` event in the
+  page owner. With `hide-single-page`, zero results announce “Showing 0–0 of 0
+  products” and one announces “Showing 1–1 of 1 product” without navigation.
+  With 21 results at 20 per page, page two requests offset 20 and shows the
+  last row. Keep cursor-based workflows separate.
+
+```vue
+<MarketplacePagination
+  :offset="offset"
+  :count="rows.length"
+  :total="total"
+  :page-size="pageSize"
+  singular="product"
+  plural="products"
+  :loading="loading"
+  hide-single-page
+  @page="loadOffset(($event - 1) * pageSize)"
+/>
+```
+
+## Control styling contracts
+
+[MarketplaceFilterPanel](../components/shared/MarketplaceFilterPanel.vue)
+sizes native selects and triggers that opt into `marketplace-filter-control`.
+Use the panel's inherited `--filter-control-height` and `--filter-label-color`.
+AppSelect, FilterDropdown and MarketplaceDateField own their text, icons and
+truncation. Keep wrapper and child ordering private. The panel owns disclosure,
+spacing and Escape after a nested picker has handled its own dismissal.
+
+Import [catalog-actions.css](../components/shared/catalog-actions.css) for
+the following existing variants. Use native buttons with an explicit type and
+`disabled` during pending operations.
+
+- `secondary-button catalog-secondary` provides the compact 42px minimum
+  for Retry and Clear filters on Users and Data Domains.
+- `button button-danger button-danger-filled` confirms Data Domain deletion,
+  steward removal and agent conversation deletion. Keep each workflow's
+  confirmation and authorization checks. Reversible unlink, rejection with a
+  reason, outlined user deletion and Settings credential actions retain their
+  existing treatments. The danger marker alone does not select a filled style.
+
+Use `--font-weight-semibold` for semibold controls, `--border-width` for
+standard outlines and `--line-height-body` for body copy and longer form text.
+Decorative lines and compact typography can have distinct measurements.
+
 ## Validation and evidence
 
 Inspect retained references before changes, then compare the running page at wide,

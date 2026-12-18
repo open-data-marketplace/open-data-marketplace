@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDialogScrollLock } from '../../composables/useDialogScrollLock';
 import { onMounted, onBeforeUnmount, ref } from 'vue';
 import { X } from '@lucide/vue';
 import ExternalAgentsPanel from './ExternalAgentsPanel.vue';
@@ -49,14 +50,12 @@ function close(event?: Event) {
   leaveSettings(() => emit('close'));
 }
 const opener = document.activeElement as HTMLElement | null;
-const previousOverflow = document.body.style.overflow;
+useDialogScrollLock();
 onMounted(() => {
   dialog.value?.showModal();
-  document.body.style.overflow = 'hidden';
 });
 onBeforeUnmount(() => {
   dialog.value?.close();
-  document.body.style.overflow = previousOverflow;
   opener?.focus();
 });
 function containFocus(event: KeyboardEvent) {

@@ -12,7 +12,7 @@ import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import TagPill from './TagPill.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
 import type { User } from '../../services/auth';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 
 const ManageTagsDialog = lazyComponent(() => import('./ManageTagsDialog.vue'));
 const managingTags = ref(false);
@@ -238,7 +238,7 @@ onBeforeUnmount(() => {
               </tr>
             </tbody>
           </MarketplaceTableSurface>
-          <TechnicalMetadataPagination
+          <MarketplacePagination
             v-if="total > pageSize"
             :offset="offset"
             :count="tags.length"

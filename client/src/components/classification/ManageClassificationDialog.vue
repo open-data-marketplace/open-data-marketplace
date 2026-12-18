@@ -4,7 +4,7 @@ import { useContributionAccess } from '../../composables/useContributionAccess';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { Shield } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import ClassificationBadge from './ClassificationBadge.vue';
 import ClassificationInheritanceSources from './ClassificationInheritanceSources.vue';
 import ClassificationImpactPreview from './ClassificationImpactPreview.vue';
@@ -179,7 +179,7 @@ const contributions = useContributionAccess(
 );
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     entity-type="classification"
     title="Manage classification"
     :description="`${entityName} · ${entityLabel}`"
@@ -304,7 +304,7 @@ const contributions = useContributionAccess(
         {{ saving ? 'Saving…' : 'Save classification' }}
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 <style scoped>
 .classification-options {

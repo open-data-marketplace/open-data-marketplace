@@ -261,7 +261,7 @@ it('aggregates disjoint domain counts and persists a complete hierarchy through 
     '11',
     '12',
   ])
-  expect(sessionStorage.getItem('marketplace.view-return:products')).toContain(
+  expect(sessionStorage.getItem('marketplace.view-return:anonymous:products')).toContain(
     'domain=10&domain=11&domain=12',
   )
   expect(listDomains).toHaveBeenCalledTimes(1)

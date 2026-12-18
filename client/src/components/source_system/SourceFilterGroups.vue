@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageHistory } from '../../composables/usePageHistory';
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { Database, Filter, Info, Pencil, Trash2, Users, X } from '@lucide/vue';
 import { confirmAction } from '../../composables/useActionConfirmation';
@@ -32,6 +33,7 @@ import type { GroupDraft } from '../../services/sourceFilterGroups';
 import type { Domain } from '../../services/generated/domain';
 import './filter-groups.css';
 
+const pageHistory = usePageHistory();
 const props = defineProps<{ source: SourceSystemDetailRead }>();
 const emit = defineEmits<{ changed: [] }>();
 // The introduction explains delegated scan ownership before either administrator or team actions.
@@ -178,9 +180,7 @@ function remember() {
     query.set('groupTab', groupTab.value);
   }
   if (current.value) query.set('groupPolicy', String(current.value.id));
-  window.history.replaceState(
-    null,
-    '',
+  pageHistory.replace(
     `${window.location.hash.split('?')[0]}${query.size ? '?' + query.toString() : ''}`,
   );
 }

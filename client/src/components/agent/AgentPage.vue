@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '../shared/catalog-actions.css';
 import { assistantDisplayName, branding } from '../../services/branding';
 import EntityIcon from '../shared/EntityIcon.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
@@ -781,7 +782,7 @@ onUnmounted(() => activeRequest?.abort());
           Cancel
         </button>
         <button
-          class="button button-danger agent-delete-confirm"
+          class="button button-danger button-danger-filled agent-delete-confirm"
           type="button"
           :disabled="deleting"
           @click="confirmChatDeletion"
@@ -1658,17 +1659,6 @@ onUnmounted(() => activeRequest?.abort());
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
-}
-
-.agent-delete-confirm {
-  /* Confirm destructive changes with the dedicated filled-action palette. */
-  border-color: var(--action-danger-bg);
-  background: var(--action-danger-bg);
-  color: var(--action-text);
-}
-
-.agent-delete-confirm:hover:not(:disabled) {
-  background: var(--action-danger-bg-hover);
 }
 
 .agent-history-row {

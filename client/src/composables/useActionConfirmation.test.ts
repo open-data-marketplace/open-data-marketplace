@@ -1,16 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { actionDecision, confirmAction, resolveActionDecision } from './useActionConfirmation'
-import { unsavedDecision, resolveUnsavedDecision } from './useUnsavedChanges'
+import { unsavedDecision, resolveUnsavedDecision, setNavigationLocked } from './useUnsavedChanges'
 import { useConfirmedDeletion } from './useConfirmedDeletion'
 
 afterEach(() => {
   // Decisions never leak into the next user's workflow or the next test.
+  setNavigationLocked(false)
   resolveActionDecision(false)
   resolveUnsavedDecision(false)
   document.body.replaceChildren()
 })
 describe('shared action decisions', () => {
+  it('cannot stack an action confirmation over session recovery', async () => {
+    // A background workflow must receive a cancellation without presenting another modal.
+    setNavigationLocked(true)
+    expect(await confirmAction('Delete this item?')).toBe(false)
+    expect(actionDecision.value).toBeNull()
+  })
   it('allows a non-destructive approval confirmation without changing deletion defaults', async () => {
     // Approval and save confirmations share modal behavior while retaining a different semantic action style.
     const approval = confirmAction(

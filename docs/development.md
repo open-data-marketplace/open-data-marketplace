@@ -73,6 +73,136 @@ development application, including screenshot comparison with applicable
 references in `docs/design/`. See [AGENTS.md](../AGENTS.md#mandatory-validation)
 for required visual checks and reporting.
 
+### Trace a protected page
+
+Use **My tasks → Data Use Contract approvals** as a read-only example. Start in
+`client/` with the locked dependencies and Playwright Chromium available. In
+one terminal run `npm run dev -- --host 127.0.0.1 --port 18626 --strictPort`.
+In another terminal in the same directory run the following Bash command.
+
+```bash
+E2E_BASE_URL=http://127.0.0.1:18626 npm run test:e2e -- e2e/tasks/my-tasks.spec.mjs -g "owner-scoped independent tasks" --output=../test-results/foundations/walkthrough
+```
+
+The [fixture and scenario](../client/e2e/tasks/my-tasks.spec.mjs) supply a
+private session, products and a synthetic approval queue. No API server,
+account or seed data is needed. The test visits `/#my-tasks?owner_id=88`,
+opens the approvals tab and checks five rows and one queue request. Neither
+`owner_id` nor `user_id` should reach the API. No decision is submitted.
+
+1. **Entry and return.** [WelcomePage](../client/src/components/application/WelcomePage.vue)
+   links to `#my-tasks`, lazy-loads `MyTasksPage` and passes the current user
+   and route query. Check both `protectedRoute` (anonymous access) and
+   `safeReturnRoute` (validated sign-in destination) in
+   [applicationAccess](../client/src/services/applicationAccess.ts).
+   Keep the [breadcrumb](../client/src/components/shared/breadcrumbRoutes.ts)
+   and [layout registration](../client/src/components/shared/marketplaceLayouts.ts)
+   aligned with the route.
+2. **Rendering and state.** [MyTasksPage](../client/src/components/tasks/MyTasksPage.vue)
+   uses MarketplacePage for the frame and [TaskTable](../client/src/components/tasks/TaskTable.vue)
+   for rows. Follow `changeQuery` through the shell's `navigate` handler and
+   back to `routeQuery`. Search, domain, page and sort belong in the URL.
+   `loadRows` ignores stale responses. Exercise empty and retry states with
+   the same spec's queue fixtures.
+3. **Contract and authority.** [listMyPendingReviews](../client/src/services/dataUseContracts.ts)
+   serializes the filters and returns the generated
+   [DataUseContractPendingReviewPage](../client/src/services/generated/data_use_contract_pending_review_page.ts).
+   The [FastAPI handler](../server/app/data_use_contracts/router.py)
+   `list_my_pending_reviews` derives the reviewer from `CurrentUser` on
+   `GET /data-use-contracts/pending-reviews/me`. A hidden link cannot enforce
+   ownership. Update OpenAPI first for contract changes and regenerate with
+   `npm run generate:my-task-types` in the configured development environment.
+4. **Before contributing.** For a new page run `npm run audit:layouts`, the
+   frontend checks above and the [browser gate](../client/e2e/README.md).
+   Verify anonymous denial, authorized deep links, Back, loading and retry,
+   keyboard access, both themes and narrow layouts. Check the
+   [payload report](frontend-performance.md) for accidental eager imports.
+
+### Technical Metadata navigation
+
+[Technical Metadata destinations](../client/src/components/technical_metadata/destinations.ts)
+own the section and Source System tab names. Use `sourceList`, `createSource`
+or `sourceRoute(17, 'history')` without a leading hash. Add the hash for an
+anchor and append query state separately. The short overview URL and the
+explicit `/overview` bookmark open the same tab. The shell still resolves
+`admin/source-systems` and `admin/technical-metadata` before parsing.
+
+Keep labels in the navigation components. For a new tab, add a round trip
+in [destinations.test.ts](../client/src/components/technical_metadata/destinations.test.ts),
+check the public allowlist in applicationAccess and review the capability
+in WelcomePage. A recognized path alone grants no access. Delegated Filter
+Groups use group permissions. Anonymous history uses public reads, while
+the signed-in history and relationships checks require scan access.
+The API remains responsible for authorization.
+
+The shell checks [agent readiness](../client/src/services/agentReadiness.ts)
+without loading the conversation transport. Keep chat history and streaming
+imports in the on-demand workflow. The frontend loading browser test guards
+this boundary.
+
+### Mapping selections and display values
+
+[Mapping options](../client/src/components/business_glossary/mappingOptions.ts)
+turn authorized results into picker labels, paths, badges and icons for
+glossaries, Collections and Logical Data Models. Preserve result order and
+pass the search signal through to the service. An empty scope leaves Analyze
+disabled. Keep saved scope labels independent of later searches.
+
+Use [shared presentation](../client/src/utils/presentation.ts) for the name
+and day displays shared by Use Cases, contracts, tasks and Critical Data
+Elements. A missing profile name falls back to the username. Choose a date
+format by the field's meaning and leave wire values intact.
+
+| Field | Display contract |
+| --- | --- |
+| Calendar day | `2026-01-01` stays 1 January in both Los Angeles and Tokyo. Use the viewer's locale and medium date. |
+| Instant shown as a day | `2026-01-01T00:15:00` from the UTC API and `2025-12-31T19:15:00-05:00` both display 31 December in Los Angeles and 1 January in Tokyo. |
+| Asset timestamps | [parseUtcTimestamp](../client/src/utils/relativeDateTime.ts) respects supplied offsets. Asset details show local date and short time. Ownership shows the UTC day in the viewer's locale. History keeps the original datetime and shows British date and time with a UTC label. |
+| Business Term information | Keep British day, month, year and local hour and minute. The card treats an unzoned value as local, unlike the UTC API helper. Omit missing or invalid values. |
+
+Check optional fields before formatting. Do not turn a missing date into
+today or the Unix epoch. Run the following in Bash from `client/`.
+
+```bash
+for zone in America/Los_Angeles Asia/Tokyo; do
+  TZ=$zone npm run test -- src/utils/{presentation,relativeDateTime}.test.ts src/components/{asset/AssetHistory,business_term/BusinessTermDetailPage}.test.ts
+done
+```
+
+### Standalone modules with test consumers
+
+These modules have no identified runtime importer in this client. Retain
+their tested contracts until a maintainer confirms retirement or integration.
+Use the active entry points below for changes to the running application.
+
+| Module and current consumer | Reason to retain | Active implementation |
+| --- | --- | --- |
+| [HomeDomainTiles tests](../client/src/components/discover/HomeDomainTiles.test.ts) | Standalone multi-page Domain tile search, selection and retry examples | [MarketplaceHome](../client/src/components/discover/MarketplaceHome.vue) builds its own Domain cards. |
+| [AssetProvenanceSection tests](../client/src/components/asset/AssetProvenanceSection.test.ts) | Manual and discovered origin examples, optional provenance and safe external links | [DataAssetDetailPage](../client/src/components/asset/DataAssetDetailPage.vue) renders the current metadata. |
+| [maturityAnalytics tests](../client/src/services/maturityAnalytics.test.ts) | Request examples for overlap, sources and contract diagnostics, including cancellation signals | [DataManagementMaturityPage](../client/src/components/data_management_maturity/DataManagementMaturityPage.vue) loads overview and coverage via dataManagementMaturity. |
+
+### Focused checks for policy and catalog changes
+
+The [request risk examples](../client/src/components/data_use_contract/requestRisk.examples.json)
+are shared by the rendered request preview and server calculation. Keep expected
+levels explicit. Only the server determines submitted risk. Run
+`npm run test -- src/components/data_use_contract/RequestDataUseContractPage.test.ts`
+from `client/` and `uv run pytest tests/data_use_contracts/test_request_risk.py`
+from `server/` in a full checkout. Include both tests when changing exclusions,
+classification fallback, redaction versions or bundle decisions.
+
+For the [catalog workspace](../client/src/services/catalogWorkspace.ts), compare
+`npm run type-check` with `npm run type-check -- --noUncheckedIndexedAccess`.
+The latter is advisory and exits nonzero for other modules. Inspect diagnostics
+for `src/services/catalogWorkspace.ts` specifically. The pilot addressed 12
+diagnostics with two local changes. Eight followed a bounded pair lookup
+(now iterating entries) and four assumed a nonempty pattern group (now
+constructed with a first member). Neither required suppression or a public
+type change. Run `npm run test -- src/services/catalogWorkspace.test.ts` to
+protect ordering and the 100-conflict and 10,000-comparison limits. Before
+expanding, estimate the number of distinct assumptions in the next module
+and test missing values separately from proven invariants.
+
 ## Backend Validation
 
 The default development and CI profile is `uv sync --locked --group dev`.

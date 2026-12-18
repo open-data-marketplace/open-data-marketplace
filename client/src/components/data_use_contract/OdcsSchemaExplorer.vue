@@ -7,6 +7,7 @@ import type {
   MaskingPolicyOption,
 } from '../../services/ducRevisions';
 import type { ColumnPolicy } from '../../services/generated/column_policy';
+import { productScope, tableAction } from './scopeComparison';
 import { schemaColumns, schemaObject } from '../../services/odcsPresentation';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 const props = defineProps<{
@@ -41,19 +42,13 @@ const tables = computed(() =>
 const visibleTables = computed(() =>
   tables.value.filter((table) => !query.value || columns(table).length),
 );
+// Resolve decisions once per product, including read-only revisions outside the owner editor.
+const scope = computed(() => productScope(props.policies, props.productId));
 function policy(id: number) {
-  // Policies are looked up by stable column identity within this Product's requested projection.
-  return props.policies.columns?.find(
-    (item) => item.data_product_id === props.productId && item.column_asset_id === id,
-  );
+  return scope.value.columnById.get(id);
 }
-function tableAccess(id: number): 'include' | 'exclude' {
-  // Table exclusion overrides output access without changing any column editor beneath the header.
-  return (
-    props.policies.tables?.find(
-      (table) => table.data_product_id === props.productId && table.table_asset_id === id,
-    )?.action ?? 'include'
-  );
+function tableAccess(id: number) {
+  return tableAction(scope.value, id);
 }
 function columns(table: (typeof tables.value)[number]) {
   // Search and decision filters hide rows without modifying the request or forgetting expansion state.

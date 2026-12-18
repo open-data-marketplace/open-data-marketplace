@@ -1,6 +1,6 @@
 import { anonymousVisitor } from '../services/accessState'
 import { inject, onMounted, provide, readonly, ref, type InjectionKey, type Ref } from 'vue'
-import { getAgentReadiness } from '../services/agentChat'
+import { getAgentReadiness } from '../services/agentReadiness'
 
 export const agentAvailabilityKey: InjectionKey<Readonly<Ref<boolean>>> =
   Symbol('agentAvailability')

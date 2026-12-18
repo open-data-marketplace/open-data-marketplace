@@ -571,8 +571,8 @@ describe('remembered search state', () => {
 
   it('opens header destinations without a search remembered from an earlier visit', async () => {
     // A search typed on Home or Data products must not silently filter the next visit.
-    sessionStorage.setItem('marketplace.view-return:products', 'q=International')
-    sessionStorage.setItem('marketplace.view-return:discover', 'q=International')
+    sessionStorage.setItem('marketplace.view-return:anonymous:products', 'q=International')
+    sessionStorage.setItem('marketplace.view-return:anonymous:discover', 'q=International')
     window.history.replaceState(null, '', '#domains')
     const wrapper = shallowMount(WelcomePage, { props: { user } })
     try {
@@ -588,7 +588,7 @@ describe('remembered search state', () => {
   })
 
   it('returns to the remembered catalogue search after cancelling an edit', async () => {
-    sessionStorage.setItem('marketplace.view-return:products', 'q=International')
+    sessionStorage.setItem('marketplace.view-return:anonymous:products', 'q=International')
     window.history.replaceState(null, '', '#products/7/edit')
     const wrapper = shallowMount(WelcomePage, { props: { user } })
     try {

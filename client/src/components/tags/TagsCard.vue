@@ -11,7 +11,7 @@ import {
 } from '../../services/tags';
 import { lazyComponent } from '../shared/lazyComponent';
 import TagPill from './TagPill.vue';
-import './tags.css';
+import '../shared/dialog-controls.css';
 const AssignTagsDialog = lazyComponent(() => import('./AssignTagsDialog.vue'));
 const emit = defineEmits<{ saved: [] }>();
 const props = defineProps<{ entityType: EntityType; entityId: number; entityName: string }>();

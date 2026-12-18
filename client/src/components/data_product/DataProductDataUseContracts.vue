@@ -10,9 +10,9 @@ import {
 } from '../data_use_contract/dataUseContractStatuses';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import UserLink from '../shared/UserLink.vue';
-import { formatDate } from '../use_case/useCasePresentation';
+import { formatDate } from '../../utils/presentation';
 
 const props = defineProps<{ productId: number }>();
 const result = ref<DataUseContractOverviewPage | null>(null);
@@ -165,7 +165,7 @@ function changePage(value: number) {
           </tr>
         </tbody>
       </MarketplaceTableSurface>
-      <TechnicalMetadataPagination
+      <MarketplacePagination
         v-if="result.total > pageSize"
         :offset="(page - 1) * pageSize"
         :count="result.items.length"

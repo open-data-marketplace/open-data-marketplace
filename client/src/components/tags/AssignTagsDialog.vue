@@ -15,7 +15,7 @@ import {
   type Tag,
   type TagPermissions,
 } from '../../services/tags';
-import TagDialogShell from './TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import TagPill from './TagPill.vue';
 import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
 const props = defineProps<{
@@ -151,7 +151,7 @@ const contributions = useContributionAccess(
 );
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     entity-type="tag"
     title="Assign tags"
     :description="`${entityName} · ${entityLabels[entityType]}`"
@@ -272,7 +272,7 @@ const contributions = useContributionAccess(
         {{ saving ? 'Saving…' : 'Save tags' }}
       </button></template
     >
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 <style scoped>
 .tag-scope {

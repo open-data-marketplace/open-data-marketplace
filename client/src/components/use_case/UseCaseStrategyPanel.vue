@@ -6,7 +6,7 @@ import type { StrategicDriverResponse } from '../../services/generated/strategic
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import UserLink from '../shared/UserLink.vue';
 import { importanceLevels } from './strategyPresentation';
-import { formatDate, userName } from './useCasePresentation';
+import { formatDate, userName } from '../../utils/presentation';
 
 // Display server-owned assessment facts without calculating criticality from saved benefits.
 defineProps<{ useCase: UseCaseDetailResponse }>();

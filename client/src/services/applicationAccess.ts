@@ -1,10 +1,11 @@
 import type { PublicConfiguration } from './generated/public_configuration'
 
-export async function getPublicConfiguration(): Promise<PublicConfiguration> {
+export async function getPublicConfiguration(signal?: AbortSignal): Promise<PublicConfiguration> {
   // Bootstrap cannot infer a public deployment from a network error or malformed response.
   const response = await fetch('/api/config/public', {
     credentials: 'same-origin',
     cache: 'no-store',
+    signal,
   })
   if (!response.ok) throw new Error('Application configuration is unavailable.')
   const value: unknown = await response.json()

@@ -5,7 +5,7 @@ import AppSelect from '../shared/AppSelect.vue';
 import MarketplaceConfirmationDialog from '../shared/MarketplaceConfirmationDialog.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import SourceScanProgressDialog from './SourceScanProgressDialog.vue';
 import { usePersistentViewState } from '../../composables/usePersistentViewState';
 import { useSourceScanProgress } from '../../composables/useSourceScanProgress';
@@ -474,7 +474,7 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </MarketplaceTableSurface>
-      <TechnicalMetadataPagination
+      <MarketplacePagination
         v-if="data"
         :offset="offset"
         :count="data.items.length"

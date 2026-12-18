@@ -9,7 +9,7 @@ import {
   type CheckBusinessRulePage,
   type UserDomainReference,
 } from '../../services/businessRules';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
 import MarketplaceLoadingRows from '../shared/MarketplaceLoadingRows.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
 void initialize();
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="rule-evidence-picker"
     :title="title"
     description="Choose the requirement this check provides evidence for."
@@ -255,5 +255,5 @@ void initialize();
         {{ saving ? 'Saving…' : source ? 'Save change' : 'Link business rule' }}
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>

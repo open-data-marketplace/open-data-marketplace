@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '../shared/catalog-actions.css';
 import { branding } from '../../services/branding';
 import MarketplacePage from '../shared/MarketplacePage.vue';
 import MarketplacePageNavigation from '../shared/MarketplacePageNavigation.vue';
@@ -12,7 +13,7 @@ import MarketplacePageHeader from '../shared/MarketplacePageHeader.vue';
 import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
 import MarketplaceSelectFilter from '../shared/MarketplaceSelectFilter.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import RoleBadge from './RoleBadge.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import { formatExactDateTime, formatRelativeDateTime } from '../../utils/relativeDateTime';
@@ -389,7 +390,7 @@ async function disableInstead() {
       <div v-else-if="error" class="users-state">
         <p role="alert">Users could not be loaded. Please try again.</p>
         <button
-          class="secondary-button"
+          class="secondary-button catalog-secondary"
           type="button"
           aria-label="Retry loading users"
           @click="loadUsers"
@@ -408,7 +409,9 @@ async function disableInstead() {
         <p class="marketplace-empty-description">
           Try another search term or remove one of the filters.
         </p>
-        <button class="secondary-button" type="button" @click="clearFilters">Clear filters</button>
+        <button class="secondary-button catalog-secondary" type="button" @click="clearFilters">
+          Clear filters
+        </button>
       </div>
       <section v-else ref="userResults" class="users-results" aria-label="User results">
         <MarketplaceTableSurface label="Users table">
@@ -543,7 +546,7 @@ async function disableInstead() {
             </tr>
           </tbody>
         </MarketplaceTableSurface>
-        <TechnicalMetadataPagination
+        <MarketplacePagination
           :offset="pageOffset"
           :count="users.length"
           :total="total"
@@ -725,7 +728,7 @@ async function disableInstead() {
 .user-identity__name {
   color: var(--fg-primary);
   font-size: var(--font-size-control);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .user-email {
   color: var(--fg-secondary);
@@ -759,7 +762,7 @@ async function disableInstead() {
   overflow-wrap: anywhere;
 }
 .users-state {
-  border: 1px solid var(--border-default);
+  border: var(--border-width) solid var(--border-default);
   border-radius: var(--radius-card);
   background: var(--bg-surface);
 }
@@ -779,20 +782,6 @@ async function disableInstead() {
 .users-state[role='status'] {
   min-height: 10rem;
   align-items: center;
-}
-.secondary-button {
-  min-height: 42px;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  color: var(--fg-primary);
-  font-size: var(--font-size-small);
-  font-weight: 600;
-}
-.secondary-button:hover:not(:disabled) {
-  border-color: var(--focus-ring);
-  background: var(--bg-subtle);
 }
 .sr-only {
   position: absolute;

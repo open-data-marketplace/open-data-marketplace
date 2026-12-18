@@ -4,6 +4,7 @@ from datetime import date
 from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
 
 from app.business_terms.models.term import BusinessTerm
 from app.core.database import model_registry  # noqa: F401
@@ -12,7 +13,7 @@ from app.data_products.model import DataProduct
 from app.data_use_contracts.models.contract import DataUseContract
 from app.data_use_contracts.models.data_product import DataUseContractDataProduct
 from app.domains.model import Domain
-from app.domains.statistics import read_domain_statistics
+from app.domains.statistics import read_domain_editor_counts, read_domain_statistics
 from app.glossaries.model import Glossary
 from app.use_cases.model import UseCase, UseCaseActivity
 from app.users.domain_responsibility import UserDomainResponsibility
@@ -134,6 +135,14 @@ def test_domain_inventory_counts_deduplicate_and_do_not_roll_up_children():
         db.flush()
         result = read_domain_statistics(db, owner)
         rows = {row.id: row for row in result.domains}
+        # The bounded projection must agree with the overview for each canonical Domain.
+        for domain in (parent, child, empty):
+            assert read_domain_editor_counts(db, owner, domain.id).model_dump() == rows[
+                domain.id
+            ].model_dump(include={"data_products", "use_cases", "business_terms"})
+        with pytest.raises(HTTPException) as missing:
+            read_domain_editor_counts(db, owner, -1)
+        assert missing.value.status_code == 404
         assert len(result.domains) == len(before.domains) + 3
         assert rows[empty.id].model_dump(
             exclude={"id", "name", "parent_domain_id"}

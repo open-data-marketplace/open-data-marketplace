@@ -31,12 +31,12 @@ defineEmits<{ click: [] }>();
   justify-content: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--standard-action-border);
+  border: var(--border-width) solid var(--standard-action-border);
   border-radius: var(--radius-md);
   background: var(--standard-action-background);
   color: var(--standard-action-text);
   font-size: var(--font-size-small);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
   transition: background-color var(--motion);
 }

@@ -6,7 +6,7 @@ import { ChevronRight, Database, Search, Table2 } from '@lucide/vue';
 import AssetTypeIcon from '../asset/AssetTypeIcon.vue';
 import AppSelect from '../shared/AppSelect.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import { listSourceAssets } from '../../services/sourceSystems';
 import type { SourceAssetRead } from '../../services/generated/source_asset_read';
 import type { SourceContainerRead } from '../../services/generated/source_container_read';
@@ -453,7 +453,7 @@ function page(value: number) {
         </tr>
       </tbody>
     </MarketplaceTableSurface>
-    <TechnicalMetadataPagination
+    <MarketplacePagination
       v-if="!isContainer || total > pageSize || offset > 0"
       :offset="offset"
       :count="rows.length"

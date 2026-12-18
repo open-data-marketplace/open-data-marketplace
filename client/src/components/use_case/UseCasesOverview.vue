@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import MarketplacePage from '../shared/MarketplacePage.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
@@ -669,7 +669,7 @@ onBeforeUnmount(() => {
               </tbody>
             </table>
           </div>
-          <TechnicalMetadataPagination
+          <MarketplacePagination
             :offset="(currentPage - 1) * pageSize"
             :count="useCases.length"
             :total="total"

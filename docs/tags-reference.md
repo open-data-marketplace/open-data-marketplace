@@ -201,7 +201,8 @@ Shared components live in `client/src/components/tags/`:
 - `ManageTagsDialog.vue`: the same administrator-only global catalogue dialog
   from Manage Data Domains and Manage Application Domains. Search, status filter,
   pagination, create/edit, activate/deactivate and confirmed global deletion.
-- `EditTagDialog.vue`, `TagPill.vue` and `TagDialogShell.vue`: validated definitions,
+- `EditTagDialog.vue`, `TagPill.vue` and the shared
+  [MarketplaceDialog](../client/src/components/shared/MarketplaceDialog.vue): validated definitions,
   luminance-based readable text, native focus trapping/restoration and busy states.
 
 `client/src/services/tags.ts` uses the existing request helper and loads every

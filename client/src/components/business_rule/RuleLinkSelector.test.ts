@@ -21,7 +21,9 @@ afterEach(() => {
 async function open() {
   wrapper = mount(RuleLinkSelector, {
     props: { kind: 'entities', selected: [] },
-    global: { stubs: { TagDialogShell: { template: '<div><slot/><slot name="footer"/></div>' } } },
+    global: {
+      stubs: { MarketplaceDialog: { template: '<div><slot/><slot name="footer"/></div>' } },
+    },
   })
   await flushPromises()
   return wrapper

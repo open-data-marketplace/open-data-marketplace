@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import EntityIcon from '../shared/EntityIcon.vue';
-import {
-  entityVisualTokens,
-  externalEntityType,
-  type EntityIdentity,
-} from '../shared/entityVisuals';
+import { useDialogScrollLock } from '../../composables/useDialogScrollLock';
+import EntityIcon from './EntityIcon.vue';
+import { entityVisualTokens, externalEntityType, type EntityIdentity } from './entityVisuals';
 import { requestUnsavedAction } from '../../composables/useUnsavedChanges';
 import { onMounted, onBeforeUnmount, ref, useId } from 'vue';
 import { X } from '@lucide/vue';
-import './tags.css';
+import './marketplace-dialog.css';
+import './dialog-controls.css';
 const props = defineProps<{
   title: string;
   entityType?: EntityIdentity;
@@ -23,7 +21,7 @@ const emit = defineEmits<{ close: [] }>();
 const titleId = useId();
 const dialog = ref<HTMLDialogElement | null>(null);
 const trigger = document.activeElement;
-const previousOverflow = document.body.style.overflow;
+useDialogScrollLock();
 function close() {
   // Saving must finish before Escape, backdrop or close can discard the current dialog session.
   if (!props.busy) void requestUnsavedAction(() => emit('close'), dialog.value ?? undefined);
@@ -50,13 +48,11 @@ function keepFocusInside(event: KeyboardEvent) {
 onMounted(() => {
   // Native dialogs provide keyboard trapping and inert background content, including nested forms.
   dialog.value?.showModal();
-  document.body.style.overflow = 'hidden';
   dialog.value?.querySelector<HTMLElement>('[autofocus], input:not([disabled])')?.focus();
 });
 onBeforeUnmount(() => {
   // Return keyboard users to the action that opened this dialog.
   dialog.value?.close();
-  document.body.style.overflow = previousOverflow;
   if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
 });
 </script>

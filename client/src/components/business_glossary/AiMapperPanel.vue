@@ -8,15 +8,8 @@ import EntityIcon from '../shared/EntityIcon.vue';
 import MarketplaceConfirmationDialog from '../shared/MarketplaceConfirmationDialog.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import {
-  assetPath,
-  metadataText,
-  scopeOption,
-  searchMappingAssets,
-} from '../../services/aiMapping';
+import { assetPath, metadataText, scopeOption, searchScopeOptions } from './mappingOptions';
 import { useAiMapping } from '../../composables/useAiMapping';
-import { searchMappingModels } from '../../services/collectionMapping';
-import { searchPhysicalMappingAssets } from '../../services/physicalMapping';
 
 const props = defineProps<{
   ownerId: number;
@@ -187,11 +180,12 @@ async function startAnalysis() {
         :options="selectedOptions"
         :remote-search="
           (query, signal) =>
-            (physicalContext
-              ? searchPhysicalMappingAssets
-              : collectionContext
-                ? searchMappingModels
-                : searchMappingAssets)(ownerId, query, signal)
+            searchScopeOptions(
+              physicalContext ? 'physical' : collectionContext ? 'collection' : 'glossary',
+              ownerId,
+              query,
+              signal,
+            )
         "
         searchable
         show-selected-badge

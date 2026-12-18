@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { ExternalLink } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import type { ApplicationApiPermissionGroup } from '../../services/generated/application_api_permission_group';
 
 const props = defineProps<{ group: ApplicationApiPermissionGroup; selected: string[] }>();
@@ -15,7 +15,7 @@ const documentation = computed(() => {
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     :title="`${group.label} API access`"
     description="Capabilities and operations in the current API catalogue."
     wide
@@ -69,7 +69,7 @@ const documentation = computed(() => {
         Done
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>

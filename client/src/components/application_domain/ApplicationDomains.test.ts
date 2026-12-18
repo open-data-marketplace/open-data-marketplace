@@ -344,6 +344,24 @@ describe('application domain overview', () => {
     wrapper.unmount()
   })
 
+  it('keeps map and list usable without browser preferences', async () => {
+    // Denial can happen when accessing the storage object itself.
+    const storage = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('Storage denied', 'SecurityError')
+    })
+    try {
+      const wrapper = mountOverview({ currentUser: admin })
+      await flushPromises()
+      const buttons = wrapper.findAll('div[aria-label="Application domain view"] button')
+      expect(buttons[0].attributes('aria-pressed')).toBe('true')
+      await buttons[1].trigger('click')
+      expect(buttons[1].attributes('aria-pressed')).toBe('true')
+      wrapper.unmount()
+    } finally {
+      storage.mockRestore()
+    }
+  })
+
   it('remembers the selected list view on the next visit', async () => {
     // View preference affects presentation only; the same overview route and data remain in use.
     const firstVisit = mountOverview({ currentUser: admin })

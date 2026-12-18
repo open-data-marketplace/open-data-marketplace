@@ -8,8 +8,8 @@ import {
 } from '../../services/domainMaturity';
 import MaturityProgress from '../data_management_maturity/MaturityProgress.vue';
 import { resolveMaturityStatus } from '../data_management_maturity/maturityStatus';
-import TagDialogShell from '../tags/TagDialogShell.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 
 const props = defineProps<{ domainId: number; domainName: string }>();
 const items = ref<DomainMaturityMetric[]>([]);
@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
     <a v-if="!anonymousVisitor" :href="`#data-management-maturity?domains=${domainId}`"
       >View full maturity assessment →</a
     >
-    <TagDialogShell
+    <MarketplaceDialog
       v-if="selected"
       :title="labels[selected]"
       :description="`${domainName} · indicator numerator`"
@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
           <a :href="record.href" @click="closeRecords">{{ record.name }}</a>
         </li>
       </ul>
-      <TechnicalMetadataPagination
+      <MarketplacePagination
         v-if="records?.total"
         :offset="offset"
         :count="records.items.length"
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
         :loading="recordsLoading"
         @page="openRecords(selected, ($event - 1) * 10)"
       />
-    </TagDialogShell>
+    </MarketplaceDialog>
   </aside>
 </template>
 

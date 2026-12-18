@@ -124,9 +124,14 @@ async def oidc_callback(request: Request, db: DatabaseSession) -> RedirectRespon
         user = await run_in_threadpool(
             oidc_service.provision_user, db, claims, settings
         )
-        response = RedirectResponse(settings.oidc_frontend_url, status_code=303)
+        # Only a completed sign-in should resume the tab's saved destination.
         stage = "session"
-        set_session_cookie(response, user)
+        success = RedirectResponse(
+            settings.oidc_frontend_url.rstrip("/") + "/?auth_success=sso",
+            status_code=303,
+        )
+        set_session_cookie(success, user)
+        response = success
     except (
         OAuthError,
         JoseError,

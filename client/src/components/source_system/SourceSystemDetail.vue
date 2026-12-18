@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sourceRoute, sourceTab } from '../technical_metadata/destinations';
 // Source browsing shares these page-class styles across the detail and its nested tabs.
 import './source-system-detail.css';
 import { anonymousVisitor } from '../../services/accessState';
@@ -342,11 +343,11 @@ function date(value?: string | null) {
     : '—';
 }
 function tab(key: string) {
+  // The navigation component emits the selected section as a string.
+  const destination = sourceTab(key);
+  if (!destination) return;
   selectedAsset.value = null;
-  emit(
-    'navigate',
-    `admin/technical-metadata/source-systems/${props.systemId}${key === 'overview' ? '' : `/${key}`}`,
-  );
+  emit('navigate', sourceRoute(props.systemId, destination));
 }
 async function closeTableEditor(count?: number) {
   // Refresh the inventory after a successful transaction and restore keyboard focus.
@@ -631,7 +632,7 @@ const pageNavigationItems = computed(() =>
     id: item.key,
     controlId: `source-system-${item.key}`,
     count: item.count?.toLocaleString(),
-    href: `#admin/technical-metadata/source-systems/${props.systemId}${item.key === 'overview' ? '' : '/' + item.key}`,
+    href: '#' + sourceRoute(props.systemId, sourceTab(item.key)),
   })),
 );
 </script>
@@ -672,10 +673,7 @@ const pageNavigationItems = computed(() =>
             { label: 'Source systems', href: '#admin/technical-metadata/source-systems' },
             {
               label: system?.name || 'Source system',
-              href:
-                system && activeTab !== 'overview'
-                  ? `#admin/technical-metadata/source-systems/${systemId}`
-                  : undefined,
+              href: system && activeTab !== 'overview' ? '#' + sourceRoute(systemId) : undefined,
             },
             ...(activeTab !== 'overview'
               ? [
@@ -1108,7 +1106,7 @@ const pageNavigationItems = computed(() =>
           </dl>
           <a
             v-if="canManage"
-            :href="`#admin/technical-metadata/source-systems/${systemId}/settings`"
+            :href="'#' + sourceRoute(systemId, 'settings')"
             class="source-dashboard-link"
             @click.prevent="tab('settings')"
           >
@@ -1399,9 +1397,7 @@ const pageNavigationItems = computed(() =>
                 <template v-if="sodaMapping?.target_connections?.length">
                   <dt>Dataset mapping target</dt>
                   <dd>
-                    <a
-                      :href="`#admin/technical-metadata/source-systems/${system.id}/catalog-mapping`"
-                    >
+                    <a :href="'#' + sourceRoute(system.id, 'catalog-mapping')">
                       {{ sodaMapping.target_connections.length }} Unity Catalog connections
                     </a>
                   </dd>

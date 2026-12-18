@@ -9,7 +9,7 @@ import UserLink from '../shared/UserLink.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
 import EntityIconBadge from '../shared/EntityIconBadge.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import { sourceTypeLabel } from '../../services/sourceSystems';
 import {
   getApplicationDomain,
@@ -281,7 +281,7 @@ const pageNavigationItems = computed(() =>
                 </tr>
               </tbody>
             </MarketplaceTableSurface>
-            <TechnicalMetadataPagination
+            <MarketplacePagination
               v-if="activeTab === 'source-systems'"
               :offset="sourceOffset"
               :count="sources.items.length"

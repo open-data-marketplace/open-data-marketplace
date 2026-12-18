@@ -1,3 +1,4 @@
+import BusinessTermInformationCard from './BusinessTermInformationCard.vue'
 import { setAnonymousVisitor } from '../../services/accessState'
 import { directoryResponse } from '../../testUtils'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
@@ -1107,4 +1108,25 @@ it('renders the Business Object Explorer for an anonymous reader', async () => {
     wrapper.unmount()
     setAnonymousVisitor(false)
   }
+})
+
+it('keeps Business Term times local and omits unavailable audit labels', () => {
+  // The card retains British date formatting but displays the viewer's local time.
+  const instant = '2026-01-01T00:15:00Z'
+  const wrapper = mount(BusinessTermInformationCard, {
+    props: {
+      term: { ...term, parent_id: null, parent: null, created_at: instant, updated_at: '' },
+    },
+  })
+  expect(wrapper.text()).toContain(
+    new Intl.DateTimeFormat('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(instant)),
+  )
+  expect(wrapper.text()).not.toContain('Updated')
+  wrapper.unmount()
 })

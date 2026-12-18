@@ -1,5 +1,4 @@
 import { request } from './auth'
-import type { AppSelectOption } from '../components/shared/AppSelect.vue'
 import type { CollectionAnalysisRead } from './generated/collection_analysis_read'
 import type { CollectionSuggestionRead } from './generated/collection_suggestion_read'
 import type { CollectionMappingRequest } from './generated/collection_mapping_request'
@@ -34,22 +33,13 @@ export function decideCollectionMapping(
     'POST',
   )
 }
-export async function searchMappingModels(
-  id: number,
-  search: string,
-  signal?: AbortSignal,
-): Promise<AppSelectOption<number | null>[]> {
-  const rows = await request<BusinessLogicalOption[]>(
+export function searchMappingModels(id: number, search: string, signal?: AbortSignal) {
+  // Return the authorized models in server order.
+  return request<BusinessLogicalOption[]>(
     `${root(id)}/available-models?${new URLSearchParams({ search })}`,
     'GET',
     undefined,
     undefined,
     signal,
   )
-  return rows.map((row) => ({
-    value: row.id,
-    label: row.name,
-    description: row.context ?? '',
-    badge: 'Logical data model',
-  }))
 }

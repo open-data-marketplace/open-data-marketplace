@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Download, Maximize, Minus, Plus } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 
 // The original image stays intact; reviewers can fit it or scroll through enlarged details.
 defineProps<{ url: string; filename: string }>();
@@ -38,7 +38,7 @@ function zoom(amount: number) {
 <template>
   <!-- Keep Escape inside this viewer when inspecting a file from an open review form. -->
   <Teleport to="body">
-    <TagDialogShell
+    <MarketplaceDialog
       class="evidence-viewer-dialog"
       :title="filename"
       description="Image evidence"
@@ -102,7 +102,7 @@ function zoom(amount: number) {
           </button>
         </div>
       </div>
-    </TagDialogShell>
+    </MarketplaceDialog>
   </Teleport>
 </template>
 

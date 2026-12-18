@@ -189,8 +189,8 @@ function draftConflicts(draft: DraftPolicy, inventory: CatalogItem[]): CatalogCo
     (rule) => rule.enabled !== false && rule.kind === 'catalog' && !rule.parent_identity,
   )
   let checked = 0
-  for (let index = 0; index < rules.length; index++) {
-    const left = rules[index]
+  // Review pairs in draft order so the first conflicts survive the analysis cap.
+  for (const [index, left] of rules.entries()) {
     for (const right of rules.slice(index + 1)) {
       if (left.logical_key && left.logical_key === right.logical_key) continue
       if (++checked > 10000 || issues.length >= 100)
@@ -238,10 +238,15 @@ export function projectCatalogWorkspace(
 ) {
   // Projections are advisory; complex patterns and delegation stay server-owned.
   const scopes = draft.scope_rules
-  const rules: CatalogRuleRead[] = [
-    ...new Set(scopes.flatMap((rule) => (rule.logical_key ? [rule.logical_key] : []))),
-  ].map((key) => {
-    const entries = scopes.filter((rule) => rule.logical_key === key)
+  // The first pattern supplies the display name for each nonempty logical mapping.
+  const groups = new Map<string, [ScopeRuleInput, ...ScopeRuleInput[]]>()
+  for (const rule of scopes) {
+    if (!rule.logical_key) continue
+    const group = groups.get(rule.logical_key)
+    if (group) group.push(rule)
+    else groups.set(rule.logical_key, [rule])
+  }
+  const rules: CatalogRuleRead[] = [...groups].map(([key, entries]) => {
     const first = entries[0]
     const domain = draft.domain_rules.find((rule) => rule.logical_key === key)
     const matches = snapshot.items.map((item) =>

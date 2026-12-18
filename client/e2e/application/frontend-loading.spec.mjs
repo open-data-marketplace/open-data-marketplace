@@ -227,7 +227,7 @@ test('downloads selected pages and administrator tabs on demand', async ({ page 
   await page.waitForLoadState('networkidle')
   expect(
     requests.some((url) =>
-      /AssetLineagePanel|GlossaryGraphPanel|AgentPage\.vue|ServerSettingsDialog\.vue|UsersOverview\.vue|elk\.bundled|vue-flow/.test(
+      /AssetLineagePanel|GlossaryGraphPanel|AgentPage\.vue|agentChat\.ts|ServerSettingsDialog\.vue|UsersOverview\.vue|elk\.bundled|vue-flow/.test(
         url,
       ),
     ),
@@ -305,7 +305,7 @@ test('announces a slow page download and recovers from a failed download', async
   }
   await page.unroute('**/src/components/data_domain/DomainsDiscovery.vue*')
   await page.getByRole('button', { name: 'Reload page', exact: true }).press('Enter')
-  await expect(page.getByRole('heading', { name: 'Data domains' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Data domains', exact: true })).toBeVisible()
 })
 
 test('preserves catalogue pages across responsive themes', async ({ page }) => {

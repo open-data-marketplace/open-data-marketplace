@@ -8,7 +8,7 @@ import EntityIcon from '../shared/EntityIcon.vue';
 import InitialsAvatar from '../shared/InitialsAvatar.vue';
 import MarketplaceIcon from '../shared/MarketplaceIcon.vue';
 import UserLink from '../shared/UserLink.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 
 const props = defineProps<{ domainId: number; domainName: string }>();
 const emit = defineEmits<{ viewDomain: [] }>();
@@ -200,7 +200,7 @@ function openReceipt(item: DomainActivityItem) {
           </tr>
         </tbody>
       </table>
-      <TechnicalMetadataPagination
+      <MarketplacePagination
         :offset="offset"
         :count="page.items.length"
         :total="page.total"

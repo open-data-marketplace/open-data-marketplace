@@ -1,0 +1,73 @@
+.tag-dialog {
+  width: calc(100% - var(--space-6));
+  max-width: var(--tag-dialog-width);
+  max-height: calc(100dvh - var(--space-6));
+  padding: 0;
+  color: var(--fg-primary);
+  overflow-y: auto;
+}
+.tag-dialog--wide {
+  max-width: var(--tag-management-width);
+}
+.tag-dialog--widescreen {
+  width: min(1480px, calc(100vw - 48px));
+  max-width: min(1480px, calc(100vw - 48px));
+  max-height: min(880px, calc(100dvh - 40px));
+}
+.tag-dialog__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+.tag-dialog__heading.entity-color-surface {
+  /* Keep decorative category color out of field values, warnings, and editing controls. */
+  background-image: var(--entity-accent-gradient);
+}
+.tag-dialog__heading h2 {
+  margin: 0;
+  color: var(--fg-heading);
+  font-size: var(--font-size-section-title);
+}
+.tag-dialog__heading p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-small);
+}
+.tag-dialog__body {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  gap: var(--space-4);
+  padding: 0 var(--space-5) var(--space-5);
+}
+.tag-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+@media (max-width: 640px) {
+  .tag-dialog__heading,
+  .tag-dialog__body,
+  .tag-dialog__footer {
+    padding-inline: var(--space-4);
+  }
+  .tag-dialog__footer .tag-button {
+    flex: 1;
+  }
+}
+
+/* Keep dialog controls available while long catalogues scroll within the body. */
+.tag-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tag-dialog__heading,
+.tag-dialog__footer {
+  flex: none;
+}

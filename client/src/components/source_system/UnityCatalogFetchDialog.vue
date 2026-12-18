@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { CircleAlert, LoaderCircle, RefreshCw } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 
 const props = defineProps<{ state: 'loading' | 'error' | 'partial' | 'timeout' }>();
 const emit = defineEmits<{ close: []; retry: [] }>();
@@ -27,7 +27,7 @@ watch(
 );
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="catalog-fetch-dialog"
     :class="{ 'catalog-fetch-dialog--loading': state === 'loading' }"
     :title="title"
@@ -77,7 +77,7 @@ watch(
         </button>
       </template>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 <style scoped>
 .catalog-fetch-dialog {

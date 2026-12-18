@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sourceRoute, sourceList, createSource } from '../technical_metadata/destinations';
 import { confirmAction } from '../../composables/useActionConfirmation';
 import { usePersistentViewState } from '../../composables/usePersistentViewState';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -12,7 +13,7 @@ import MarketplaceSelectFilter from '../shared/MarketplaceSelectFilter.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
 import TechnicalMetadataToolbar from '../technical_metadata/TechnicalMetadataToolbar.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import SourceSystemSetup from './SourceSystemSetup.vue';
 import { listDomains, type Domain } from '../../services/domains';
 import {
@@ -85,7 +86,7 @@ const sortDirection = ref<'asc' | 'desc'>('asc');
 const editing = computed(() => !!props.creating);
 // Restore this collection before request and pagination-reset watchers are installed.
 usePersistentViewState(
-  ['admin/technical-metadata/source-systems', 'admin/source-systems'],
+  [sourceList, 'admin/source-systems'],
   {
     q: searchQuery,
     type: selectedType,
@@ -267,10 +268,10 @@ function sortIcon(key: SourceSystemSortKey) {
   return sortBy.value !== key ? ArrowUpDown : sortDirection.value === 'asc' ? ArrowUp : ArrowDown;
 }
 function finishEditing(system: SourceSystem) {
-  emit('navigate', `admin/technical-metadata/source-systems/${system.id}`);
+  emit('navigate', sourceRoute(system.id));
 }
 function cancelEditing() {
-  emit('navigate', 'admin/technical-metadata/source-systems');
+  emit('navigate', sourceList);
 }
 async function toggleActive(system: SourceSystem) {
   // Deactivation retains catalogue records and requires its own explicit decision.
@@ -361,7 +362,7 @@ async function removeSystem(system: SourceSystem) {
         v-if="!editing && props.canDelete"
         label="New source system"
         :disabled="busyId !== null || optionsLoading || !!optionsError"
-        @click="emit('navigate', 'admin/technical-metadata/source-systems/create')"
+        @click="emit('navigate', createSource)"
       />
     </header>
     <p v-if="optionsError" class="metadata-error" role="alert">
@@ -458,7 +459,7 @@ async function removeSystem(system: SourceSystem) {
             v-if="props.canDelete"
             label="New source system"
             :disabled="optionsLoading || !!optionsError"
-            @click="emit('navigate', 'admin/technical-metadata/source-systems/create')"
+            @click="emit('navigate', createSource)"
           />
         </template>
       </div>
@@ -497,11 +498,9 @@ async function removeSystem(system: SourceSystem) {
               <td>
                 <span class="metadata-name"
                   ><EntityIconBadge entity-type="source_system" size="small" /><a
-                    :href="`#admin/technical-metadata/source-systems/${system.id}`"
+                    :href="'#' + sourceRoute(system.id)"
                     :title="system.name"
-                    @click.prevent="
-                      emit('navigate', `admin/technical-metadata/source-systems/${system.id}`)
-                    "
+                    @click.prevent="emit('navigate', sourceRoute(system.id))"
                     >{{ system.name }}</a
                   ></span
                 >
@@ -533,9 +532,7 @@ async function removeSystem(system: SourceSystem) {
                     name="pencil"
                     :label="`Edit ${system.name}`"
                     :disabled="busyId !== null || optionsLoading || !!optionsError"
-                    @click="
-                      emit('navigate', `admin/technical-metadata/source-systems/${system.id}/edit`)
-                    "
+                    @click="emit('navigate', sourceRoute(system.id, 'edit'))"
                   />
                   <MarketplaceActionsMenu
                     v-if="props.canDelete"
@@ -570,7 +567,7 @@ async function removeSystem(system: SourceSystem) {
             </tr>
           </tbody>
         </MarketplaceTableSurface>
-        <TechnicalMetadataPagination
+        <MarketplacePagination
           :offset="offset"
           :count="systems.length"
           :total="total"

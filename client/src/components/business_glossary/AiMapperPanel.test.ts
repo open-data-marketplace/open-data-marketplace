@@ -285,6 +285,15 @@ afterEach(() => {
 })
 
 describe('AI mapper review', () => {
+  it('requires an explicit scope before analyzing a new mapping', async () => {
+    // An empty selection never starts a paid analysis.
+    const wrapper = open(false)
+    await flushPromises()
+    expect(wrapper.get('.ai-mapper__analyze').attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-select]').trigger('click')
+    expect(wrapper.get('.ai-mapper__analyze').attributes('disabled')).toBeUndefined()
+  })
+
   it.each([
     ['queue_timeout', 'failed', '1-minute limit'],
     ['execution_timeout', 'incomplete', '20-second execution limit'],

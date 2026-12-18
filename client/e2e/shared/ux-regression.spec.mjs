@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
-import { test, expect } from '../fixtures/browser.mjs'
+import { test, expect } from '../fixtures/uxBrowser.mjs'
 import { uxCatalogue } from '../fixtures/ux-regression.mjs'
 import { buttonContrasts } from '../fixtures/button-contrast.mjs'
 
@@ -9,23 +9,10 @@ let states = new WeakMap()
 test.beforeEach(async ({ page }) => {
   const state = await uxCatalogue(page)
   states.set(page, state)
-  state.errors = []
-  state.consoleErrors = []
-  page.on('console', (message) => {
-    // Controlled conflict/outage responses are expected; unrelated runtime errors fail the gate.
-    if (
-      message.type() === 'error' &&
-      !/Failed to load resource:.*status of (409|503)/.test(message.text())
-    )
-      state.consoleErrors.push(message.text())
-  })
-  page.on('pageerror', (error) => state.errors.push(error.message))
   await page.setViewportSize({ width: 1440, height: 900 })
 })
 test.afterEach(async ({ page }) => {
   const state = states.get(page)
-  expect(state.errors).toEqual([])
-  expect(state.consoleErrors).toEqual([])
   expect(state.unexpected).toEqual([])
 })
 async function snapshot(page, name, locator = page) {
@@ -34,19 +21,10 @@ async function snapshot(page, name, locator = page) {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
   ).toBeLessThanOrEqual(0)
-  const revision = [
-    'table-1440',
-    'table-1920',
-    'error-retry-light',
-    'error-retry-dark',
-    'loading',
-    'empty',
-  ].includes(name)
-    ? 'calm-artwork-v9'
-    : name === 'filtered-search'
-      ? 'catalogue-families-v8'
-      : 'shared-frame-v7'
-  await expect(locator).toHaveScreenshot(`ux-${name}-${revision}.png`, {
+  // The two unchanged discard dialogs still use their original reviewed references.
+  const revision = name.startsWith('dirty-confirmation-') ? 'shared-frame-v7' : 'workspace-v10'
+  // Report all changed checkpoints without skipping the rest of the interaction contract.
+  await expect.soft(locator).toHaveScreenshot(`ux-${name}-${revision}.png`, {
     animations: 'disabled',
     maxDiffPixelRatio: 0.002,
   })
@@ -58,7 +36,10 @@ async function snapshot(page, name, locator = page) {
     })
   }
 }
-test('saved state agrees after refresh and failed writes never claim success', async ({ page }) => {
+test('saved state agrees after refresh and failed writes never claim success', async ({
+  page,
+  allowHttpError,
+}) => {
   const state = states.get(page)
   await page.goto('/#products/1')
   await page.getByRole('button', { name: 'Actions' }).click()
@@ -89,6 +70,7 @@ test('saved state agrees after refresh and failed writes never claim success', a
   await page.getByRole('button', { name: 'Actions' }).click()
   await expect(button).toHaveAttribute('aria-checked', 'false')
   await page.keyboard.press('Escape')
+  allowHttpError(503, '/api/me/favorites/data-products/1')
   state.failFavorite = true
   await page.getByRole('button', { name: 'Actions' }).click()
   await button.click()
@@ -98,6 +80,7 @@ test('saved state agrees after refresh and failed writes never claim success', a
 })
 test('curated visual: overview, safe confirmation, error/success, empty/loading feedback', async ({
   page,
+  allowHttpError,
 }) => {
   const state = states.get(page)
   await page.goto('/#products')
@@ -136,6 +119,7 @@ test('curated visual: overview, safe confirmation, error/success, empty/loading 
   expect(state.deleted.size).toBe(0)
   await expect(actions).toBeFocused()
   await remove()
+  allowHttpError(409, '/api/data-products/1')
   state.failDelete = true
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'still referenced' })).toBeVisible()
@@ -145,6 +129,7 @@ test('curated visual: overview, safe confirmation, error/success, empty/loading 
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Deleted data product' })).toBeVisible()
   expect(state.deleted.has(1)).toBe(true)
+  allowHttpError(503, '/api/data-products/discovery')
   state.failProducts = true
   await page.reload()
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible()
@@ -278,3 +263,43 @@ for (const [width, height, theme] of [
     expect(states.get(page).deleted.size).toBe(0)
   })
 }
+
+test('product metadata keeps four readable term and value pairs', async ({ page }) => {
+  await page.goto('/#products/1')
+  const metadata = page.locator('dl.data-product-metadata')
+  await expect(metadata).toBeVisible()
+  if (process.env.AXE_CORE_PATH) await page.addScriptTag({ path: process.env.AXE_CORE_PATH })
+  for (const [width, theme] of [
+    [1440, 'light'],
+    [768, 'light'],
+    [390, 'dark'],
+    [1920, 'dark'],
+  ]) {
+    // Wrapping must preserve reading order and leave the Domain link operable.
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ colorScheme: theme })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await page.evaluate(() => document.fonts.ready)
+    await expect(metadata.locator('dd')).toHaveCount(4)
+    expect(await metadata.evaluate((list) => list.scrollWidth <= list.clientWidth)).toBe(true)
+    if (process.env.E2E_ARTIFACT_DIR) {
+      await mkdir(process.env.E2E_ARTIFACT_DIR, { recursive: true })
+      await metadata.screenshot({
+        path: path.join(process.env.E2E_ARTIFACT_DIR, `metadata-${width}.png`),
+        animations: 'disabled',
+      })
+    }
+    if (process.env.AXE_CORE_PATH) {
+      const violations = await metadata.evaluate(
+        async (list) =>
+          (await window.axe.run(list, { runOnly: ['definition-list', 'dlitem'] })).violations,
+      )
+      expect(violations).toEqual([])
+    }
+  }
+  const link = metadata.getByRole('link')
+  await link.focus()
+  await expect(link).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/#domains\/\d+/)
+})

@@ -22,6 +22,13 @@ interface Decision {
 export const unsavedDecision = shallowRef<Decision | null>(null)
 export const hasUnsavedChanges = computed(() => guards.value.some((guard) => guard.dirty.value))
 
+// Recovery owns the topmost dialog. Cancel outstanding continuations without accepting a draft.
+export let navigationLocked = false
+export function setNavigationLocked(locked: boolean) {
+  navigationLocked = locked
+  if (locked) resolveUnsavedDecision(false)
+}
+
 export function draftSnapshot(value: unknown): string {
   // Stable object keys and empty rich-text normalization avoid warnings for unchanged/default values.
   const normalize = (item: unknown): unknown => {
@@ -60,7 +67,7 @@ export async function requestUnsavedAction(
   acceptDiscard = true,
 ): Promise<boolean> {
   // One pending decision owns its continuation; repeated clicks never stack confirmations or replay actions.
-  if (unsavedDecision.value) return false
+  if (navigationLocked || unsavedDecision.value) return false
   const candidates =
     selected instanceof Element
       ? guards.value.filter((guard) => {
@@ -74,7 +81,7 @@ export async function requestUnsavedAction(
     const discard = await new Promise<boolean>((resolve) => {
       unsavedDecision.value = { resolve, trigger: document.activeElement }
     })
-    if (!discard) return false
+    if (!discard || navigationLocked) return false
     if (acceptDiscard) for (const guard of dirty) guard.accept()
   }
   action()

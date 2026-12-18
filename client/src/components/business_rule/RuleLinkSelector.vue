@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { CircleCheck, Shapes, Tag } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
 import {
   lookupRuleLinks,
@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="compact-picker"
     :title="title"
     :description="presentation.subtitle"
@@ -196,7 +196,7 @@ onBeforeUnmount(() => {
         {{ actionLabel }}
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 <style scoped>
 /* Limit compact shell styling to Business Rule relationship pickers. */

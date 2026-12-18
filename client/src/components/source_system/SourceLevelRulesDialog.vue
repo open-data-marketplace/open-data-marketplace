@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Database, Plus, Search, Users } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import { publishedSourceRules } from '../../services/sourceScanPolicies';
 import type { PublishedSourceRules } from '../../services/generated/published_source_rules';
@@ -136,7 +136,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="source-rules-dialog"
     title="Source-level rules"
     widescreen
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
       </div>
       <button class="button button-secondary" type="button" @click="emit('close')">Close</button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>

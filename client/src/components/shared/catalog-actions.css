@@ -1,0 +1,25 @@
+/* Compact retry and reset actions on the user and Data Domain lists. */
+.secondary-button.catalog-secondary {
+  min-height: 42px;
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+.secondary-button.catalog-secondary:hover:not(:disabled) {
+  border-color: var(--focus-ring);
+  background: var(--bg-subtle);
+}
+
+/* Opt in only for filled confirmations. Reversible actions keep their own emphasis. */
+.button.button-danger-filled {
+  border-color: var(--action-danger-bg);
+  background: var(--action-danger-bg);
+  color: var(--action-text);
+}
+.button.button-danger-filled:hover:not(:disabled) {
+  background: var(--action-danger-bg-hover);
+}

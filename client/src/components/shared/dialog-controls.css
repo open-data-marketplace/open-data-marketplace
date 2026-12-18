@@ -1,0 +1,120 @@
+/* Existing form and feedback hooks are shared by dialogs and standalone cards. */
+.tag-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-secondary);
+}
+.tag-icon-button svg {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+.tag-actions,
+.tag-pills,
+.tag-pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.tag-pills {
+  gap: var(--space-2);
+}
+.tag-pagination {
+  justify-content: space-between;
+  color: var(--fg-secondary);
+  font-size: var(--font-size-caption);
+}
+.tag-message {
+  margin: 0;
+  color: var(--fg-secondary);
+  font-size: var(--font-size-small);
+}
+.tag-error {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  font-size: var(--font-size-small);
+}
+.tag-notice {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  color: var(--link-color);
+  font-size: var(--font-size-small);
+}
+.tag-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--form-control-height);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--link-color);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+.tag-button:hover:not(:disabled) {
+  background: var(--bg-subtle);
+}
+.tag-button--primary {
+  border-color: var(--action-bg);
+  background: var(--action-bg);
+  color: var(--action-text);
+}
+.tag-button--primary:hover:not(:disabled) {
+  background: var(--action-bg-hover);
+}
+.tag-button--danger {
+  color: var(--status-danger);
+}
+.tag-button svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+.tag-field {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+.tag-field input,
+.tag-field textarea,
+.tag-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--form-control-height);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--fg-primary);
+  font: inherit;
+  font-weight: 400;
+}
+.tag-field textarea {
+  resize: vertical;
+}
+.tag-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-size-small);
+}
+.tag-check input {
+  width: var(--space-4);
+  height: var(--space-4);
+  accent-color: var(--action-bg);
+  flex: none;
+}

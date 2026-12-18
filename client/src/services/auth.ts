@@ -84,6 +84,14 @@ export function onAuthenticationRequired(listener: () => void): () => void {
   return () => authenticationRequiredListeners.delete(listener)
 }
 
+let accessPaused = false
+
+export function pauseSessionRequests(paused: boolean) {
+  // An editor awaiting identity verification may stay mounted, but cannot start protected work.
+  if (paused) authenticationGeneration++
+  accessPaused = paused
+}
+
 export async function apiFetch(path: string, options: RequestInit): Promise<Response> {
   // A response from before a successful sign-in must not expire the replacement session.
   const generation = authenticationGeneration
@@ -101,6 +109,7 @@ export async function apiFetch(path: string, options: RequestInit): Promise<Resp
   }
   // Approved anonymous reads use explicit backend projections; authenticated endpoints stay unchanged.
   const bootstrap = /^\/(?:config\/public|auth\/)/.test(path)
+  if (accessPaused && !bootstrap) throw new ApiError('Verify your session before continuing.', 503)
   const publicBatch = path.split('?')[0] === '/classifications/effective/batch'
   if (
     anonymousVisitor.value &&
@@ -120,6 +129,8 @@ export async function apiFetch(path: string, options: RequestInit): Promise<Resp
   })
   if (
     response.status === 401 &&
+    !options.signal?.aborted &&
+    !accessPaused &&
     generation === authenticationGeneration &&
     !['/auth/login', '/auth/register', '/auth/logout'].includes(path)
   ) {
@@ -192,7 +203,8 @@ export async function request<T>(
 
 export const getCurrentUser = () => request<User>('/auth/me', 'GET')
 // Bootstrap distinguishes no session (null) from rejected credentials (401).
-export const getOptionalSession = () => request<User | null>('/auth/session', 'GET')
+export const getOptionalSession = (signal?: AbortSignal) =>
+  request<User | null>('/auth/session', 'GET', undefined, undefined, signal)
 // Save the signed-in account's destination without modifying profile settings.
 export const saveStartPage = (preference: StartPagePreference) =>
   request<User>('/auth/preferences/start-page', 'PUT', preference)

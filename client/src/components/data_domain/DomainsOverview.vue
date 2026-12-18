@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '../shared/catalog-actions.css';
 import { branding } from '../../services/branding';
 import MarketplacePage from '../shared/MarketplacePage.vue';
 import EntityIcon from '../shared/EntityIcon.vue';
@@ -237,7 +238,7 @@ async function confirmDeleteDomain() {
         <p role="alert">Domains could not be loaded. Please try again.</p>
         <button
           type="button"
-          class="secondary-button"
+          class="secondary-button catalog-secondary"
           aria-label="Retry loading domains"
           @click="loadDomains"
         >
@@ -279,7 +280,9 @@ async function confirmDeleteDomain() {
         <p class="marketplace-empty-description">
           Try a broader search term or remove one of the filters.
         </p>
-        <button class="secondary-button" type="button" @click="clearFilters">Clear filters</button>
+        <button class="secondary-button catalog-secondary" type="button" @click="clearFilters">
+          Clear filters
+        </button>
       </section>
 
       <section v-else class="domains-results" aria-label="Domain results">
@@ -385,7 +388,7 @@ async function confirmDeleteDomain() {
             Cancel
           </button>
           <button
-            class="button button-danger domain-delete-dialog__confirm"
+            class="button button-danger button-danger-filled domain-delete-dialog__confirm"
             type="button"
             :disabled="deletingId !== null"
             @click="confirmDeleteDomain"
@@ -424,16 +427,8 @@ async function confirmDeleteDomain() {
 
 .secondary-button {
   display: inline-flex;
-  min-height: 42px;
   align-items: center;
   justify-content: center;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  color: var(--fg-primary);
-  font-size: var(--font-size-small);
-  font-weight: 600;
 }
 
 .domains-toolbar {
@@ -570,11 +565,6 @@ async function confirmDeleteDomain() {
   color: var(--link-color);
 }
 
-.secondary-button:hover:not(:disabled) {
-  border-color: var(--focus-ring);
-  background: var(--bg-subtle);
-}
-
 .loading-state {
   min-height: 10rem;
   align-items: center;
@@ -610,17 +600,6 @@ async function confirmDeleteDomain() {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
-}
-
-.domain-delete-dialog__confirm {
-  /* Confirm destructive changes with the dedicated filled-action palette. */
-  border-color: var(--action-danger-bg);
-  background: var(--action-danger-bg);
-  color: var(--action-text);
-}
-
-.domain-delete-dialog__confirm:hover:not(:disabled) {
-  background: var(--action-danger-bg-hover);
 }
 
 .domain-delete-dialog .delete-error {

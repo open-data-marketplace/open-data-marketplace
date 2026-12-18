@@ -114,7 +114,8 @@ function nodeHref(node: AssetHierarchyNode): string {
 }
 .asset-hierarchy__node--source.asset-hierarchy__node--current {
   background: var(--entity-data-domain-background);
-  color: var(--entity-data-domain-color);
+  /* Keep the source tint and icon while giving the name and Current badge readable contrast. */
+  color: var(--fg-heading);
 }
 .asset-hierarchy__identity {
   /* Reserve a separate badge column so Current stays centred beside both identity lines. */

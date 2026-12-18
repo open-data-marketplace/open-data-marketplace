@@ -165,7 +165,7 @@ onBeforeUnmount(() => {
       :id="id"
       ref="trigger"
       type="button"
-      class="marketplace-date-field__trigger"
+      class="marketplace-date-field__trigger marketplace-filter-control"
       :aria-label="`${label}: ${displayDate}`"
       :aria-expanded="open"
       aria-haspopup="dialog"
@@ -240,6 +240,9 @@ onBeforeUnmount(() => {
 .marketplace-date-field__label {
   color: var(--fg-secondary);
   font-size: var(--font-size-small);
+}
+.marketplace-filter-panel .marketplace-date-field__label {
+  font-weight: var(--font-weight-semibold);
 }
 .marketplace-date-field__trigger {
   display: flex;

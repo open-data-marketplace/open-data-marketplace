@@ -1,3 +1,4 @@
+import { sourceList } from '../technical_metadata/destinations'
 import type { EntityIdentity } from '../shared/entityVisuals'
 
 // Catalogue destinations share the existing hash dispatcher contract.
@@ -128,7 +129,7 @@ export const dropdownNavigation: readonly { label: string; items: readonly Navig
       },
       {
         section: 'source-systems',
-        route: 'admin/technical-metadata/source-systems',
+        route: sourceList,
         label: 'Source Systems',
         description: 'Browse source systems and their technical metadata',
         entityType: 'source_system',

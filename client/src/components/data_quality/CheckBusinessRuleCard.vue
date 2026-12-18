@@ -13,7 +13,7 @@ import EntityIcon from '../shared/EntityIcon.vue';
 import MarketplaceLoadingRows from '../shared/MarketplaceLoadingRows.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import CheckBusinessRuleDialog from './CheckBusinessRuleDialog.vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import './checkBusinessRules.css';
 const props = defineProps<{ checkId: number }>();
 const emit = defineEmits<{ navigate: [] }>();
@@ -243,7 +243,7 @@ onBeforeUnmount(() => {
       @saved="saved"
       @refresh="load"
     />
-    <TagDialogShell
+    <MarketplaceDialog
       v-if="pendingUnlink"
       class="rule-evidence-unlink"
       title="Unlink business rule?"
@@ -290,6 +290,6 @@ onBeforeUnmount(() => {
           {{ unlinking ? 'Unlinking…' : 'Unlink business rule' }}
         </button>
       </template>
-    </TagDialogShell>
+    </MarketplaceDialog>
   </article>
 </template>

@@ -225,7 +225,10 @@ def test_authorization_redirect_and_successful_callback(mock_flow):
         params={"code": "test-code", "state": params["state"]},
         follow_redirects=False,
     )
-    assert response.headers["location"] == CONFIG["oidc_frontend_url"]
+    assert (
+        response.headers["location"]
+        == CONFIG["oidc_frontend_url"] + "?auth_success=sso"
+    )
     cookie = response.headers["set-cookie"]
     assert "HttpOnly" in cookie and "SameSite=lax" in cookie
     assert "marketplace_session" in cookie
@@ -280,8 +283,30 @@ def test_google_accepts_legacy_issuer_in_signed_token(mock_flow):
         params={"code": "test-code", "state": params["state"]},
         follow_redirects=False,
     )
-    assert response.headers["location"] == CONFIG["oidc_frontend_url"]
+    assert (
+        response.headers["location"]
+        == CONFIG["oidc_frontend_url"] + "?auth_success=sso"
+    )
     provision.assert_called_once()
+
+
+def test_failed_session_creation_does_not_signal_success(mock_flow, monkeypatch):
+    # A verified provider identity alone is insufficient to resume the requested page.
+    client, begin, _, _, _ = mock_flow
+    params = begin()
+    monkeypatch.setattr(
+        "app.users.oidc_router.set_session_cookie", MagicMock(side_effect=ValueError)
+    )
+    response = client.get(
+        "/auth/oidc/callback",
+        params={"code": "test-code", "state": params["state"]},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert (
+        response.headers["location"] == CONFIG["oidc_frontend_url"] + "?auth_error=sso"
+    )
+    assert SESSION_COOKIE not in response.cookies
 
 
 @pytest.mark.parametrize(

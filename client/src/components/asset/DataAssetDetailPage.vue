@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { parseUtcTimestamp } from '../../utils/relativeDateTime';
 import { experienceEnabled } from '../../services/experienceState';
 import { useContributionAccess } from '../../composables/useContributionAccess';
 import SourceViewDefinition from './SourceViewDefinition.vue';
@@ -485,7 +486,7 @@ function propertyFor(relationship: AssetRelationship, code: string): string | nu
 
 function formatDate(value: string | null | undefined): string | null {
   if (!value) return null;
-  const date = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`);
+  const date = parseUtcTimestamp(value);
   return Number.isNaN(date.getTime())
     ? value
     : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);

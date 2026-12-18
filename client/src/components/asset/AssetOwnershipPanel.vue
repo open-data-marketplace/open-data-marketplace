@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { parseUtcTimestamp } from '../../utils/relativeDateTime';
 import UserSelect from '../shared/UserSelect.vue';
 import { computed, ref, watch } from 'vue';
 import { ApiError, getUserIdentities, type UserIdentity } from '../../services/auth';
@@ -34,7 +35,7 @@ const options = computed<AppSelectOption<number | null>[]>(() => {
 
 function ownerDate(value: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-    new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`),
+    parseUtcTimestamp(value),
   );
 }
 

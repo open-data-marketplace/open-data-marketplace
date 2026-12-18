@@ -6,12 +6,16 @@ import {
   hasUnsavedChanges,
   requestUnsavedAction,
   resolveUnsavedDecision,
+  setNavigationLocked,
   unsavedDecision,
   useUnsavedChanges,
 } from './useUnsavedChanges'
 
 enableAutoUnmount(afterEach)
-afterEach(() => resolveUnsavedDecision(false))
+afterEach(() => {
+  setNavigationLocked(false)
+  resolveUnsavedDecision(false)
+})
 function editor(initial = { title: '', nested: { values: ['a'] } }) {
   // The model mirrors real entity fields; no input event alone makes an unchanged value dirty.
   const model = ref(initial),
@@ -33,6 +37,25 @@ function editor(initial = { title: '', nested: { values: ['a'] } }) {
 }
 
 describe('semantic draft protection', () => {
+  it('cancels a pending departure and rejects new navigation until verification', async () => {
+    // Recovery must preserve the dirty baseline and never replay a deferred departure.
+    const { model, guard } = editor()
+    const leave = vi.fn()
+    model.value.title = 'Unpublished review'
+    const pending = guard.run(leave)
+    setNavigationLocked(true)
+    expect(await pending).toBe(false)
+    expect(await requestUnsavedAction(leave, [])).toBe(false)
+    expect(await guard.run(leave)).toBe(false)
+    expect(unsavedDecision.value).toBeNull()
+    expect(guard.dirty.value).toBe(true)
+    setNavigationLocked(false)
+    expect(leave).not.toHaveBeenCalled()
+    const resumed = guard.run(leave)
+    resolveUnsavedDecision(true)
+    expect(await resumed).toBe(true)
+    expect(leave).toHaveBeenCalledTimes(1)
+  })
   it('ignores key ordering, empty rich-text markup and unchanged normalization', () => {
     // API normalization and opening a dropdown are not meaningful edits.
     expect(draftSnapshot({ b: '<p><br></p>', a: ' title ' })).toBe(

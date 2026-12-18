@@ -153,10 +153,11 @@ const guard = useUnsavedChanges(() => draft.value, {
 });
 const jobActive = computed(() => job.value && ['queued', 'running'].includes(job.value.status));
 let timer: ReturnType<typeof setTimeout> | undefined;
+let progress: AbortController | undefined;
 let disposed = false;
 onBeforeUnmount(() => {
   disposed = true;
-  clearTimeout(timer);
+  stopPolling();
   clearTimeout(discoveryTimeout);
   discoverySequence++;
   discoveryController?.abort();
@@ -208,10 +209,12 @@ async function initialize(unmatched?: 'source_default' | 'unassigned', resume = 
       }
       if (unmatched) input.unmatched_domain_action = unmatched;
       record.value = await createPolicy(source.value.id, input);
+      if (disposed) return;
     }
     draft.value = editablePolicy(record.value);
     if (catalogOnly.value) {
       const editorWork = await getCatalogEditor(source.value.id, record.value.id);
+      if (disposed) return;
       resumable.value =
         setupComplete.value ||
         !!editorWork.content ||
@@ -224,7 +227,8 @@ async function initialize(unmatched?: 'source_default' | 'unassigned', resume = 
         kind: catalogOnly.value ? 'catalog' : undefined,
         limit: 15,
       });
-    clearTimeout(timer);
+    if (disposed) return;
+    stopPolling();
     job.value = undefined;
     if (runs.items[0] && ['queued', 'running'].includes(runs.items[0].status)) {
       job.value = runs.items[0];
@@ -272,6 +276,7 @@ async function configured(
     return;
   }
   await initialize(setup?.unmatched);
+  if (disposed) return;
   if (record.value) {
     if (setup && draft.value.unmatched_domain_action !== setup.unmatched) {
       draft.value.unmatched_domain_action = setup.unmatched;
@@ -296,6 +301,7 @@ async function persist(): Promise<boolean> {
   preview.value = undefined;
   try {
     record.value = await savePolicy(source.value.id, record.value, draft.value);
+    if (disposed) return false;
     draft.value = editablePolicy(record.value);
     guard.markSaved();
     return true;
@@ -347,6 +353,8 @@ async function review() {
   });
 }
 async function loadPreview(): Promise<boolean> {
+  // Mapping preparation can finish after the administrator has left setup.
+  if (disposed) return false;
   if (guard.dirty.value && !(await persist())) return false;
   if (!source.value || !record.value) return false;
   busy.value = true;
@@ -356,6 +364,7 @@ async function loadPreview(): Promise<boolean> {
     const latest = (await listPolicies(source.value.id)).find(
       (policy) => policy.id === record.value?.id,
     );
+    if (disposed) return false;
     if (!latest || latest.status !== 'draft')
       throw new Error(
         'This policy has already been published. Reload the source to create a new draft.',
@@ -416,13 +425,14 @@ async function discover() {
       ? await discoverCatalogs(source.value.id, controller.signal)
       : await discoverContainers(source.value.id);
     if (disposed || request !== discoverySequence || controller.signal.aborted) return;
+    // Discovery now owns the displayed job. Leave the underlying scan running on the server.
+    stopPolling();
     job.value = result;
     if (unityFetch && result.status !== 'succeeded') {
       catalogFetchState.value = result.status === 'partially_succeeded' ? 'partial' : 'error';
       return;
     }
     if (catalogOnly.value && record.value) {
-      clearTimeout(timer);
       await nextTick();
       if (!catalogWorkspace.value) throw new Error('Catalog workspace is unavailable.');
       await catalogWorkspace.value.prepareInventory();
@@ -444,30 +454,45 @@ async function discover() {
     }
   }
 }
+function stopPolling() {
+  // Invalidate both scheduled and in-flight reads when the displayed job changes.
+  clearTimeout(timer);
+  progress?.abort();
+}
 function poll() {
   // Stop polling on terminal state or unmount; partial discovery stays explicit and retryable.
-  clearTimeout(timer);
+  if (disposed) return;
+  stopPolling();
+  progress = new AbortController();
+  const { signal } = progress;
   timer = setTimeout(async () => {
     if (disposed || !source.value || !job.value) return;
     try {
-      job.value = await getSourceSyncRun(source.value.id, job.value.id);
+      const run = await getSourceSyncRun(source.value.id, job.value.id, signal);
+      // A late terminal result must not reload the mapping inventory after leaving setup.
+      if (signal.aborted) return;
+      job.value = run;
       if (jobActive.value) poll();
       else if (record.value) {
-        page.value = await containerDecisions(source.value.id, record.value.id, {
+        const decisions = await containerDecisions(source.value.id, record.value.id, {
           kind: catalogOnly.value ? 'catalog' : undefined,
           parent_id: 0,
           limit: 15,
         });
+        if (signal.aborted) return;
+        page.value = decisions;
         if (!published.value) preview.value = undefined;
       }
     } catch (caught) {
+      if (signal.aborted) return;
       error.value = `Progress unavailable. ${message(caught)}`;
     }
   }, 1200);
 }
 const domainConfirmation = ref<InstanceType<typeof DomainChangeConfirmation>>();
 async function apply(scan: boolean) {
-  if (!source.value || !record.value || !preview.value || busy.value || jobActive.value) return;
+  if (disposed || !source.value || !record.value || !preview.value || busy.value || jobActive.value)
+    return;
   if (preview.value.validation?.some((issue) => issue.blocking)) {
     error.value = 'Resolve the scan policy validation errors before publishing.';
     return;
@@ -491,15 +516,18 @@ async function apply(scan: boolean) {
       )
         return;
     }
+    if (disposed) return;
     // A different preview must never inherit an acknowledgement from an earlier impact review.
     if (record.value.id !== policyId || preview.value?.token !== token)
       throw new Error('The review changed. Refresh the preview and confirm again.');
     record.value = await publishPolicy(sourceId, policyId, token, scan);
+    if (disposed) return;
     published.value = true;
     guard.markSaved();
     if (catalogOnly.value) emit('saved', source.value, 'overview');
     if (scan) {
       const runs = await listSourceSyncRuns(source.value.id, 0, 1);
+      if (disposed) return;
       job.value = runs.items[0];
       poll();
     }
@@ -527,6 +555,7 @@ async function discard() {
     ))
   )
     return;
+  if (disposed) return;
   busy.value = true;
   error.value = '';
   try {
@@ -555,6 +584,7 @@ onMounted(async () => {
   if (!props.connectorConfigurations && !manualSource.value) {
     try {
       configurations.value = (await getSourceSystemFilterOptions()).connector_configurations ?? [];
+      if (disposed) return;
     } catch {
       error.value = 'Unable to load connector configuration. Reload before editing.';
       loading.value = false;

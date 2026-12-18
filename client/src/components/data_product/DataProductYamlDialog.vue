@@ -13,7 +13,7 @@ import {
 } from '@lucide/vue';
 import ContractViewMode from '../contracts/ContractViewMode.vue';
 import ContractYamlDocument from '../contracts/ContractYamlDocument.vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import PublicationMethodBadge from './PublicationMethodBadge.vue';
 import PublicationActor from './PublicationActor.vue';
 import {
@@ -218,7 +218,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <TagDialogShell
+    <MarketplaceDialog
       class="contract-viewer-dialog"
       :class="{ 'contract-viewer-dialog--expanded': expanded }"
       title="Data product contract"
@@ -433,7 +433,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </template>
-    </TagDialogShell>
+    </MarketplaceDialog>
   </Teleport>
 </template>
 

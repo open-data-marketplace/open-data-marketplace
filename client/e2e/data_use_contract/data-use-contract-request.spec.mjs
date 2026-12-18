@@ -420,9 +420,8 @@ test('server errors preserve the request for retry', async ({ page }) => {
   )
 })
 
-test('requester minimizes all four tables across two products before submission', async ({
-  page,
-}) => {
+async function reviewTwoProducts(page) {
+  // Draft saves and final submission start with the same reviewed scope.
   const posted = await setup(page)
   await privateAccessMode(page)
   await page.goto('/#data-use-contracts/request?useCaseId=12')
@@ -439,6 +438,26 @@ test('requester minimizes all four tables across two products before submission'
   await expect(page.getByRole('combobox', { name: /^Table access for/ })).toHaveCount(4)
   expect(posted).toHaveLength(0)
 
+  return { posted, advance }
+}
+
+test('saving a draft preserves history metadata and the active review', async ({ page }) => {
+  await reviewTwoProducts(page)
+  await page.route('**/api/data-use-contract-access-requests', (r) =>
+    r.fulfill({ json: { id: 99, review_url: '#data-use-contracts/request?draftId=99' } }),
+  )
+  const before = await page.evaluate(() => [history.length, history.state])
+  await page.getByLabel('Table access for review_table_42').selectOption('exclude')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page).toHaveURL(/draftId=99/)
+  expect(await page.evaluate(() => [history.length, history.state])).toEqual(before)
+  await expect(page.getByLabel('Table access for review_table_42')).toHaveValue('exclude')
+})
+
+test('requester minimizes all four tables across two products before submission', async ({
+  page,
+}) => {
+  const { posted, advance } = await reviewTwoProducts(page)
   await page.getByLabel('Table access for review_table_42').selectOption('exclude')
   await page.getByRole('button', { name: 'Expand review_table_41', exact: true }).click()
   await page

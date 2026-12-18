@@ -96,7 +96,7 @@ const pageButtons = computed<Array<number | string>>(() => {
   background: transparent;
   color: var(--fg-secondary);
   font-size: var(--font-size-caption);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
 .metadata-pagination button:hover:not(:disabled) {

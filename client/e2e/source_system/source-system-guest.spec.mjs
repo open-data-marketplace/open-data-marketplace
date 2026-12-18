@@ -77,6 +77,13 @@ for (const [width, height] of [
       await expect(page.getByText('order_id', { exact: true })).toBeVisible()
       await page.screenshot({ path: info.outputPath('columns.png'), fullPage: true })
 
+      // A bookmarked column list and browser Back must preserve the selected metadata section.
+      await page.goBack()
+      await expect(page.getByText('orders', { exact: true })).toBeVisible()
+      await page.goto(listRoute + '/1/columns')
+      await page.reload()
+      await expect(page.getByText('order_id', { exact: true })).toBeVisible()
+
       for (const tab of ['settings', 'history']) {
         await page.goto(`${listRoute}/1/${tab}`)
         await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible()

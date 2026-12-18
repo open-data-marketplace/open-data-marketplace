@@ -7,7 +7,7 @@ import { useLogicalBrowse } from './useLogicalBrowse';
 import EntityIcon from '../shared/EntityIcon.vue';
 import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 
 const props = defineProps<{ modelId: number }>();
 const route = `logical-data-models/${props.modelId}/entities`;
@@ -163,7 +163,7 @@ function identifiers(entity: LogicalEntityBrowseItem) {
           </tbody>
         </MarketplaceTableSurface>
         <p id="logical-identifier-help" class="sr-only">{{ identifierExplanation }}</p>
-        <TechnicalMetadataPagination
+        <MarketplacePagination
           v-if="page.items.length"
           :class="{ 'logical-entities__pagination--single': page.total <= pageSize }"
           :offset="offset"

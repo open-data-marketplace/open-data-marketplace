@@ -13,9 +13,9 @@ import {
 } from '../data_use_contract/dataUseContractStatuses';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import UserLink from '../shared/UserLink.vue';
-import { formatDate } from './useCasePresentation';
+import { formatDate } from '../../utils/presentation';
 
 const props = defineProps<{ useCaseId: number; isAdmin: boolean }>();
 const emit = defineEmits<{ navigate: [route: string] }>();
@@ -204,7 +204,7 @@ function changePage(value: number) {
           </tr>
         </tbody>
       </MarketplaceTableSurface>
-      <TechnicalMetadataPagination
+      <MarketplacePagination
         v-if="result.total > pageSize"
         :offset="(page - 1) * pageSize"
         :count="result.items.length"

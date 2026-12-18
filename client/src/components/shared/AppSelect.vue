@@ -417,7 +417,7 @@ onBeforeUnmount(() => {
     <button
       :id="id"
       ref="trigger"
-      class="app-select__trigger"
+      class="app-select__trigger marketplace-filter-control"
       type="button"
       role="combobox"
       :aria-label="label"
@@ -616,8 +616,11 @@ onBeforeUnmount(() => {
   min-width: 0;
   gap: var(--space-2);
 }
+.marketplace-filter-panel .app-select {
+  width: 100%;
+}
 .app-select__label {
-  color: var(--fg-primary);
+  color: var(--filter-label-color, var(--fg-primary));
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-semibold);
 }
@@ -639,7 +642,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-2);
   padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
+  border: var(--border-width) solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   color: var(--fg-primary);
@@ -676,6 +679,9 @@ onBeforeUnmount(() => {
 }
 .app-select__value--placeholder {
   color: var(--fg-secondary);
+}
+.marketplace-filter-panel .app-select__value {
+  color: inherit;
 }
 .app-select__trigger :deep(.icon) {
   width: var(--icon-size-control);

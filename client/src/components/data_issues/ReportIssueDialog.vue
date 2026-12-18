@@ -3,7 +3,7 @@ import { useContributionAccess } from '../../composables/useContributionAccess';
 import ContributionNotice from '../shared/ContributionNotice.vue';
 import { computed, nextTick, onMounted, reactive, ref, useId } from 'vue';
 import { Sparkles } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import UseCaseContextDialog from '../use_case/UseCaseContextDialog.vue';
 import { useAgentAvailability } from '../../composables/useAgentAvailability';
 import type { IssueContextDraft } from '../../services/generated/issue_context_draft';
@@ -336,7 +336,7 @@ const contributions = useContributionAccess('data_issue', () => ({
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="issue-report-dialog"
     title="Report an issue"
     :description="`Help us improve this ${subjectLabel.toLowerCase()}.`"
@@ -527,7 +527,7 @@ const contributions = useContributionAccess('data_issue', () => ({
         {{ pending ? 'Submitting…' : 'Submit issue' }}
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>

@@ -5,7 +5,7 @@ import { ApiError } from '../../services/auth'
 import { setAnonymousVisitor } from '../../services/accessState'
 import CheckBusinessRuleCard from './CheckBusinessRuleCard.vue'
 import CheckBusinessRuleDialog from './CheckBusinessRuleDialog.vue'
-import TagDialogShell from '../tags/TagDialogShell.vue'
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue'
 
 vi.mock('../../services/businessRules', () => ({
   getCheckBusinessRules: vi.fn(),
@@ -40,7 +40,7 @@ const page: api.CheckBusinessRulePage = {
   can_link: true,
 }
 const global = {
-  stubs: { TagDialogShell: { template: '<div><slot /><slot name="footer" /></div>' } },
+  stubs: { MarketplaceDialog: { template: '<div><slot /><slot name="footer" /></div>' } },
 }
 
 beforeEach(() => {
@@ -66,7 +66,7 @@ describe('Check Business Rule evidence', () => {
     const wrapper = mount(CheckBusinessRuleCard, { props: { checkId: 7 }, global })
     await flushPromises()
     await wrapper.get('button[aria-label="Unlink business rule BR-001"]').trigger('click')
-    let dialog = wrapper.getComponent(TagDialogShell)
+    let dialog = wrapper.getComponent(MarketplaceDialog)
     expect(dialog.text()).toContain(rule.name)
     expect(dialog.text()).toContain('business rule and check will remain available')
     expect(api.changeCheckBusinessRule).not.toHaveBeenCalled()
@@ -74,10 +74,10 @@ describe('Check Business Rule evidence', () => {
       .findAll('button')
       .find((button) => button.text() === 'Cancel')!
       .trigger('click')
-    expect(wrapper.findComponent(TagDialogShell).exists()).toBe(false)
+    expect(wrapper.findComponent(MarketplaceDialog).exists()).toBe(false)
     expect(api.changeCheckBusinessRule).not.toHaveBeenCalled()
     await wrapper.get('button[aria-label="Unlink business rule BR-001"]').trigger('click')
-    dialog = wrapper.getComponent(TagDialogShell)
+    dialog = wrapper.getComponent(MarketplaceDialog)
     await dialog
       .findAll('button')
       .find((button) => button.text() === 'Unlink business rule')!
@@ -87,7 +87,7 @@ describe('Check Business Rule evidence', () => {
       source_rule_id: 11,
       target_rule_id: null,
     })
-    expect(wrapper.findComponent(TagDialogShell).exists()).toBe(false)
+    expect(wrapper.findComponent(MarketplaceDialog).exists()).toBe(false)
     expect(wrapper.text()).toContain('No business rules linked.')
     expect(wrapper.get('[role=status]').text()).toContain('Business rule unlinked.')
     wrapper.unmount()
@@ -99,7 +99,7 @@ describe('Check Business Rule evidence', () => {
     const wrapper = mount(CheckBusinessRuleCard, { props: { checkId: 7 }, global })
     await flushPromises()
     await wrapper.get('button[aria-label="Unlink business rule BR-001"]').trigger('click')
-    const dialog = wrapper.getComponent(TagDialogShell)
+    const dialog = wrapper.getComponent(MarketplaceDialog)
     const confirm = dialog
       .findAll('button')
       .find((button) => button.text() === 'Unlink business rule')!
@@ -126,7 +126,7 @@ describe('Check Business Rule evidence', () => {
     const wrapper = mount(CheckBusinessRuleCard, { props: { checkId: 7 }, global })
     await flushPromises()
     await wrapper.get('button[aria-label="Unlink business rule BR-001"]').trigger('click')
-    const dialog = wrapper.getComponent(TagDialogShell)
+    const dialog = wrapper.getComponent(MarketplaceDialog)
     const confirm = dialog
       .findAll('button')
       .find((button) => button.text() === 'Unlink business rule')!
@@ -136,10 +136,10 @@ describe('Check Business Rule evidence', () => {
     await flushPromises()
     expect(api.changeCheckBusinessRule).toHaveBeenCalledTimes(1)
     expect(confirm.attributes('disabled')).toBeDefined()
-    expect(wrapper.findComponent(TagDialogShell).exists()).toBe(true)
+    expect(wrapper.findComponent(MarketplaceDialog).exists()).toBe(true)
     finish({ ...page, items: [], total: 0 })
     await flushPromises()
-    expect(wrapper.findComponent(TagDialogShell).exists()).toBe(false)
+    expect(wrapper.findComponent(MarketplaceDialog).exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -149,7 +149,7 @@ describe('Check Business Rule evidence', () => {
     const wrapper = mount(CheckBusinessRuleCard, { props: { checkId: 7 }, global })
     await flushPromises()
     await wrapper.get('button[aria-label="Unlink business rule BR-001"]').trigger('click')
-    const dialog = wrapper.getComponent(TagDialogShell)
+    const dialog = wrapper.getComponent(MarketplaceDialog)
     const confirm = dialog
       .findAll('button')
       .find((button) => button.text() === 'Unlink business rule')!
@@ -181,7 +181,7 @@ describe('Check Business Rule evidence', () => {
     await flushPromises()
     await wrapper.get('button[aria-label="Unlink business rule BR-001"]').trigger('click')
     await wrapper
-      .getComponent(TagDialogShell)
+      .getComponent(MarketplaceDialog)
       .findAll('button')
       .find((button) => button.text() === 'Unlink business rule')!
       .trigger('click')

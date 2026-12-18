@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import StartPagePreferences from './StartPagePreferences.vue';
 import { provideProductReviewProgress } from '../../composables/useProductReviewProgress';
 import { usePageIdentity } from '../../composables/usePageIdentity';
 import {
@@ -13,11 +12,12 @@ import { Database, Settings, Sparkles } from '@lucide/vue';
 import { entityVisualTokens } from '../shared/entityVisuals';
 import {
   hasUnsavedChanges,
+  navigationLocked,
   requestUnsavedAction,
   unsavedDecision,
   useUnsavedChanges,
 } from '../../composables/useUnsavedChanges';
-import { viewReturnRoute } from '../../composables/usePersistentViewState';
+import { clearForeignViewFields, viewReturnRoute } from '../../composables/usePersistentViewState';
 import { experienceRouteEnabled } from '../../services/experienceState';
 import { requestSignIn } from '../../services/accessState';
 import {
@@ -38,8 +38,9 @@ import {
   createLazyRouteComponent,
   lazyComponent as lazyLocalComponent,
 } from '../shared/lazyComponent';
-import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue';
-import type { TechnicalMetadataTab } from '../technical_metadata/TechnicalMetadataAdmin.vue';
+import { historyPosition, pageHistoryChanged } from '../../composables/usePageHistory';
+import { computed, provide, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue';
+import { sourceList, technicalDestination } from '../technical_metadata/destinations';
 import MarketplaceIcon from '../shared/MarketplaceIcon.vue';
 import RouteLoadingState from '../shared/RouteLoadingState.vue';
 import AppBreadcrumb from '../shared/AppBreadcrumb.vue';
@@ -70,6 +71,8 @@ const DataManagementMaturityPage = lazyComponent(
   () => import('../data_management_maturity/DataManagementMaturityPage.vue'),
 );
 const TagsOverview = lazyComponent(() => import('../tags/TagsOverview.vue'));
+// Defer the personal start-page form until requested, keeping recovery in the initial shell.
+const StartPagePreferences = lazyLocalComponent(() => import('./StartPagePreferences.vue'));
 const ServerSettingsDialog = lazyLocalComponent(
   () => import('../settings/ServerSettingsDialog.vue'),
 );
@@ -197,7 +200,7 @@ function canonicalRoute(route: string): string {
   // Public legacy links resolve real approved records rather than bundled sample-card fallbacks.
   if (!props.user && /^product\/\d+$/.test(route)) return route.replace(/^product\//, 'products/');
   if (!props.user && /^domain\/\d+$/.test(route)) return route.replace(/^domain\//, 'domains/');
-  if (route === 'admin/source-systems') return 'admin/technical-metadata/source-systems';
+  if (route === 'admin/source-systems') return sourceList;
   if (route === 'admin/technical-metadata') return 'admin/technical-metadata/asset-types';
   return route;
 }
@@ -207,6 +210,8 @@ function routePath(hashRoute: string): string {
 }
 
 function locationRoute(): string {
+  // A prior account's Back entry must be cleaned before any collection hydrates.
+  clearForeignViewFields();
   // A hashless missing deep link must remain the same destination after reload, Back and Forward.
   return (
     window.location.hash.slice(1) || window.location.pathname.replace(/^\/|\/$/g, '') || 'discover'
@@ -241,20 +246,7 @@ const pageLayout = computed(() => marketplacePageLayout(view.value));
 const routeQuery = ref(initialHashRoute.split('?')[1] ?? '');
 // Catalogue controls replace the URL locally; reopening a shortcut must hydrate it afresh.
 const productNavigationVersion = ref(0);
-const technicalMetadataMatch = computed(() =>
-  /^admin\/technical-metadata\/(?:(source-systems)(?:\/create|\/(\d+)(?:\/(overview|catalog-mapping|catalogs|databases|tables|columns|relationships|history|settings|edit|filter-groups|mapping-catalogs|marketplace-catalogs|reconciliation))?)?|(move-assets|scan-queue|metamodel-overview|asset-types|relationship-types|attribute-definitions))$/.exec(
-    view.value,
-  ),
-);
-const isTechnicalMetadata = computed(() => technicalMetadataMatch.value !== null);
-const technicalMetadataTab = computed(
-  () =>
-    (technicalMetadataMatch.value?.[1] ??
-      technicalMetadataMatch.value?.[4] ??
-      'asset-types') as TechnicalMetadataTab,
-);
-const sourceSystemId = computed(() => Number(technicalMetadataMatch.value?.[2] ?? 0));
-const sourceDetailTab = computed(() => technicalMetadataMatch.value?.[3] ?? 'overview');
+const metadata = computed(() => technicalDestination(view.value));
 const applicationDomainDetailId = computed(() =>
   Number(
     /^application-domains\/(\d+)(?:\/(?:custodians|source-systems))?$/.exec(view.value)?.[1] ?? 0,
@@ -341,30 +333,28 @@ const routeCapabilityTarget = computed<RouteCapabilityTarget | null>(() => {
       capability: 'edit',
     };
   }
-  // Delegated teams use group API capabilities rather than connection-administration permission.
-  if (isTechnicalMetadata.value && sourceDetailTab.value === 'filter-groups') return null;
-  // Reading source metadata never requires authority to start scans or configure connectors.
-  if (
-    isTechnicalMetadata.value &&
-    technicalMetadataTab.value === 'source-systems' &&
-    !view.value.endsWith('/create') &&
-    (['overview', 'catalogs', 'databases', 'tables', 'columns'].includes(sourceDetailTab.value) ||
-      (!props.user && sourceDetailTab.value === 'history'))
-  )
-    return null;
-  if (isTechnicalMetadata.value) {
+  const destination = metadata.value;
+  if (destination) {
+    if (destination.tab !== 'source-systems')
+      return { resourceType: 'technical_metadata', context: {}, capability: 'edit' };
+    const { source, creating, id } = destination;
+    // Delegated teams use group capabilities. Browsing stored metadata needs no scan permission.
+    if (
+      !creating &&
+      (['overview', 'catalogs', 'databases', 'tables', 'columns', 'filter-groups'].includes(
+        source,
+      ) ||
+        (!props.user && source === 'history'))
+    )
+      return null;
     return {
-      resourceType:
-        technicalMetadataTab.value === 'source-systems' ? 'source_system' : 'technical_metadata',
-      context: sourceSystemId.value ? { resourceId: sourceSystemId.value } : {},
-      capability:
-        technicalMetadataTab.value === 'source-systems'
-          ? view.value.endsWith('/create')
-            ? 'create'
-            : sourceDetailTab.value === 'edit' || sourceDetailTab.value === 'settings'
-              ? 'edit'
-              : 'scan'
-          : 'edit',
+      resourceType: 'source_system',
+      context: id ? { resourceId: id } : {},
+      capability: creating
+        ? 'create'
+        : source === 'edit' || source === 'settings'
+          ? 'edit'
+          : 'scan',
     };
   }
   if (!props.user) return null;
@@ -478,7 +468,7 @@ watch(
         capabilities[target.capability] === true ||
         (target.resourceType === 'source_system' &&
           target.capability === 'scan' &&
-          !['history', 'relationships'].includes(sourceDetailTab.value) &&
+          !['history', 'relationships'].includes(metadata.value?.source ?? 'overview') &&
           capabilities.access_filter_groups === true) ||
         (target.resourceType === 'data_asset' && capabilities.manage_logical_mappings === true);
       // A contribution restriction keeps an already verified draft mounted; its editor blocks submission.
@@ -656,7 +646,12 @@ watch(
   },
   { immediate: true },
 );
+const preferencesRequested = ref(false);
 const preferencesDialog = ref<InstanceType<typeof StartPagePreferences> | null>(null);
+watch(preferencesDialog, (dialog) => {
+  // A slow first load must not open a second modal over session verification.
+  if (!navigationLocked) dialog?.open();
+});
 const helpDialog = ref<HTMLDialogElement | null>(null);
 
 const assetEditHasUnsavedChanges = ref(false);
@@ -798,28 +793,38 @@ function navigateConfirmed(route: string) {
   }
   performNavigation(route);
 }
-let currentHistoryPosition = Number(window.history.state?.marketplacePosition ?? 0);
-window.history.replaceState(
-  { ...window.history.state, marketplacePosition: currentHistoryPosition },
-  '',
-  window.location.href,
-);
-function performNavigation(route: string) {
-  const fromMobileNavigation = mobileMenuOpen.value;
-  // Tag adjacent entries so cancelling Back or Forward restores the original entry without pushing duplicates.
+// Keep local query edits out of keyed route props so an active draft stays mounted.
+let activeRoute = `${view.value}${routeQuery.value ? `?${routeQuery.value}` : ''}`;
+provide(pageHistoryChanged, (hash, position) => {
+  activeRoute = hash.slice(1);
+  if (position !== undefined) currentHistoryPosition = position;
+});
+let currentHistoryPosition = Number(historyPosition() ?? 0);
+function tagHistoryEntry(url = window.location.href) {
+  // Adjacent entries need positions so cancelled Back and Forward can return without a push.
   window.history.replaceState(
     { ...window.history.state, marketplacePosition: currentHistoryPosition },
     '',
-    window.location.href,
+    url,
   );
-  currentHistoryPosition++;
-  assetEditHasUnsavedChanges.value = false;
+}
+tagHistoryEntry();
+function applyRoute(route: string) {
+  // Both browser history and in-app navigation update the same workspace and menus.
+  activeRoute = route;
   routeQuery.value = route.split('?')[1] ?? '';
   view.value = canonicalRoute(routePath(route));
   if (view.value === 'products') productNavigationVersion.value++;
   mobileMenuOpen.value = false;
   moreMenuOpen.value = false;
   if (profileMenu.value) profileMenu.value.open = false;
+}
+function performNavigation(route: string) {
+  const fromMobileNavigation = mobileMenuOpen.value;
+  tagHistoryEntry();
+  currentHistoryPosition++;
+  assetEditHasUnsavedChanges.value = false;
+  applyRoute(route);
   window.history.pushState(
     {
       cdeOrigin: /^critical-data-elements\/\d+$/.test(route),
@@ -831,47 +836,42 @@ function performNavigation(route: string) {
   // Expanded mobile navigation can scroll the document; open its destination at the page heading.
   if (fromMobileNavigation) window.scrollTo({ top: 0 });
 }
+const historyEvents = ['popstate', 'hashchange'];
 let restoringHistory = false;
-function restoreRoute(event?: Event) {
+function restoreRoute(event: Event) {
+  // Stop child route listeners too. The draft guard rejects navigation while access is uncertain.
+  if (navigationLocked) event.stopImmediatePropagation();
   const nextRoute = locationRoute();
-  const currentRoute = `${view.value}${routeQuery.value ? `?${routeQuery.value}` : ''}`;
-  if (restoringHistory && nextRoute === currentRoute) {
-    restoringHistory = false;
+  const currentRoute = activeRoute;
+  if (restoringHistory && (navigationLocked || nextRoute === currentRoute)) {
+    // Back and Forward can dispatch both events before the original entry is restored.
+    if (nextRoute === currentRoute) restoringHistory = false;
     return;
   }
-  if (nextRoute === currentRoute || unsavedDecision.value) return;
-  const recordedPosition = window.history.state?.marketplacePosition;
-  const targetPosition = Number(
-    recordedPosition ?? currentHistoryPosition + (event?.type === 'popstate' ? -1 : 1),
-  );
+  if (unsavedDecision.value) return;
+  if (nextRoute === currentRoute) {
+    // Repeated searches can have identical URLs at distinct positions in the history stack.
+    currentHistoryPosition = historyPosition() ?? currentHistoryPosition;
+    return;
+  }
   const previousPosition = currentHistoryPosition;
   void requestUnsavedAction(() => {
-    const route = locationRoute();
-    routeQuery.value = route.split('?')[1] ?? '';
-    view.value = canonicalRoute(routePath(route));
-    if (view.value === 'products') productNavigationVersion.value++;
-    currentHistoryPosition = targetPosition;
-    window.history.replaceState(
-      { ...window.history.state, marketplacePosition: targetPosition },
-      '',
-      window.location.href,
+    // The browser may have moved again while the discard decision was open.
+    currentHistoryPosition = Number(
+      historyPosition() ?? previousPosition + (event.type === 'popstate' ? -1 : 1),
     );
-    mobileMenuOpen.value = false;
-    moreMenuOpen.value = false;
-    if (profileMenu.value) profileMenu.value.open = false;
+    applyRoute(locationRoute());
+    tagHistoryEntry();
   }).then((accepted) => {
-    if (!accepted && window.location.hash !== `#${currentRoute}`) {
-      // Native hash entries have no shell position; replacing their URL preserves the draft without guessing history direction.
-      if (recordedPosition === undefined || recordedPosition === null) {
-        window.history.replaceState(
-          { ...window.history.state, marketplacePosition: previousPosition },
-          '',
-          `#${currentRoute}`,
-        );
-        return;
-      }
+    if (accepted || restoringHistory) return;
+    // Return from the live entry, even if an intervening Back has the same URL as the draft.
+    const position = historyPosition();
+    if (position != null && position !== previousPosition) {
       restoringHistory = true;
-      window.history.go(previousPosition - targetPosition);
+      window.history.go(previousPosition - position);
+    } else if (locationRoute() !== currentRoute) {
+      // Untagged native hashes have no reliable direction on older browsers.
+      tagHistoryEntry(`#${currentRoute}`);
     }
   });
 }
@@ -917,8 +917,9 @@ function finishAssetEdit(assetId: number) {
 }
 function openNavbarUtility() {
   // Signed-in users can set a personal start page; visitors can still browse support.
-  if (props.user) preferencesDialog.value?.open();
-  else showHelp();
+  if (!props.user) showHelp();
+  else if (preferencesDialog.value) preferencesDialog.value.open();
+  else preferencesRequested.value = true;
 }
 function showHelp() {
   helpDialog.value?.showModal();
@@ -934,18 +935,16 @@ onMounted(() => {
   document.addEventListener('pointerdown', dismissMore);
   document.addEventListener('keydown', dismissNavigationWithEscape);
   const currentRoute = window.location.hash.slice(1);
-  const normalizedRoute = `${view.value}${routeQuery.value ? `?${routeQuery.value}` : ''}`;
+  const normalizedRoute = activeRoute;
   if (currentRoute && currentRoute !== normalizedRoute) {
-    window.history.replaceState(null, '', `#${normalizedRoute}`);
+    tagHistoryEntry(`#${normalizedRoute}`);
   }
-  window.addEventListener('popstate', restoreRoute);
-  window.addEventListener('hashchange', restoreRoute);
+  for (const event of historyEvents) window.addEventListener(event, restoreRoute, true);
 });
 onUnmounted(() => {
   document.removeEventListener('pointerdown', dismissMore);
   document.removeEventListener('keydown', dismissNavigationWithEscape);
-  window.removeEventListener('popstate', restoreRoute);
-  window.removeEventListener('hashchange', restoreRoute);
+  for (const event of historyEvents) window.removeEventListener(event, restoreRoute, true);
   if (assetEditToastTimer) clearTimeout(assetEditToastTimer);
 });
 </script>
@@ -1244,8 +1243,8 @@ onUnmounted(() => {
                 >
                 <a
                   v-if="canManageSourceSystems"
-                  href="#admin/technical-metadata/source-systems"
-                  @click.prevent="navigate('admin/technical-metadata/source-systems')"
+                  :href="'#' + sourceList"
+                  @click.prevent="navigate(sourceList)"
                   ><Database class="icon icon-small" aria-hidden="true" />{{
                     user?.role === 'admin' ? 'Metadata Configuration' : 'Manage source systems'
                   }}</a
@@ -1589,7 +1588,7 @@ onUnmounted(() => {
         v-else-if="
           view === 'users' ||
           view === 'admin/domains' ||
-          isTechnicalMetadata ||
+          metadata ||
           /^business-layer\/(?:create|collections\/\d+(?:\/(?:edit|relationship-types|graph|ai-mapper))?)$/.test(
             view,
           ) ||
@@ -1613,7 +1612,7 @@ onUnmounted(() => {
           v-if="
             (view === 'users' ||
               view === 'admin/domains' ||
-              (isTechnicalMetadata && technicalMetadataTab !== 'source-systems')) &&
+              (metadata && metadata.tab !== 'source-systems')) &&
             user?.role !== 'admin'
           "
           class="app-container"
@@ -1623,12 +1622,7 @@ onUnmounted(() => {
             :items="[
               { label: 'Home', href: '#discover' },
               {
-                label:
-                  view === 'users'
-                    ? 'Users'
-                    : isTechnicalMetadata
-                      ? 'Metadata Configuration'
-                      : 'Domains',
+                label: view === 'users' ? 'Users' : metadata ? 'Metadata Configuration' : 'Domains',
               },
             ]"
           />
@@ -1648,15 +1642,15 @@ onUnmounted(() => {
         />
         <TechnicalMetadataAdmin
           :key="`${view}?${routeQuery}`"
-          v-else-if="isTechnicalMetadata"
-          :active-tab="technicalMetadataTab"
+          v-else-if="metadata"
+          :active-tab="metadata.tab"
           :source-systems-only="user?.role !== 'admin'"
           :managed-sources="canManageSourceSystems"
           :can-delete-source-systems="user?.role === 'admin'"
           :can-move-assets="user?.role === 'admin'"
-          :source-system-id="sourceSystemId"
-          :creating-source="view.endsWith('/create')"
-          :source-detail-tab="sourceDetailTab"
+          :source-system-id="metadata.id"
+          :creating-source="metadata.creating"
+          :source-detail-tab="metadata.source"
           @navigate="navigate"
         />
         <GlossaryOverview
@@ -1832,7 +1826,7 @@ onUnmounted(() => {
       {{ assetEditToast }}
     </div>
     <StartPagePreferences
-      v-if="user"
+      v-if="user && preferencesRequested"
       ref="preferencesDialog"
       :user="user"
       @saved="emit('updated', $event)"

@@ -167,7 +167,7 @@ describe('Data Quality overview', () => {
     mocks.listSourceSystems.mockClear()
     const wrapper = mount(DataQualityOverview)
     await flushPromises()
-    expect(mocks.listPublicExplorerSources).toHaveBeenCalledWith(0, 100)
+    expect(mocks.listPublicExplorerSources).toHaveBeenCalledWith(0, 100, expect.any(AbortSignal))
     expect(mocks.listSourceSystems).not.toHaveBeenCalled()
     expect(wrapper.get('#quality-source-filter').text()).toContain('Warehouse')
     expect(wrapper.get('.data-quality__table').text()).toContain('63.5%')

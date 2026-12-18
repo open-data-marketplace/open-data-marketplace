@@ -4,7 +4,7 @@ import type { SourceSystemSyncRunRead } from '../../services/generated/source_sy
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { RefreshCw, Search } from '@lucide/vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import { listSourceRelationships } from '../../services/sourceSystems';
 import type { SourceRelationshipRead } from '../../services/generated/source_relationship_read';
 const props = defineProps<{
@@ -133,7 +133,7 @@ function page(value: number) {
         </tr>
       </tbody>
     </MarketplaceTableSurface>
-    <TechnicalMetadataPagination
+    <MarketplacePagination
       :offset="offset"
       :count="relationships.length"
       :total="total"

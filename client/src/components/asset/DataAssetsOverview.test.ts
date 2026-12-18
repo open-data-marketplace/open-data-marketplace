@@ -10,7 +10,7 @@ afterEach(() => {
   localStorage.removeItem('marketplace.view.assets')
   // URL-restoration cases must not leave another test's filters active in the catalogue.
   window.history.replaceState(null, '', '#assets')
-  sessionStorage.removeItem('marketplace.view-return:assets')
+  sessionStorage.removeItem('marketplace.view-return:anonymous:assets')
 })
 
 it('reuses Domain choices, restores no-Domain selection and safely combines assigned and unassigned scopes', async () => {

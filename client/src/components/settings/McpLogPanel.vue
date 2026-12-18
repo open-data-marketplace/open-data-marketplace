@@ -5,7 +5,7 @@ import AppSelect from '../shared/AppSelect.vue';
 import type { AppSelectOption } from '../shared/AppSelect.vue';
 import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import { getMcpLog } from '../../services/mcpLog';
 import type { McpLogOptions } from '../../services/mcpLog';
 import type { McpLogEntry } from '../../services/generated/mcp_log_entry';
@@ -204,7 +204,7 @@ function actorName(entry: McpLogEntry) {
       </button>
     </div>
     <template v-if="page">
-      <TechnicalMetadataPagination
+      <MarketplacePagination
         :offset="page.offset"
         :count="page.items.length"
         :total="page.total"
@@ -290,7 +290,7 @@ function actorName(entry: McpLogEntry) {
           </tr>
         </tbody>
       </table>
-      <TechnicalMetadataPagination
+      <MarketplacePagination
         v-if="page.items.length > 10"
         :offset="page.offset"
         :count="page.items.length"

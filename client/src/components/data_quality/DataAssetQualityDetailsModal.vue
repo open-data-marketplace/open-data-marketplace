@@ -5,7 +5,7 @@ import {
   getDataQualityScoreDetails,
   type DataQualityScoreDetails,
 } from '../../services/dataQuality';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import MarketplaceLoadingRows from '../shared/MarketplaceLoadingRows.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import QualityMeasurement from './QualityMeasurement.vue';
@@ -62,7 +62,7 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="asset-quality-modal"
     :title="asset.asset.display_name || asset.asset.name"
     :description="`${asset.asset_type_name} · ${asset.asset.external_qualified_name || 'Physical path unavailable'}`"
@@ -243,7 +243,7 @@ onBeforeUnmount(() => {
         >Open asset Data Quality tab →</a
       >
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 <style scoped>
 .asset-quality-modal {

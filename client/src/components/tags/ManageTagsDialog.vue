@@ -6,7 +6,8 @@ import ManageClassificationDialog from '../classification/ManageClassificationDi
 import { useClassifications } from '../../composables/useClassifications';
 import { Info, Pencil, Power, Trash2 } from '@lucide/vue';
 import { deleteTag, listTags, updateTag, type Tag } from '../../services/tags';
-import TagDialogShell from './TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
+import './tags.css';
 import TagPill from './TagPill.vue';
 import EditTagDialog from './EditTagDialog.vue';
 import MarketplaceActionsMenu from '../shared/MarketplaceActionsMenu.vue';
@@ -137,7 +138,7 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     entity-type="tag"
     title="Manage tags"
     description="One shared tag catalogue for all of Marketplace."
@@ -330,7 +331,7 @@ onBeforeUnmount(() => {
       @close="formOpen = false"
       @saved="saved"
     />
-    <TagDialogShell
+    <MarketplaceDialog
       entity-type="tag"
       v-if="deleting"
       title="Delete tag"
@@ -358,9 +359,9 @@ onBeforeUnmount(() => {
         >
           {{ busy ? 'Deleting…' : 'Delete tag' }}
         </button></template
-      ></TagDialogShell
+      ></MarketplaceDialog
     >
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 <style scoped>
 .manage-tags-search:focus-within {

@@ -9,7 +9,7 @@ import MarketplaceSelectFilter from '../shared/MarketplaceSelectFilter.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
 import TechnicalMetadataToolbar from './TechnicalMetadataToolbar.vue';
-import TechnicalMetadataPagination from './TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import AssetRelationshipTypeForm from './AssetRelationshipTypeForm.vue';
 import AssetTypeCombinations from './AssetTypeCombinations.vue';
 import TechnicalMetadataActions from './TechnicalMetadataActions.vue';
@@ -384,7 +384,7 @@ async function toggleActive(type: AssetRelationshipType, event: MouseEvent) {
             </tr>
           </tbody>
         </MarketplaceTableSurface>
-        <TechnicalMetadataPagination
+        <MarketplacePagination
           :offset="offset"
           :count="types.length"
           :total="total"

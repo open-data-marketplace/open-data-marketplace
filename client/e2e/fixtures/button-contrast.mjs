@@ -29,6 +29,12 @@ export async function renderButtonInventory(page) {
   const app = parse(await readFile('src/App.vue', 'utf8')).descriptor
   const samples = []
   const files = await buttonInventory()
+  // Slotted controls inherit their actual surface, including the open actions menu.
+  const slotSurfaces = {
+    MarketplaceFilterPanel: 'marketplace-filter-panel',
+    MarketplacePageNavigation: 'marketplace-page-navigation',
+    MarketplaceActionsMenu: 'actions-dropdown',
+  }
   const componentScope = (name) =>
     `data-v-audit${files.findIndex((file) => file.endsWith(`/${name}.vue`))}`
   for (const [index, file] of files.entries()) {
@@ -92,14 +98,9 @@ export async function renderButtonInventory(page) {
           const wrapperTag = ({ tag }) => (['ul', 'ol', 'li'].includes(tag) ? tag : 'div')
           const open = wrappers
             .map((parent) => {
-              // Shared navigation owns its slot controls' palette as well as their geometry.
               let attributes = attrs(parent)
-              if (['MarketplacePageNavigation', 'MarketplaceFilterPanel'].includes(parent.tag)) {
-                // Shared filter slots inherit their readable palette from the panel's real root.
-                const rootClass =
-                  parent.tag === 'MarketplaceFilterPanel'
-                    ? 'marketplace-filter-panel'
-                    : 'marketplace-page-navigation'
+              const rootClass = slotSurfaces[parent.tag]
+              if (rootClass) {
                 attributes = attributes.includes('class="')
                   ? attributes.replace('class="', `class="${rootClass} `)
                   : `${attributes} class="${rootClass}"`

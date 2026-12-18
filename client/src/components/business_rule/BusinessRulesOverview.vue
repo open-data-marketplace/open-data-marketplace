@@ -25,7 +25,7 @@ import MarketplaceIconAction from '../shared/MarketplaceIconAction.vue';
 import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
 import type { FilterOption } from '../shared/FilterDropdown.vue';
 import EntityIcon from '../shared/EntityIcon.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 
 import BusinessRuleLinks from './BusinessRuleLinks.vue';
 
@@ -486,7 +486,7 @@ onBeforeUnmount(() => {
               </tr>
             </tbody>
           </MarketplaceTableSurface>
-          <TechnicalMetadataPagination
+          <MarketplacePagination
             :offset="offset"
             :count="page.items.length"
             :total="page.total"

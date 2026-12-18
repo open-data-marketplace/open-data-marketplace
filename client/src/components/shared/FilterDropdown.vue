@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
     <button
       :id="`${id}-trigger`"
       ref="trigger"
-      class="filter-dropdown__trigger"
+      class="filter-dropdown__trigger marketplace-filter-control"
       :class="{ 'filter-dropdown__trigger--active': modelValue.length }"
       type="button"
       :aria-label="
@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
     >
       <MarketplaceIcon v-if="typeof icon === 'string'" :name="icon" />
       <component :is="icon" v-else class="icon" aria-hidden="true" />
-      <span
+      <span class="filter-dropdown__label"
         >{{ displayLabel || label
         }}<template v-if="modelValue.length"> · {{ modelValue.length }}</template></span
       >
@@ -268,6 +268,16 @@ onBeforeUnmount(() => {
 <style scoped>
 .filter-dropdown {
   min-width: 0;
+}
+.marketplace-filter-panel .filter-dropdown {
+  width: 100%;
+}
+.marketplace-filter-panel .filter-dropdown__label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
 }
 .filter-dropdown__trigger {
   display: flex;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { tagDisplayName } from '../tags/tagPresentation';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import MarketplaceFilterPanel from '../shared/MarketplaceFilterPanel.vue';
 import MarketplacePage from '../shared/MarketplacePage.vue';
 import { listCDEs, type CDE } from '../../services/criticalDataElements';
@@ -750,7 +750,7 @@ const pageNavigationItems = computed(() => [
                   </tr>
                 </tbody>
               </MarketplaceTableSurface>
-              <TechnicalMetadataPagination
+              <MarketplacePagination
                 hide-single-page
                 :offset="(currentPage - 1) * pageSize"
                 :count="pageTerms.length"

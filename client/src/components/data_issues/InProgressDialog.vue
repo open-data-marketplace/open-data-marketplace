@@ -5,7 +5,7 @@ import { nextTick, ref } from 'vue';
 import { ApiError } from '../../services/auth';
 import { startIssueRemediation } from '../../services/dataIssues';
 import type { IssueDetail } from '../../services/generated/issue_detail';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 
 const props = defineProps<{
   issueId: number;
@@ -63,7 +63,7 @@ const contributions = useContributionAccess(
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="in-progress-dialog"
     title="Start remediation"
     :description="description"
@@ -120,7 +120,7 @@ const contributions = useContributionAccess(
         {{ saving ? 'Starting…' : 'Start remediation' }}
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>

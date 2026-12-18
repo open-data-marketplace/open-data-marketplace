@@ -12,7 +12,7 @@ import {
 } from '../../services/businessReferences';
 import type { BusinessTerm } from '../../services/businessTerms';
 import type { Glossary } from '../../services/glossaries';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
 import EntityIcon from '../shared/EntityIcon.vue';
 import { entityVisualTokens } from '../shared/entityVisuals';
@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="virtual-reference-dialog"
     :style="{ '--reference-color': colors.color, '--reference-background': colors.background }"
     :title="title"
@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
         {{ saving ? 'Importing...' : 'Import' }}
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>

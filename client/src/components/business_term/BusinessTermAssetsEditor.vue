@@ -11,7 +11,7 @@ import {
   listTermAssetPicker,
   unlinkTermAsset,
 } from '../../services/termAssetPicker';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import RetryNotice from '../shared/RetryNotice.vue';
 import TechnicalAssetTypeIcon from '../shared/TechnicalAssetTypeIcon.vue';
 import MarketplaceActionsMenu from '../shared/MarketplaceActionsMenu.vue';
@@ -255,7 +255,7 @@ onBeforeUnmount(() => {
     </nav>
 
     <Teleport to="body">
-      <TagDialogShell
+      <MarketplaceDialog
         v-if="dialog"
         title="Link data assets"
         description="Select assets from this business term’s Data Domain."
@@ -366,7 +366,7 @@ onBeforeUnmount(() => {
             }}
           </button>
         </template>
-      </TagDialogShell>
+      </MarketplaceDialog>
     </Teleport>
   </section>
 </template>

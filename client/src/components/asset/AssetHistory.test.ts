@@ -26,6 +26,9 @@ it('compares the newest scan, links its operation and filters earlier revisions'
     .mockResolvedValue({ fields: ['Data type'], items: [], more: false })
   const wrapper = mount(AssetHistory, { props: { assetId: 4, systemId: 9 } })
   await flushPromises()
+  // A revision is audited in UTC even for reviewers west of midnight.
+  expect(wrapper.get('time').attributes('datetime')).toBe('2026-01-01T10:00:00Z')
+  expect(wrapper.get('time').text()).toContain('10:00 UTC')
   expect(wrapper.get('table').text()).toContain('BIGINT')
   expect(wrapper.get('a').attributes('href')).toContain('/9/history?operation=12')
   await wrapper.get('article button').trigger('click')

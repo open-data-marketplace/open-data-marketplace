@@ -94,6 +94,13 @@ function stubDomainEditorFetch(
   // Hierarchy has dedicated form coverage; isolate its lookup from owner/save request fixtures.
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(String(input), 'http://localhost').pathname
+    // Sidebar metadata does not change the order of owner and save requests.
+    if (path === '/api/admin/domain-statistics/10')
+      return Promise.resolve(
+        jsonResponse(200, { data_products: 0, business_terms: 0, use_cases: 0 }),
+      )
+    if (path === '/api/domains/10/stewards')
+      return Promise.resolve(jsonResponse(200, { assignments: [] }))
     if (path === '/api/domains' && init?.method === 'GET')
       return Promise.resolve(jsonResponse(200, []))
     return fetchMock(input, init)
@@ -1799,7 +1806,6 @@ describe('App', () => {
 })
 
 // Readiness has focused coverage and must not consume sequential authentication/route fixtures.
-vi.mock('./services/agentChat', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./services/agentChat')>()),
+vi.mock('./services/agentReadiness', () => ({
   getAgentReadiness: vi.fn(async () => ({ ready: false, reason: 'missing_credentials' })),
 }))

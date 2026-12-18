@@ -18,7 +18,7 @@ import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import AppSelect from '../shared/AppSelect.vue';
 import DomainFilterDropdown from '../shared/DomainFilterDropdown.vue';
 import UserSelect from '../shared/UserSelect.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import UserLink from '../shared/UserLink.vue';
 import { getUserIdentities } from '../../services/auth';
 import { listDomains, type Domain } from '../../services/domains';
@@ -34,7 +34,7 @@ import {
   type CDEStatistics,
 } from '../../services/criticalDataElements';
 import CDEFormDialog from './CDEFormDialog.vue';
-import { formatDate } from '../use_case/useCasePresentation';
+import { formatDate } from '../../utils/presentation';
 import './cde.css';
 const emit = defineEmits<{ navigate: [route: string] }>();
 // Keep the established CDE URL field names while sharing the catalogue state contract.
@@ -521,7 +521,7 @@ onBeforeUnmount(() => {
                 Retry classifications
               </button>
             </p>
-            <TechnicalMetadataPagination
+            <MarketplacePagination
               v-if="!loading && !error"
               :offset="offset"
               :count="rows.length"

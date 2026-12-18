@@ -4,7 +4,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { Check, CircleCheck, FileSpreadsheet, Info } from '@lucide/vue';
 import { useGlossaryExcelImport } from '../../composables/useGlossaryExcelImport';
 import type { CommitResult } from '../../services/glossaryExcel';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import ExcelUploadStep from './ExcelUploadStep.vue';
 import ExcelImportResultsTable from './ExcelImportResultsTable.vue';
 import '../shared/editor-form.css';
@@ -78,7 +78,7 @@ const draftGuard = useUnsavedChanges(
 );
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     entity-type="business_term"
     class="excel-import-dialog"
     title="Import business terms"
@@ -263,7 +263,7 @@ const draftGuard = useUnsavedChanges(
         Return to glossary
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 <style scoped>
 .excel-import-dialog {

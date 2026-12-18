@@ -2,7 +2,8 @@
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { ref } from 'vue';
 import { createTag, updateTag, slugFromName, type Tag } from '../../services/tags';
-import TagDialogShell from './TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
+import './tags.css';
 const props = defineProps<{ tag?: Tag }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
 const name = ref(props.tag?.name ?? '');
@@ -56,7 +57,7 @@ const draftGuard = useUnsavedChanges(
 );
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     entity-type="tag"
     :title="tag ? 'Edit tag' : 'Create tag'"
     description="This tag is shared across Marketplace."
@@ -122,7 +123,7 @@ const draftGuard = useUnsavedChanges(
         {{ saving ? 'Saving…' : tag ? 'Save tag' : 'Create tag' }}
       </button></template
     >
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 <style scoped>
 .tag-definition-form {

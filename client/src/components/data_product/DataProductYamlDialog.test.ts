@@ -26,7 +26,7 @@ function viewer() {
     global: {
       stubs: {
         Teleport: true,
-        TagDialogShell: {
+        MarketplaceDialog: {
           template:
             '<section><slot name="heading" title-id="contract-heading" /><slot /><slot name="footer" /></section>',
         },

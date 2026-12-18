@@ -11,7 +11,7 @@ import type { CompleteVerificationCommand } from '../../services/generated/compl
 import type { IssueDetail } from '../../services/generated/issue_detail';
 import type { ActionRead } from '../../services/generated/action_read';
 import AppSelect, { type AppSelectOption } from '../shared/AppSelect.vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 
 const props = defineProps<{
   issue: IssueDetail;
@@ -220,7 +220,7 @@ const contributions = useContributionAccess('data_issue', () => ({
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="verification-dialog subtle-control-focus"
     title="Verify resolution"
     :description="description"
@@ -493,7 +493,7 @@ const contributions = useContributionAccess('data_issue', () => ({
         {{ saving ? 'Saving…' : primaryLabel }}
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>
@@ -584,14 +584,14 @@ const contributions = useContributionAccess('data_issue', () => ({
   color: var(--fg-secondary);
   font-size: var(--font-size-caption);
   font-weight: 400;
-  line-height: 1.5;
+  line-height: var(--line-height-body);
 }
 .verification-helper {
   margin: 0 0 var(--space-2);
 }
 .verification-form textarea {
   font-size: var(--font-size-caption);
-  line-height: 1.5;
+  line-height: var(--line-height-body);
 }
 .verification-required {
   color: var(--status-danger);
@@ -664,7 +664,7 @@ const contributions = useContributionAccess('data_issue', () => ({
   border-radius: var(--radius-md);
   background: var(--bg-subtle);
   font-size: var(--font-size-caption);
-  line-height: 1.5;
+  line-height: var(--line-height-body);
   overflow-wrap: anywhere;
 }
 .verification-card p {

@@ -257,6 +257,13 @@ session recovery and logout behavior. Callback errors use a fixed safe message;
 provider error descriptions are never reflected. User-controlled `next` or return
 URLs are not accepted. Callback responses use no-store and no-referrer headers.
 
+After issuing the session cookie, the callback redirects to the configured frontend
+root with `?auth_success=sso`. Keep `OIDC_FRONTEND_URL` set to the root without
+a query. The client removes the marker from the address and verifies the session
+before restoring a validated link from that tab. The marker grants no access.
+A failed callback uses `?auth_error=sso`. An ordinary root visit ignores leftover
+links and opens the account's start page or Marketplace Home.
+
 Logout ends Marketplace access only. It does not sign the user out of Microsoft, Google
 or other applications; an existing corporate session may allow another
 SSO login without a new prompt. Provider-wide logout is deliberately not automatic.

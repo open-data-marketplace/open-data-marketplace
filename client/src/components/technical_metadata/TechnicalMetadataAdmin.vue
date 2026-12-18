@@ -6,14 +6,7 @@ import MarketplacePageNavigation from '../shared/MarketplacePageNavigation.vue';
 import { lazyComponent } from '../shared/lazyComponent';
 import MarketplacePageHeader from '../shared/MarketplacePageHeader.vue';
 
-export type TechnicalMetadataTab =
-  | 'source-systems'
-  | 'move-assets'
-  | 'scan-queue'
-  | 'metamodel-overview'
-  | 'asset-types'
-  | 'relationship-types'
-  | 'attribute-definitions';
+import type { TechnicalMetadataTab, SourceTab } from './destinations';
 
 // Load each page or advanced panel only when navigation makes it visible.
 const MetamodelOverviewPage = lazyComponent(() => import('./MetamodelOverviewPage.vue'));
@@ -36,7 +29,7 @@ const props = defineProps<{
   canDeleteSourceSystems?: boolean;
   canMoveAssets?: boolean;
   sourceSystemId?: number;
-  sourceDetailTab?: string;
+  sourceDetailTab?: SourceTab;
   creatingSource?: boolean;
 }>();
 const emit = defineEmits<{ navigate: [route: string] }>();

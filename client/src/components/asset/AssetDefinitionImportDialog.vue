@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
 import { AlertTriangle } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import {
   importAssetDefinitions,
   previewAssetDefinitions,
@@ -68,7 +68,7 @@ async function save() {
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     title="Import definitions"
     :description="`Data asset · ${assetName}`"
     :busy="pending"
@@ -195,7 +195,7 @@ async function save() {
         Validate file
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped src="./asset-workbook.css"></style>

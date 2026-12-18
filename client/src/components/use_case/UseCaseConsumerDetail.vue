@@ -33,7 +33,7 @@ import UseCaseDataUseContracts from './UseCaseDataUseContracts.vue';
 import UseCaseContractDataProducts from './UseCaseContractDataProducts.vue';
 import BusinessValueCard from './BusinessValueCard.vue';
 import UseCaseStrategyPanel from './UseCaseStrategyPanel.vue';
-import { formatDate, userName } from './useCasePresentation';
+import { formatDate, userName } from '../../utils/presentation';
 
 const props = defineProps<{ useCaseId: number; currentUser?: User; routeQuery?: string }>();
 const DataExplorer = lazyComponent(() => import('../explorer/DataExplorer.vue'));

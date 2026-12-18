@@ -10,7 +10,7 @@ import type { UseCaseDetailResponse } from '../../services/useCases';
 import AppSelect, { type AppSelectOption } from '../shared/AppSelect.vue';
 import UserSelect from '../shared/UserSelect.vue';
 import { activityTypes, type ActivityType } from './activityTypes';
-import { userName } from './useCasePresentation';
+import { userName } from '../../utils/presentation';
 
 const props = defineProps<{
   useCase: UseCaseDetailResponse;

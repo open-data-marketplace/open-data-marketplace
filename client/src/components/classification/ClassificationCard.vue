@@ -11,7 +11,7 @@ import {
 import ClassificationBadge from './ClassificationBadge.vue';
 import ClassificationInheritanceSources from './ClassificationInheritanceSources.vue';
 // The shared button treatment must be available before the lazily loaded management dialog opens.
-import '../tags/tags.css';
+import '../shared/dialog-controls.css';
 import './classification.css';
 const ManageClassificationDialog = lazyComponent(() => import('./ManageClassificationDialog.vue'));
 const props = defineProps<{

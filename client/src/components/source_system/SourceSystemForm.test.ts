@@ -2094,6 +2094,27 @@ describe('Source system form contracts', () => {
     await wrapper.get('#source-system-code').setValue('Invalid code')
     expect(wrapper.get('.save-button').attributes('disabled')).toBeDefined()
   })
+  it('does not configure a newly created source after leaving the form', async () => {
+    // A pending create can finish on the server, but the disposed form owns no more requests.
+    let finish!: (value: typeof system) => void
+    vi.mocked(api.createSourceSystem).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+    )
+    const wrapper = form()
+    await tested(wrapper)
+    await wrapper.get('form').trigger('submit')
+    await wrapper.get('form').trigger('submit')
+    expect(api.createSourceSystem).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+    finish(system)
+    await flushPromises()
+    expect(api.setSourceConnection).not.toHaveBeenCalled()
+    expect(api.setSourceSchedule).not.toHaveBeenCalled()
+    expect(wrapper.emitted('saved')).toBeUndefined()
+  })
+
   it('saves all three records once, clears password, and emits only the Source system', async () => {
     let finish!: (value: typeof system) => void
     vi.mocked(api.createSourceSystem).mockImplementationOnce(

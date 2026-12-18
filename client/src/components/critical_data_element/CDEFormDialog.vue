@@ -4,7 +4,7 @@ import ContributionNotice from '../shared/ContributionNotice.vue';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { computed, ref } from 'vue';
 import { Landmark, ShieldCheck } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import AppSelect from '../shared/AppSelect.vue';
 import UserSelect from '../shared/UserSelect.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
@@ -110,7 +110,7 @@ const contributions = useContributionAccess('critical_data_element', () => ({
 }));
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     entity-type="critical_data_element"
     :title="row ? 'Edit Critical Data Element' : 'Designate Critical Data Element'"
     description="Assign a governance designation to an existing business term"
@@ -307,5 +307,5 @@ const contributions = useContributionAccess('critical_data_element', () => ({
         {{ busy ? 'Saving…' : row ? 'Save changes' : 'Save as proposed' }}
       </button></template
     >
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>

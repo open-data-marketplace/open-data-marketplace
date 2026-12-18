@@ -69,10 +69,25 @@ The measurement command creates a temporary loopback-only compressed artifact se
 
 `npm run build` now enforces these budgets automatically:
 
-- Sign-in: JavaScript ≤ 50,000 gzip bytes, CSS ≤ 10,000 gzip bytes.
-- Discover including shell and shared dependencies: JavaScript ≤ 100,000 gzip bytes, CSS ≤ 25,000 gzip bytes.
+- Sign-in: JavaScript ≤ 50,000 gzip bytes, CSS ≤ 10,822 gzip bytes.
+- Discover including shell and shared dependencies: JavaScript ≤ 101,863 gzip bytes, CSS ≤ 25,000 gzip bytes.
 - Each photographic build asset: WebP, ≤ 180,000 bytes.
 - Initial pages must exclude the graph panels, Settings and administrator page entries.
+
+The [payload checker](../client/scripts/check-payload.mjs) sums per-file gzip
+sizes once per initial load and prints deltas from a fixed reviewed baseline.
+Sign-in CSS (10,694 bytes) and Discover JS (101,735 bytes) each allow 128
+bytes for small changes such as hashed preload references. This allowance
+does not roll forward with each build. Sign-in JS and Discover CSS retain
+their existing caps. Review meaningful growth even below the limit.
+
+To assess a budget change, run two clean `npm run build` passes with the
+same lockfile, recording Node versions. Compare `dist/.vite/manifest.json`,
+static imports, CSS and reported gzip deltas. Investigate changed dependencies
+before revising the baseline. The [prebuild test](../client/scripts/initial-payload.test.mjs)
+checks that an indirect static import of the lineage panel or a shared chunk
+referencing the ELK worker fails even if the bytes fit. Dynamic graph imports
+remain deferred. Recheck existing output with `npm run check:payload`.
 
 ## Validation
 

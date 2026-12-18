@@ -63,8 +63,13 @@ test('browses bounded product pages with server totals and responsive controls',
   await page
     .getByRole('navigation', { name: 'Data product pages' })
     .getByRole('button', { name: 'Next', exact: true })
-    .click()
+    .press('Enter')
   await expect(page.locator('tbody tr')).toHaveCount(5)
+  expect(
+    calls.some(
+      (url) => url.pathname.endsWith('/discovery') && url.searchParams.get('offset') === '20',
+    ),
+  ).toBe(true)
   await expect(page.locator('tbody')).toContainText('Product 25')
   const directory = process.env.E2E_ARTIFACT_DIR
   if (directory) await mkdir(directory, { recursive: true })

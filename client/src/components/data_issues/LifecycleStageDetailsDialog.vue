@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { ClipboardCheck, CalendarDays, CircleCheck, FileText, Play } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import MarketplaceLoadingRows from '../shared/MarketplaceLoadingRows.vue';
 import LifecycleReadOnlyFields from './LifecycleReadOnlyFields.vue';
 import { getIssueLifecycleStage } from '../../services/dataIssues';
@@ -104,7 +104,7 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     :title="stage.title"
     description="Read-only information captured during this lifecycle stage."
     aria-modal="true"
@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
     <template #footer
       ><button type="button" class="tag-button" @click="emit('close')">Close</button></template
     >
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 <style scoped>
 .lifecycle-stage-details {

@@ -33,11 +33,15 @@ export const createDomain = (data: Omit<Domain, 'id'>) => request<Domain>('/doma
 export const updateDomain = (id: number, data: Omit<Domain, 'id'>) =>
   request<Domain>(`/domains/${id}`, 'PUT', data)
 
-export const listDomains = (options: { rootOnly?: boolean } = {}) =>
-  listDomainPages('/domains', options.rootOnly)
+export const listDomains = (options: { rootOnly?: boolean; signal?: AbortSignal } = {}) =>
+  listDomainPages('/domains', options.rootOnly, options.signal)
 export const listManagedDomains = () => listDomainPages('/admin/domains')
 
-async function listDomainPages(path: string, rootOnly = false): Promise<Domain[]> {
+async function listDomainPages(
+  path: string,
+  rootOnly = false,
+  signal?: AbortSignal,
+): Promise<Domain[]> {
   const domains: Domain[] = []
   const pageSize = 100
   for (let offset = 0; ; offset += pageSize) {
@@ -45,7 +49,12 @@ async function listDomainPages(path: string, rootOnly = false): Promise<Domain[]
     const page = await request<Domain[]>(
       `${path}?offset=${offset}&limit=${pageSize}${scope}`,
       'GET',
+      undefined,
+      undefined,
+      signal,
     )
+    // A departed filter panel must never schedule the next page, even after a late success.
+    signal?.throwIfAborted()
     domains.push(...page)
     if (page.length < pageSize) return domains
   }

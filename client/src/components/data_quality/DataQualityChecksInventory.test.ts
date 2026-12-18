@@ -381,7 +381,7 @@ describe('Measurement trend semantics', () => {
 })
 
 it('provides persistent, directly addressable Assets and Checks navigation', () => {
-  sessionStorage.setItem('marketplace.view-return:data-quality', 'quality=red')
+  sessionStorage.setItem('marketplace.view-return:anonymous:data-quality', 'quality=red')
   const wrapper = mount(DataQualityViewNavigation, { props: { checks: true } })
   expect(wrapper.get('a[aria-current="page"]').attributes('href')).toBe('#data-quality/checks')
   expect(wrapper.get('a:first-child').attributes('href')).toBe('#data-quality?quality=red')

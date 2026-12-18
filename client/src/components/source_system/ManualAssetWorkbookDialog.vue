@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
 import { AlertTriangle } from '@lucide/vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import { importManualWorkbook, previewManualWorkbook } from '../../services/manualAssetWorkbook';
 import type { ManualWorkbookPreview } from '../../services/generated/manual_workbook_preview';
 import type { ManualWorkbookResult } from '../../services/generated/manual_workbook_result';
@@ -78,7 +78,7 @@ async function confirm() {
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     title="Upload asset metadata"
     :description="`Manual Source system · ${sourceName}`"
     :busy="pending"
@@ -207,7 +207,7 @@ async function confirm() {
         Validate file
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped src="../asset/asset-workbook.css"></style>

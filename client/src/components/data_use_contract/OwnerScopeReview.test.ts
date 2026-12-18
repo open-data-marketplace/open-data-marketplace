@@ -7,7 +7,7 @@ import { resolveActionDecision } from '../../composables/useActionConfirmation'
 enableAutoUnmount(afterEach)
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(fail = false, consumerExcluded = false) {
+function setup(fail = false, consumerExcluded = false, sharedColumn = false) {
   // Stable IDs and native types reproduce an owner review without weakening backend validation tests.
   let id = 1
   let policies = {
@@ -25,11 +25,26 @@ function setup(fail = false, consumerExcluded = false) {
         }
       : {}),
     columns: [
+      ...(sharedColumn
+        ? [
+            {
+              data_product_id: 11,
+              table_asset_id: 20,
+              column_asset_id: 30,
+              action: 'exclude',
+              reason: 'Unrelated',
+            },
+          ]
+        : []),
       {
         data_product_id: 10,
         table_asset_id: 20,
         column_asset_id: 30,
         action: 'include',
+        masking_policy_id: null,
+        masking_policy_version: null,
+        parameters: {},
+        expected_output_type: null,
         reason: 'Requested',
       },
     ],
@@ -139,6 +154,24 @@ describe('Owner ODCS scope review', () => {
     await wrapper.get('.table-access select').setValue('exclude')
     expect(wrapper.emitted('ready')?.slice(-1)[0]?.[0]).toMatchObject({ revision_id: 2 })
   })
+  it('clears changes on revert and leaves another product with the same column ID intact', async () => {
+    // Only the assigned product can receive the approval reason.
+    setup(false, false, true)
+    const wrapper = mount(OwnerScopeReview, { props: { contractId: 1, productId: 10 } })
+    await flushPromises()
+    const access = wrapper.get('select[aria-label="email_address access"]')
+    await access.setValue('exclude')
+    expect(wrapper.text()).toContain('1 unsaved modifications')
+    await access.setValue('include')
+    expect(wrapper.text()).toContain('0 unsaved modifications')
+    await access.setValue('exclude')
+    await wrapper.findAll('textarea')[1].setValue('Limit data')
+    expect(wrapper.vm.approvalFields().policies?.columns?.map((item) => item.reason)).toEqual([
+      'Unrelated',
+      'Limit data',
+    ])
+  })
+
   it('requires motivation for changes and makes validation optional and read-only', async () => {
     // Validation previews do not save policies or require a second save before approving.
     const posts = setup()

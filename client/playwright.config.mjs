@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test'
 
 // A separate development port supports hosts whose default application port is reserved.
-const serverPort = process.env.PLAYWRIGHT_SERVER_PORT ?? '8080'
+const gate = process.env.npm_lifecycle_event === 'test:ux-gate' && !process.env.E2E_BASE_URL
+const serverPort = process.env.PLAYWRIGHT_SERVER_PORT ?? (gate ? '18570' : '8080')
 const serverURL = `http://127.0.0.1:${serverPort}`
 
 export default defineConfig({
@@ -13,11 +14,13 @@ export default defineConfig({
   reporter: 'line',
   // CI opts into the existing Vite development server; local evidence runs may reuse their own server.
   webServer:
-    process.env.PLAYWRIGHT_START_SERVER === '1'
+    gate || process.env.PLAYWRIGHT_START_SERVER === '1'
       ? {
           command: `npm run dev -- --host 127.0.0.1 --port ${serverPort} --strictPort`,
-          url: serverURL,
-          reuseExistingServer: !process.env.CI,
+          // The gate owns its Vite process. Wait for its address without probing an unopened port.
+          ...(gate
+            ? { wait: { stdout: /Local:.*127\.0\.0\.1/ } }
+            : { url: serverURL, reuseExistingServer: !process.env.CI }),
           timeout: 60000,
         }
       : undefined,

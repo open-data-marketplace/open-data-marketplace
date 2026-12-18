@@ -24,12 +24,16 @@ export function schemaColumns(
 ) {
   // Bindings preserve each column's parent table, classification and original physical identity.
   const properties = schemaObject(revision, binding).properties
+  // Match properties once per table, retaining the first occurrence in older snapshots.
+  const byId = new Map<string, Record<string, JsonValue>>()
+  if (Array.isArray(properties)) {
+    for (const property of properties) {
+      const metadata = record(property)
+      if (typeof metadata.id === 'string' && !byId.has(metadata.id)) byId.set(metadata.id, metadata)
+    }
+  }
   return (binding.columns ?? []).map((column) => {
-    const metadata = record(
-      Array.isArray(properties)
-        ? properties.find((item) => record(item).id === column.odcs_property_id)
-        : undefined,
-    )
+    const metadata = byId.get(column.odcs_property_id) ?? {}
     return {
       id: column.column_asset_id,
       name: String(metadata.name ?? column.column_asset_id),

@@ -59,3 +59,38 @@ The current screenshot baselines follow the Calm Enterprise workspace contract:
 neutral entry actions, entity-colored content icons, adaptive navigation and
 account destinations in the profile disclosure. Original designs under
 `docs/design/` remain separate from these executable regression baselines.
+
+## Frontend regression gate
+
+Run `npm run test:ux-gate` from client with the locked Playwright Chromium installed.
+Playwright starts one local Vite server on port 18570. If Vite is already running,
+set `E2E_BASE_URL` to its loopback URL. Use `PLAYWRIGHT_SERVER_PORT` to choose another
+free port. CI sets `AXE_CORE_PATH` to an isolated axe-core 4.14.1 axe.min.js for
+additional contrast checks. Computed contrast assertions always run.
+
+The gate and direct Playwright runs use the same Linux Chromium references beside
+`shared/ux-regression.spec.mjs`. The gate disables snapshot writes. A soft pixel
+assertion fails the run while allowing the remaining workflow checks to execute.
+Keep the 0.002 pixel ratio tolerance. Diagnose changes using expected, actual and
+diff images under `test-results/frontend-ux/gate` before proposing a new reference.
+
+### Reviewed workspace references
+
+The workspace-v10 fixtures capture the pre-recovery application at Git revision
+`3822a42f47f9067ea7f3fe21489f182b0a2ff4c7` with the recorded catalogue.
+These comparisons preserve its shipped layout and default blue branding.
+The older files remain historical evidence. No Git history is needed to run tests.
+
+| Checkpoint                       | Reason for the selected reference                                     |
+| -------------------------------- | --------------------------------------------------------------------- |
+| Table 1440                       | Current compact navigation, blue actions and expanded row spacing     |
+| Table 1920                       | Current capped table width and row alignment under the wide header    |
+| Error retry light                | Current light header and action palette with the retry message intact |
+| Error retry dark                 | Corresponding dark header and focused retry state                     |
+| Loading                          | Current header and action palette above the pending catalogue         |
+| Empty                            | Current empty-state copy, spacing and creation action                 |
+| Editing dialog                   | Current CDE filters and branded backdrop behind the designation form  |
+| Filtered search                  | Current navigation order and search accent with selection retained    |
+| Detail                           | Current product actions, header and classification sidebar            |
+| Graph workspace                  | Current node arrangement, connections, legend and minimap             |
+| Dirty confirmation 1440 and 1920 | Both still match shared-frame-v7 and retain those references          |

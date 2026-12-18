@@ -82,7 +82,7 @@ const wrappers: ReturnType<typeof mount<typeof SourceCatalogWorklist>>[] = []
 function setup() {
   const wrapper = mount(SourceCatalogWorklist, {
     props: { source, record: policy, busy: false, discovering: false },
-    global: { stubs: { TagDialogShell: true, SourceScanMapping: true } },
+    global: { stubs: { MarketplaceDialog: true, SourceScanMapping: true } },
   })
   wrappers.push(wrapper)
   return wrapper

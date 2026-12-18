@@ -34,7 +34,12 @@ from app.domains.schemas import (
     DomainStewardsResponse,
     DomainWrite,
 )
-from app.domains.statistics import DomainStatisticsOverview, read_domain_statistics
+from app.domains.statistics import (
+    DomainEditorCounts,
+    DomainStatisticsOverview,
+    read_domain_editor_counts,
+    read_domain_statistics,
+)
 from app.users.model import User
 
 router = APIRouter()
@@ -173,6 +178,14 @@ def delete_domain(
 ) -> Response:
     service.delete_domain(domain_id, db, current_user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/admin/domain-statistics/{domain_id}", response_model=DomainEditorCounts)
+def domain_editor_counts(
+    domain_id: int, db: DatabaseSession, actor: CurrentUser
+) -> DomainEditorCounts:
+    """Read the three counts displayed alongside one administrative Domain edit form."""
+    return read_domain_editor_counts(db, actor, domain_id)
 
 
 @router.get("/admin/domain-statistics", response_model=DomainStatisticsOverview)

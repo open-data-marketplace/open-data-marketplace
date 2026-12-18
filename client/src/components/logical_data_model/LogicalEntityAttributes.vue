@@ -12,7 +12,7 @@ import EntityIcon from '../shared/EntityIcon.vue';
 import AppSelect from '../shared/AppSelect.vue';
 import MarketplaceSearchField from '../shared/MarketplaceSearchField.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 
 const props = defineProps<{ modelId: number }>();
 const entity = ref('');
@@ -200,7 +200,7 @@ const hasFilters = computed(
             </tr>
           </tbody>
         </MarketplaceTableSurface>
-        <TechnicalMetadataPagination
+        <MarketplacePagination
           v-if="page.items.length"
           :offset="offset"
           :count="page.items.length"

@@ -1,6 +1,7 @@
 const relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'always' })
 
-function parseUtcTimestamp(value: string) {
+export function parseUtcTimestamp(value: string) {
+  // An API instant without a supplied offset represents UTC, unlike a calendar day.
   const timestamp = /(?:z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`
   return new Date(timestamp)
 }

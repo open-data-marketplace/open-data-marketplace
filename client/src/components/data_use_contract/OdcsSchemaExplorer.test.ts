@@ -4,6 +4,54 @@ import OdcsSchemaExplorer from './OdcsSchemaExplorer.vue'
 import { snapshot } from '../../test/fixtures/ducRevision'
 enableAutoUnmount(afterEach)
 describe('ODCS schema explorer', () => {
+  it('bounds policy and property lookups during a wide table edit', async () => {
+    // Count identity reads instead of timing a render on a potentially busy CI machine.
+    const revision = snapshot()
+    const table = revision.bindings![0]
+    const binding = table.columns![0]
+    const policy = revision.policies!.columns![0]
+    const width = 100
+    let reads = 0
+    table.columns = Array.from({ length: width }, (_, i) => ({
+      ...binding,
+      column_asset_id: i,
+      odcs_property_id: String(i),
+    }))
+    revision.odcs_document!.schema = [
+      {
+        id: table.odcs_object_id,
+        properties: table.columns.map(({ column_asset_id: id }) => ({
+          get id() {
+            reads++
+            return String(id)
+          },
+          name: 'field_' + id,
+        })),
+      },
+    ]
+    const columns = table.columns.map(({ column_asset_id: id }) => ({
+      ...policy,
+      get column_asset_id() {
+        reads++
+        return id
+      },
+    }))
+    const wrapper = mount(OdcsSchemaExplorer, {
+      props: { revision, policies: { columns }, productId: 10, editable: true },
+    })
+    await wrapper.get('.table-toggle').trigger('click')
+    const selector = 'select[aria-label="field_99 access"]'
+    await wrapper.get(selector).setValue('exclude')
+    expect(wrapper.emitted('action')).toEqual([[99, 'exclude']])
+    reads = 0
+    await wrapper.setProps({
+      policies: { columns: [...columns.slice(0, -1), { ...columns[99], action: 'exclude' }] },
+    })
+    expect(wrapper.get<HTMLSelectElement>(selector).element.value).toBe('exclude')
+    expect(wrapper.get('.table-summary').text()).toContain('1 excluded')
+    expect(reads).toBeLessThan(width * 12)
+  })
+
   it('keeps both source identifiers and zero counts visible for adjacent collapsed tables', async () => {
     // Missing descriptions must not hide original source evidence or any decision category.
     const revision = snapshot()

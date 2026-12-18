@@ -1,3 +1,4 @@
+import risk from './requestRisk.examples.json'
 import { chooseSelectOption, dataProductPageFixture } from '../../testUtils'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -59,11 +60,11 @@ function creationCalls(calls: [RequestInfo | URL, RequestInit?][]) {
   )
 }
 
-function setupFetch(postResponse?: () => Promise<Response>) {
+function setupFetch(postResponse?: () => Promise<Response>, preview: object = review) {
   const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(String(input), 'http://localhost').pathname
     if (path === '/api/data-use-contracts/request-scope')
-      return Promise.resolve(Response.json(review))
+      return Promise.resolve(Response.json(preview))
     if (init?.method === 'POST' && postResponse) return postResponse()
     const responses: Record<string, unknown> = {
       '/api/data-products/discovery': dataProductPageFixture([product]),
@@ -106,6 +107,32 @@ afterEach(() => {
 })
 
 describe('RequestDataUseContractPage', () => {
+  it.each(risk.cases)(
+    'previews the submission risk for $name',
+    async ({ product, policies, expected }) => {
+      // Exercise the same effective decisions as the server through the real review step.
+      setupFetch(undefined, {
+        ...review,
+        bindings: risk.bindings,
+        bundles: risk.bundles,
+        product_classifications: { 4: product },
+        policies,
+      })
+      const wrapper = mount(RequestDataUseContractPage, {
+        props: { currentUser, routeQuery: 'useCaseId=12&dataProductId=4' },
+      })
+      await flushPromises()
+      if (wrapper.find('#duc-activity').exists())
+        await chooseSelectOption(wrapper, 'duc-activity', activity.name)
+      await wrapper.get('#duc-purpose').setValue('Predict churn')
+      await wrapper.get('#duc-justification').setValue('Improve retention')
+      await wrapper.get('#duc-start').setValue('2026-10-20')
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(wrapper.get('.duc-risk__badge').text().toLowerCase()).toBe(expected)
+    },
+  )
+
   it('matches the contract symbol to the request header accent', async () => {
     // The request keeps its contract identity while sharing the amber workflow palette.
     setupFetch()

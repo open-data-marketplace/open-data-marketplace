@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, nextTick, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  setViewAccount,
   parseViewField,
   serializeViewFields,
   usePersistentViewState,
@@ -10,6 +11,7 @@ import {
 } from './usePersistentViewState'
 
 beforeEach(() => {
+  setViewAccount(null)
   // Browsing contexts must not spill between visitors or unrelated test pages.
   sessionStorage.clear()
   window.history.replaceState(null, '', '#products')
@@ -83,6 +85,45 @@ function pageState() {
 }
 
 describe('view lifetime and return navigation', () => {
+  it('keeps bare destinations private while explicit links and same-account return survive', () => {
+    // Older unowned criteria and departing watchers must never populate the next account.
+    sessionStorage.setItem('marketplace.view-return:products', 'q=legacy')
+    expect(viewReturnRoute('products')).toBe('products')
+    rememberViewRoute('products', 'q=public')
+    setViewAccount(1)
+    expect(viewReturnRoute('products')).toBe('products')
+    window.history.replaceState(null, '', '#products?q=first')
+    const first = pageState()
+    setViewAccount(2)
+    first.q.value = 'late'
+    expect(viewReturnRoute('#products')).toBe('#products')
+    rememberViewRoute('products', 'q=second')
+    expect(viewReturnRoute('#products?q=link')).toBe('#products?q=link')
+    setViewAccount(null)
+    expect(viewReturnRoute('products')).toBe('products?q=public')
+    setViewAccount(1)
+    expect(viewReturnRoute('products')).toBe('products?q=first')
+    first.wrapper.unmount()
+  })
+
+  it('drops only inherited browse fields on account changes and preserves explicit links', () => {
+    // Cleanup must work without session storage or losing unrelated history metadata.
+    setViewAccount(7)
+    history.replaceState({ marketplacePosition: 4 }, '', '#products?context=keep')
+    const page = pageState()
+    page.q.value = 'private'
+    page.domain.value = ['2', '7']
+    setViewAccount(7)
+    expect(location.hash).toContain('q=private')
+    setViewAccount(null)
+    expect(location.hash).toBe('#products?context=keep')
+    expect(history.state).toEqual({ marketplacePosition: 4 })
+    page.wrapper.unmount()
+    history.replaceState(null, '', '#products?q=bookmark')
+    setViewAccount(8)
+    expect(location.hash).toBe('#products?q=bookmark')
+  })
+
   it('opens Checks without remembered filters while retaining explicit filtered URLs', () => {
     sessionStorage.setItem(
       'marketplace.view-return:data-quality/checks',

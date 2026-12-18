@@ -11,7 +11,7 @@ import {
   type TermRelationship,
 } from '../../services/relationships';
 import AppSelect from '../shared/AppSelect.vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import EntityIcon from '../shared/EntityIcon.vue';
 import { ENTITY_VISUALS } from '../shared/entityVisuals';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
@@ -108,7 +108,7 @@ const draftGuard = useUnsavedChanges(
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     :title="editing ? 'Edit relationship' : 'Add relationship'"
     description="The relationship is saved as a draft. Published relationships stay visible until the changes are published."
     widescreen
@@ -304,7 +304,7 @@ const draftGuard = useUnsavedChanges(
         {{ submitting ? 'Saving…' : editing ? 'Save changes' : 'Create relationship' }}
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>

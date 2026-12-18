@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AlertTriangle, BadgeCheck, CircleAlert } from '@lucide/vue';
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import {
   getDataQualityScoreDetails,
   type DataQualityOverviewItem,
@@ -22,7 +22,8 @@ const props = defineProps<{ item: DataQualityOverviewItem; open: boolean }>();
 const emit = defineEmits<{ 'update:open': [value: boolean] }>();
 const trigger = ref<HTMLButtonElement | null>(null);
 const panel = ref<HTMLElement | null>(null);
-const details = ref<DataQualityScoreDetails | null>(null);
+// Score snapshots are replaced as a whole. Leave nested measurement JSON untouched.
+const details = shallowRef<DataQualityScoreDetails | null>(null);
 const loading = ref(false);
 const error = ref('');
 const placement = ref('above');

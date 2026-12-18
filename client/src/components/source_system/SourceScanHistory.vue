@@ -13,7 +13,7 @@ import {
 } from '@lucide/vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceTableSurface from '../shared/MarketplaceTableSurface.vue';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import SourceLineageOutcome from './SourceLineageOutcome.vue';
 import SourceScanActivity from './SourceScanActivity.vue';
 import { listPublicSourceSyncRuns, listSourceSyncRuns } from '../../services/sourceSystems';
@@ -528,7 +528,7 @@ onBeforeUnmount(() => {
           </tr>
         </tbody>
       </MarketplaceTableSurface>
-      <TechnicalMetadataPagination
+      <MarketplacePagination
         :offset="offset"
         :count="rows.length"
         :total="total"

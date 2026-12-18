@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageHistory } from '../../composables/usePageHistory';
 import {
   computed,
   defineAsyncComponent,
@@ -46,6 +47,7 @@ import MarketplacePage from '../shared/MarketplacePage.vue';
 import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import MarketplaceIcon from '../shared/MarketplaceIcon.vue';
 
+const pageHistory = usePageHistory();
 // Load review guidance when the requester reaches the scope review.
 const DataMinimizationBanner = defineAsyncComponent(() => import('./DataMinimizationBanner.vue'));
 
@@ -640,6 +642,7 @@ function updateScope(productId: number, policies: AccessPolicyDocumentInput) {
 async function saveDraft() {
   // Saving does not submit or require an effective allowlist; a draft can be reopened and narrowed.
   if (!review.value || !scopePolicies.value || !selectedActivity.value || savingDraft.value) return;
+  const current = generation;
   savingDraft.value = true;
   submitError.value = '';
   try {
@@ -650,8 +653,9 @@ async function saveDraft() {
       },
       savedDraft.value,
     );
+    if (current !== generation) return;
     savedDraft.value = draft;
-    window.history.replaceState(null, '', `#data-use-contracts/request?draftId=${draft.id}`);
+    pageHistory.replace(`#data-use-contracts/request?draftId=${draft.id}`);
     draftNotice.value = 'Draft saved.';
   } catch (error) {
     submitError.value = revisionError(error, 'Could not save your draft.');
@@ -715,7 +719,7 @@ async function submit() {
     if (current !== generation) return;
     justSubmitted.value = true;
     submittedContractId.value = contractId;
-    window.history.replaceState(null, '', `#data-use-contracts/request?contractId=${contractId}`);
+    pageHistory.replace(`#data-use-contracts/request?contractId=${contractId}`);
   } catch (error) {
     if (current === generation)
       submitError.value = revisionError(error, 'Could not submit the request.');

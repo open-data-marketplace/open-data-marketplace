@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { experienceEnabled } from '../../services/experienceState';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import MarketplaceFilterPanel from '../shared/MarketplaceFilterPanel.vue';
 import DomainFilterDropdown from '../shared/DomainFilterDropdown.vue';
 import { domainFilterOptions as buildDomainOptions } from '../data_domain/domainFilterOptions';
@@ -755,7 +755,7 @@ onBeforeUnmount(() => {
           </table>
         </div>
 
-        <TechnicalMetadataPagination
+        <MarketplacePagination
           v-if="!loading && !error && total"
           :offset="offset"
           :count="assets.length"

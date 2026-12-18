@@ -757,42 +757,42 @@ const pageNavigationItems = computed(
             <h2>About this data product</h2>
             <dl class="data-product-metadata">
               <div class="data-product-metadata__item">
-                <span class="data-product-metadata__icon"
-                  ><DomainIconBadge v-if="domain" :icon="domain.icon" size="small" /><EntityIcon
-                    v-else
-                    entity-type="data_domain"
-                    size="sm"
-                /></span>
-                <div>
-                  <dt>Domain</dt>
-                  <dd>
-                    <a v-if="domain" :href="`#domains/${domain.id}`">{{ domain.name }}</a
-                    ><span v-else>Unavailable</span>
-                  </dd>
-                </div>
+                <dt>
+                  <span class="data-product-metadata__icon" aria-hidden="true"
+                    ><DomainIconBadge v-if="domain" :icon="domain.icon" size="small" /><EntityIcon
+                      v-else
+                      entity-type="data_domain"
+                      size="sm" /></span
+                  >Domain
+                </dt>
+                <dd>
+                  <a v-if="domain" :href="`#domains/${domain.id}`">{{ domain.name }}</a
+                  ><span v-else>Unavailable</span>
+                </dd>
               </div>
               <div class="data-product-metadata__item">
-                <span class="data-product-metadata__icon"
-                  ><EntityIcon entity-type="data_product" size="sm"
-                /></span>
-                <div>
-                  <dt>Data product type</dt>
-                  <dd>{{ product.type }}</dd>
-                </div>
+                <dt>
+                  <span class="data-product-metadata__icon" aria-hidden="true"
+                    ><EntityIcon entity-type="data_product" size="sm" /></span
+                  >Data product type
+                </dt>
+                <dd>{{ product.type }}</dd>
               </div>
               <div class="data-product-metadata__item">
-                <span class="data-product-metadata__icon"><MarketplaceIcon name="clock" /></span>
-                <div>
-                  <dt>Update frequency</dt>
-                  <dd>{{ product.update_frequency }}</dd>
-                </div>
+                <dt>
+                  <span class="data-product-metadata__icon" aria-hidden="true"
+                    ><MarketplaceIcon name="clock" /></span
+                  >Update frequency
+                </dt>
+                <dd>{{ product.update_frequency }}</dd>
               </div>
               <div class="data-product-metadata__item">
-                <span class="data-product-metadata__icon"><MarketplaceIcon name="calendar" /></span>
-                <div>
-                  <dt>Last updated</dt>
-                  <dd>{{ formattedLastUpdated }}</dd>
-                </div>
+                <dt>
+                  <span class="data-product-metadata__icon" aria-hidden="true"
+                    ><MarketplaceIcon name="calendar" /></span
+                  >Last updated
+                </dt>
+                <dd>{{ formattedLastUpdated }}</dd>
               </div>
             </dl>
           </section>
@@ -1265,16 +1265,23 @@ const pageNavigationItems = computed(
   margin: var(--space-5) 0 0;
 }
 .data-product-metadata__item {
+  --metadata-icon-size: 42px;
+
+  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-2);
-  align-items: center;
+  align-content: center;
   min-width: 0;
+  min-height: var(--metadata-icon-size);
+  padding-inline-start: calc(var(--metadata-icon-size) + var(--space-2));
 }
 .data-product-metadata__icon {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 0;
+  margin-block: auto;
   display: inline-grid;
-  width: 42px;
-  height: 42px;
+  width: var(--metadata-icon-size);
+  height: var(--metadata-icon-size);
   place-items: center;
   border-radius: 50%;
   background: var(--bg-subtle);
@@ -1285,8 +1292,8 @@ const pageNavigationItems = computed(
   height: 20px;
 }
 .data-product-metadata__icon :deep(.domain-icon-badge) {
-  width: 42px;
-  height: 42px;
+  width: var(--metadata-icon-size);
+  height: var(--metadata-icon-size);
   border-radius: 50%;
   background: transparent;
 }

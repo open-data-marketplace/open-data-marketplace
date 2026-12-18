@@ -110,7 +110,7 @@ function setup({
     global: {
       stubs: {
         Teleport: true,
-        TagDialogShell: { template: '<div><slot/><slot name="footer"/></div>' },
+        MarketplaceDialog: { template: '<div><slot/><slot name="footer"/></div>' },
       },
     },
   })

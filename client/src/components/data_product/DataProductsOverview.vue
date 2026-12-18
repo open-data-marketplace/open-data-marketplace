@@ -28,7 +28,7 @@ import {
   type DataProductDiscoveryItem,
   type DataProductDiscoveryPage,
 } from '../../services/dataProducts';
-import TechnicalMetadataPagination from '../technical_metadata/TechnicalMetadataPagination.vue';
+import MarketplacePagination from '../shared/MarketplacePagination.vue';
 import { useConfirmedDeletion } from '../../composables/useConfirmedDeletion';
 import { getEffectiveCapabilities } from '../../services/authorization';
 import MarketplaceFilterBar from '../shared/MarketplaceFilterBar.vue';
@@ -813,7 +813,7 @@ onBeforeUnmount(() => {
         </MarketplaceTableSurface>
         <div class="catalog-footer">
           <p>YAML opens the published ODPS product declaration.</p>
-          <TechnicalMetadataPagination
+          <MarketplacePagination
             :offset="(page - 1) * pageSize"
             :count="renderedGrouped ? groups.length : products.length"
             :total="paginationTotal"

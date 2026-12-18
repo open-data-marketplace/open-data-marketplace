@@ -27,7 +27,7 @@ import {
 import { ApiError } from '../../services/auth';
 import AppSelect, { type AppSelectOption } from '../shared/AppSelect.vue';
 import MarketplaceDateField from '../shared/MarketplaceDateField.vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 
 const props = defineProps<{
   issue: IssueDetail;
@@ -365,7 +365,7 @@ const domains = useContributionDomainOptions(
 </script>
 
 <template>
-  <TagDialogShell
+  <MarketplaceDialog
     class="planning-dialog subtle-control-focus"
     title="Plan remediation"
     description="Define how this issue will be resolved, who is responsible and when resolution is expected."
@@ -770,7 +770,7 @@ const domains = useContributionDomainOptions(
         </button>
       </div>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>

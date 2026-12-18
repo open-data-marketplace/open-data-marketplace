@@ -1,5 +1,5 @@
 import { shallowRef } from 'vue'
-import { unsavedDecision } from './useUnsavedChanges'
+import { navigationLocked, unsavedDecision } from './useUnsavedChanges'
 
 interface ActionDecision {
   message: string
@@ -11,7 +11,8 @@ interface ActionDecision {
 export const actionDecision = shallowRef<ActionDecision | null>(null)
 export function confirmAction(message: string, label = 'Delete', danger = true): Promise<boolean> {
   // One explicit decision owns its action; repeated requests cannot stack dialogs or replay writes.
-  if (actionDecision.value || unsavedDecision.value) return Promise.resolve(false)
+  if (navigationLocked || actionDecision.value || unsavedDecision.value)
+    return Promise.resolve(false)
   return new Promise((resolve) => {
     actionDecision.value = { message, label, danger, trigger: document.activeElement, resolve }
   })

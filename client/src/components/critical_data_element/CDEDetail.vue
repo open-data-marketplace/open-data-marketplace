@@ -13,7 +13,7 @@ import MarketplaceStatusBadge from '../shared/MarketplaceStatusBadge.vue';
 import UserLink from '../shared/UserLink.vue';
 import TagsCard from '../tags/TagsCard.vue';
 import CommentsSection from '../comments/CommentsSection.vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 import { getUserIdentities, ApiError } from '../../services/auth';
 import { getBusinessTerm } from '../../services/businessTerms';
 import {
@@ -31,7 +31,7 @@ import {
 } from '../../services/criticalDataElements';
 import type { CatalogueSummary } from '../../services/generated/catalogue_summary';
 import CDEFormDialog from './CDEFormDialog.vue';
-import { formatDate } from '../use_case/useCasePresentation';
+import { formatDate } from '../../utils/presentation';
 import './cde.css';
 const props = defineProps<{ id: number; currentUserIsAdmin?: boolean }>();
 const row = ref<CDE | null>(null);
@@ -438,7 +438,7 @@ const contributions = useContributionAccess(
         "
         @saved="saved"
       />
-      <TagDialogShell
+      <MarketplaceDialog
         entity-type="critical_data_element"
         v-if="action"
         :title="`${cdeLabel(action)} CDE`"
@@ -459,7 +459,7 @@ const contributions = useContributionAccess(
           ><button class="tag-button tag-button--primary" :disabled="busy" @click="confirm">
             {{ busy ? 'Saving…' : `Confirm ${action}` }}
           </button></template
-        ></TagDialogShell
+        ></MarketplaceDialog
       >
     </template>
   </MarketplacePage>

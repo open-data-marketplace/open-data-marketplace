@@ -548,6 +548,17 @@ describe('DataProductConsumerDetail', () => {
     expect(wrapper.get('.certification-badge').text()).toContain('Not certified')
     expect(wrapper.get('.governance-card').text()).toContain('Published')
     expect(wrapper.find('.entity-icon-badge').exists()).toBe(true)
+    // Each description group directly pairs one named term with its value.
+    const pairs = wrapper.get('dl.data-product-metadata').element.children
+    expect(
+      Array.from(pairs, (group) => Array.from(group.children, (node) => node.tagName)),
+    ).toEqual(Array(4).fill(['DT', 'DD']))
+    expect(Array.from(pairs, (group) => group.querySelector('dt')?.textContent?.trim())).toEqual([
+      'Domain',
+      'Data product type',
+      'Update frequency',
+      'Last updated',
+    ])
     expect(wrapper.get('.data-product-metadata').text()).toContain('subject-oriented')
     expect(wrapper.get('.data-product-metadata').text()).toContain('daily')
     expect(wrapper.get('.data-product-metadata').text()).toContain('2026')

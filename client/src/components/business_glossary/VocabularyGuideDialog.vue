@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
-import TagDialogShell from '../tags/TagDialogShell.vue';
+import MarketplaceDialog from '../shared/MarketplaceDialog.vue';
 
 defineProps<{
   title: string;
@@ -14,7 +14,7 @@ const emit = defineEmits<{ close: [] }>();
 
 <template>
   <!-- Native modal rendering retains the workspace colors and shared focus/scroll behavior. -->
-  <TagDialogShell
+  <MarketplaceDialog
     class="vocabulary-guide-dialog"
     :class="[
       `vocabulary-guide-dialog--${tone ?? 'info'}`,
@@ -43,7 +43,7 @@ const emit = defineEmits<{ close: [] }>();
         Got it
       </button>
     </template>
-  </TagDialogShell>
+  </MarketplaceDialog>
 </template>
 
 <style scoped>

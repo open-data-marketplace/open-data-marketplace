@@ -75,9 +75,15 @@ const expandedAll = computed(
 );
 type DomainsView = 'map' | 'list';
 const viewPreferenceKey = 'marketplace.application-domains.view';
-const viewMode = ref<DomainsView>(
-  window.localStorage.getItem(viewPreferenceKey) === 'list' ? 'list' : 'map',
-);
+function preferredView(): DomainsView {
+  // Blocked preferences must not prevent browsing Application Domains.
+  try {
+    return window.localStorage.getItem(viewPreferenceKey) === 'list' ? 'list' : 'map';
+  } catch {
+    return 'map';
+  }
+}
+const viewMode = ref<DomainsView>(preferredView());
 const mapView = computed(() => viewMode.value === 'map');
 const parentNames = computed(
   () => new Map(domains.value.map((domain) => [domain.id, domain.name])),
@@ -321,7 +327,11 @@ function finishEditing() {
 function setViewMode(mode: DomainsView) {
   // Keep the map/list choice across visits without changing the route.
   viewMode.value = mode;
-  window.localStorage.setItem(viewPreferenceKey, mode);
+  try {
+    window.localStorage.setItem(viewPreferenceKey, mode);
+  } catch {
+    // The chosen view remains usable for this visit.
+  }
 }
 
 function startCreating(parentId: number | null = null) {

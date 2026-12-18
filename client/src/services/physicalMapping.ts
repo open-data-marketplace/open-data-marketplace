@@ -1,5 +1,5 @@
 import { request } from './auth'
-import { searchMappingAssetOptions } from './aiMapping'
+import { searchMappingAssetPage } from './aiMapping'
 import type { PhysicalAnalysisRead } from './generated/physical_analysis_read'
 import type { PhysicalSuggestionRead } from './generated/physical_suggestion_read'
 import type { PhysicalMappingRequest } from './generated/physical_mapping_request'
@@ -38,5 +38,6 @@ export function decidePhysicalMapping(
   )
 }
 export function searchPhysicalMappingAssets(id: number, query: string, signal?: AbortSignal) {
-  return searchMappingAssetOptions(`${root(id)}/available-assets`, query, signal)
+  // A logical model uses its own authorized asset scope.
+  return searchMappingAssetPage(`${root(id)}/available-assets`, query, signal)
 }
