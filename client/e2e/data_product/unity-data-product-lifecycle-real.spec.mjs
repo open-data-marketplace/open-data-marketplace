@@ -134,16 +134,29 @@ async function choose(id, label) {
   await page.getByRole('option', { name: new RegExp(`^${label}`) }).click()
 }
 
+async function signIn(loginPage, username, password) {
+  // Wait for the intended identity before navigating to authenticated pages or starting traces.
+  await loginPage.goto('/')
+  await loginPage.getByRole('button', { name: 'Sign in / Register' }).click()
+  await loginPage.getByLabel('Username', { exact: true }).fill(username)
+  await loginPage.getByLabel('Password', { exact: true }).fill(password)
+  const login = loginPage.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/auth/login') && response.request().method() === 'POST',
+  )
+  await loginPage.getByRole('button', { name: 'Sign in', exact: true }).click()
+  expect((await login).status()).toBe(200)
+  const session = await loginPage.request.get('/api/auth/session')
+  expect(session.ok()).toBe(true)
+  expect((await session.json()).username).toBe(username)
+}
+
 async function ownerAcknowledgement() {
   // The nominated owner accepts responsibility in a separate real authenticated browser session.
   const ownerContext = await context.browser().newContext({ baseURL: fixture.base_url })
   const ownerPage = await ownerContext.newPage()
   try {
-    await ownerPage.goto('/')
-    await ownerPage.getByRole('button', { name: 'Sign in / Register' }).click()
-    await ownerPage.getByLabel('Username', { exact: true }).fill(fixture.owner_username)
-    await ownerPage.getByLabel('Password', { exact: true }).fill(process.env.E2E_OWNER_PASSWORD)
-    await ownerPage.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await signIn(ownerPage, fixture.owner_username, process.env.E2E_OWNER_PASSWORD)
     await expect(ownerPage.getByRole('heading', { name: 'Discover trusted data' })).toBeVisible()
     await ownerContext.tracing.start({ screenshots: true, snapshots: true, sources: true })
     await ownerPage.goto('/#my-tasks')
@@ -202,11 +215,7 @@ test.beforeAll(async ({ browser }) => {
     if (response.status() >= 400)
       diagnostics.push({ type: 'http', url: response.url(), status: response.status() })
   })
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Sign in / Register' }).click()
-  await page.getByLabel('Username', { exact: true }).fill(process.env.E2E_USERNAME)
-  await page.getByLabel('Password', { exact: true }).fill(process.env.E2E_PASSWORD)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await signIn(page, process.env.E2E_USERNAME, process.env.E2E_PASSWORD)
   await expect(page.getByRole('heading', { name: 'Discover trusted data' })).toBeVisible()
   // Begin tracing after authentication so credentials never enter preserved artifacts.
 })
@@ -246,10 +255,12 @@ test.afterAll(async () => {
 test('01 Sign in and verify administrator navigation', async () => {
   // The preparatory UI login and this fresh login both establish the real administrator identity.
   expect((await get('/auth/session')).username).toBe(process.env.E2E_USERNAME)
-  await expect(page.getByRole('link', { name: 'Data Products', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Data products', exact: true })).toBeVisible()
   await screenshot('01-suite-sign-in')
   await page.goto(`/#admin/technical-metadata/source-systems/${fixture.source_id}`)
-  await expect(page.getByRole('heading', { name: 'Unity Catalog', exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: fixture.source_name ?? 'Unity Catalog', exact: true }),
+  ).toBeVisible()
 })
 test('02 Reuse Unity Catalog and test persisted connectivity', async () => {
   // Reuse avoids duplicating the existing local source and its discovered asset identities.
@@ -257,21 +268,24 @@ test('02 Reuse Unity Catalog and test persisted connectivity', async () => {
   await page.getByRole('button', { name: 'Test connection', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Connection successful' })).toBeVisible()
   const connection = await get(`${sourcePath}/connection`)
-  expect(connection.port).toBe(8081)
+  expect(connection.port).toBe(Number(new URL(fixture.unity_url).port))
   expect(connection.last_connection_test_status).toBe('succeeded')
   save('comparisons/connection-reverified.json', connection)
   await screenshot('02-suite-connected')
 })
 test('03 Verify UI-published banking glob mapping after reload', async () => {
-  // The preparatory UI changed bank* to banking_*; verify its executable policy and displayed rule.
-  await page.goto(`/#admin/technical-metadata/source-systems/${fixture.source_id}/settings`)
-  await page.getByText('View published rules (6)', { exact: true }).click()
-  await expect(page.getByText(/Bank · catalog · glob “banking_\*” · domain/)).toBeVisible()
+  // Verify the exact Banking mapping for this fixture without relying on unrelated shared rules.
+  const pattern = fixture.domain_pattern ?? 'banking_*'
   const policies = await get(`${sourcePath}/scan-policies`)
-  const rule = policies
-    .find((p) => p.status === 'published')
-    .domain_rules.find((r) => r.pattern === 'banking_*')
-  expect(rule).toMatchObject({ kind: 'catalog', match: 'glob', domain_id: 7 })
+  const published = policies.find((policy) => policy.status === 'published')
+  const rule = published.domain_rules.find((entry) => entry.pattern === pattern)
+  expect(rule).toMatchObject({ kind: 'catalog', match: 'glob', domain_id: fixture.domain_id ?? 7 })
+  await page.goto(`/#admin/technical-metadata/source-systems/${fixture.source_id}/settings`)
+  const ruleCount = published.scope_rules.length + published.domain_rules.length
+  await page.getByText(`View published rules (${ruleCount})`, { exact: true }).click()
+  await expect(
+    page.getByText(`Bank · catalog · glob “${pattern}” · domain`, { exact: true }),
+  ).toBeVisible()
   await screenshot('03-suite-persisted-mapping')
 })
 test('04 Reconcile the UI-triggered initial scan', async () => {
@@ -279,6 +293,10 @@ test('04 Reconcile the UI-triggered initial scan', async () => {
   const before = await inventory()
   save('comparisons/marketplace-before.json', before)
   const run = await scan('04-initial')
+  expect(run.scope_json).toMatchObject({
+    effective: { include_columns: true },
+    requested: { include_relationships: true },
+  })
   const after = await inventory()
   save('comparisons/marketplace-after-initial.json', after)
   const counts = Object.fromEntries(
@@ -305,7 +323,7 @@ test('04 Reconcile the UI-triggered initial scan', async () => {
     sourceTables.map((t) => t.table_id).sort(),
   )
   await page.goto('/#assets')
-  await page.getByLabel('Search data assets', { exact: true }).fill(fixture.schema)
+  await page.getByLabel('Search data assets', { exact: true }).fill(fixture.original_table)
   await expect(page.getByText(fixture.original_table, { exact: true })).toBeVisible()
   await screenshot('05-discovered-test-assets')
   expect.soft(run.status, 'Scan acceptance requires a successful terminal result').toBe('succeeded')
@@ -322,7 +340,10 @@ test('05 Create, acknowledge ownership and publish immutable v1.0.0 through UI',
   await page.locator('input[type=radio][value=false]').check()
   await page.locator('#data-product-owner').click()
   await page.getByRole('searchbox', { name: 'Search people...' }).fill(fixture.owner_username)
-  await page.getByRole('option', { name: /Giulia Romano/ }).click()
+  await page
+    .getByRole('option')
+    .filter({ hasText: fixture.owner_name ?? 'Giulia Romano' })
+    .click()
   await page.getByRole('button', { name: 'Add data assets', exact: true }).click()
   await page.getByLabel('Search data assets', { exact: true }).fill(fixture.table_prefix)
   for (const name of fixture.initial_tables)
@@ -347,7 +368,11 @@ test('05 Create, acknowledge ownership and publish immutable v1.0.0 through UI',
   productPath = `/data-products/${draft.id}`
   writeFileSync(manifest, JSON.stringify(fixture, null, 2))
   save('baselines/product-created.json', draft)
-  expect(draft.ownership_acknowledged).toBe(false)
+  expect(draft).toMatchObject({
+    status: 'build',
+    ownership_acknowledged: false,
+    current_published_version: null,
+  })
   await page.goto(`/#products/${draft.id}/edit`)
   await choose('data-product-status', 'Published')
   await page.locator('.data-product-editor__save').click()
@@ -355,19 +380,47 @@ test('05 Create, acknowledge ownership and publish immutable v1.0.0 through UI',
   await screenshot('07-ownership-required')
   expect((await get(`${productPath}/release-summaries`)).total).toBe(0)
   await ownerAcknowledgement()
-  save('baselines/ownership-acknowledged.json', await get(productPath))
+  const acknowledged = await get(productPath)
+  expect(acknowledged.ownership_acknowledged).toBe(true)
+  save('baselines/ownership-acknowledged.json', acknowledged)
   await page.reload()
   await choose('data-product-status', 'Published')
+  // The ownership task is complete, but only a successful publication can finish this scenario.
+  const publication = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`${productPath}/ui-updates`) && response.request().method() === 'PUT',
+  )
   await page.locator('.data-product-editor__save').click()
+  const published = await publication
+  const publicationBody = await published.json()
+  save('logs/05-publication-response.json', { status: published.status(), body: publicationBody })
+  expect(published.request().postDataJSON()).toMatchObject({ status: 'published' })
+  expect(published.status(), JSON.stringify(publicationBody)).toBe(200)
+  expect(publicationBody).toMatchObject({
+    id: draft.id,
+    status: 'published',
+    current_published_version: '1.0.0',
+  })
   await expect(page).toHaveURL(/#products$/)
   await detail('1.0.0')
+  await page.reload()
+  await expect(page.locator('.product-version-badge')).toHaveText('v1.0.0')
   const product = await get(productPath)
   expect(product).toMatchObject({
     status: 'published',
     ownership_acknowledged: true,
-    data_product_owner_id: 99,
+    data_product_owner_id: fixture.owner_id ?? 99,
+    current_published_version: '1.0.0',
   })
+  const history = await get(`${productPath}/release-summaries`)
+  expect(history.total).toBe(1)
+  expect(history.items).toMatchObject([{ data_product_id: product.id, version: '1.0.0' }])
   const release = await get(`${productPath}/releases/1.0.0`)
+  expect(release).toMatchObject({
+    id: history.items[0].id,
+    data_product_id: product.id,
+    version: '1.0.0',
+  })
   expect(
     Object.values(release.schema_snapshot.elements).filter((e) => e.kind === 'column'),
   ).toHaveLength(16)
@@ -390,6 +443,7 @@ test('05 Create, acknowledge ownership and publish immutable v1.0.0 through UI',
 })
 test('06 Description-only UI update publishes v1.0.1', async () => {
   // An ordinary description save must publish only a patch and retain the original schema.
+  test.skip(!existsSync(join(root, 'baselines/1.0.0-release.json')), 'Requires Published v1.0.0.')
   await page.goto(`/#products/${fixture.product_id}/edit`)
   await page.locator('#data-product-definition').fill(fixture.revised_description)
   await page.locator('.data-product-editor__save').click()
@@ -411,6 +465,7 @@ test('06 Description-only UI update publishes v1.0.1', async () => {
 })
 test('07 Add a scanned table and publish v1.1.0 through validation', async () => {
   // Existing memberships stay pinned while the explicit third output is staged and reviewed.
+  test.skip(!existsSync(join(root, 'baselines/1.0.1-release.json')), 'Requires Published v1.0.1.')
   await page.goto(`/#products/${fixture.product_id}/edit`)
   await page.getByRole('button', { name: /Manage data assets/ }).click()
   await page.getByRole('button', { name: 'Add data assets', exact: true }).click()
@@ -453,6 +508,7 @@ test('07 Add a scanned table and publish v1.1.0 through validation', async () =>
 })
 test('08 Rename the source table and detect Broken without rewriting v1.1.0', async () => {
   // A real provider-preserving rename changes the published locator while retaining the Asset link.
+  test.skip(!existsSync(join(root, 'baselines/1.1.0-release.json')), 'Requires Published v1.1.0.')
   const actualVersion = (await get(productPath)).current_published_version
   save('baselines/before-breaking-product.json', await get(productPath))
   // Keep the required-version assertion while continuing independent drift checks on the available release.

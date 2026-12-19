@@ -30,7 +30,7 @@ Do not merely inspect the code or write tests. Actually run the tests, interact 
 The environment consists of:
 
 - Marketplace frontend: Vue 3, TypeScript, Vite.
-- Marketplace backend: FastAPI, SQLAlchemy, MySQL.
+- Marketplace backend: FastAPI, SQLAlchemy, PostgreSQL.
 - Local Unity Catalog server and UI.
 - Playwright for browser automation.
 
@@ -85,6 +85,12 @@ Before testing, verify:
 - At least one Banking Data Domain.
 - Sufficient permissions to register Source Systems, manage mapping rules, and publish Data Products.
 - The existence of suitable `banking_*` catalogs or schemas in Unity Catalog.
+
+For the direct, authorization-disabled OSS Unity Catalog fixture on loopback,
+set `UNITY_CATALOG_HTTP_AUTHORITATIVE_OSS_PORT` to the actual fixture port in
+the isolated Marketplace worker environment. Follow the
+[local fixture inventory guidance](../unity-catalog.md#reconciliation-against-the-local-fixture)
+so that publication can use complete column discovery from that source.
 
 The intended mapping pattern is `banking_*`. Inspect the actual catalog names and mapping-rule semantics before configuring the rule. Do not silently use the misspelled `bainking_*` pattern unless that is genuinely the name of the test data.
 
@@ -264,12 +270,12 @@ Validate asset identity and membership, not only numerical counts.
 4. Complete mandatory metadata.
 5. Assign a valid Data Product Owner.
 6. Select at least two newly scanned tables, preferably from the same schema.
-7. Save the Data Product.
-8. Verify its assets and metadata.
-9. Start the publication workflow.
-10. Explicitly acknowledge ownership and any required publication responsibilities.
-11. Complete publication.
-12. Open the published Data Product.
+7. Save the Data Product in Build while the nominated owner reviews the ownership task.
+8. Verify the selected assets and metadata. Confirm the scan completed column discovery and recorded table-to-column relationships for those assets.
+9. Have the nominated owner acknowledge ownership in **My tasks** and confirm the acknowledgement persisted.
+10. Reopen the Data Product editor, select **Published** in the status field, and save.
+11. Verify that the publication request succeeds and returns status `published` with current version `1.0.0`.
+12. Reload the Data Product. Verify the visible v1.0.0 badge, persisted Published status and exactly one release in history.
 13. Inspect the generated ODPS YAML.
 14. Inspect the stored publication baseline.
 
@@ -278,9 +284,9 @@ Validate asset identity and membership, not only numerical counts.
 - [ ] Data Product creation succeeds.
 - [ ] Selected scanned assets are linked correctly.
 - [ ] Ownership acknowledgement is required and recorded.
-- [ ] Publication succeeds only after required validation.
-- [ ] Status is Published.
-- [ ] Version is `1.0.0`.
+- [ ] The publication request succeeds after the required validation.
+- [ ] The reloaded Data Product has status `published` and current published version `1.0.0`.
+- [ ] Release history contains exactly one release and it belongs to this Data Product at version `1.0.0`.
 - [ ] ODPS YAML is generated and valid.
 - [ ] ODPS YAML contains correct asset references.
 - [ ] Schema definitions match the actual scanned tables, including columns and data types where represented by the ODPS contract.
@@ -313,6 +319,11 @@ Confirm that the stored baseline represents the published schema and can be used
 Record baseline identity, timestamp, version, and a content hash where available.
 
 **Expected result:** Published Data Product `1.0.0` with valid ODPS YAML and baseline.
+
+Treat an HTTP 422, a product still in Build, or an empty release history as a
+failed Scenario 5. Capture the validation response and the saved status. A
+completed ownership task is an intermediate milestone. Scenarios 6 through 9
+require the successfully published baseline.
 
 **Evidence:** Product details, asset selection, ownership acknowledgement, published version, YAML, and baseline.
 
