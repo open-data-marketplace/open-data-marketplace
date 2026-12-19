@@ -688,6 +688,7 @@ def _references(
 
 
 def issue_list_item(db: Session, actor: IssueActor, issue: DataIssue) -> IssueListItem:
+    # Keep the saved update instant intact when an issue is read or returned by a command.
     owner, domain, _reporter = _references(db, issue)
     primary = next((row for row in issue.subjects if row.role == "PRIMARY"), None)
     return IssueListItem(
@@ -704,7 +705,7 @@ def issue_list_item(db: Session, actor: IssueActor, issue: DataIssue) -> IssueLi
         primary_subject=subject_read(db, actor, primary) if primary else None,
         target_at=api_time(issue.target_at),
         created_at=api_time_required(issue.created_at),
-        updated_at=api_time_required(issue.updated_at).replace(microsecond=0),
+        updated_at=api_time_required(issue.updated_at),
         blocked=issue.blocked_reason is not None,
         overdue=issue.target_at is not None
         and issue.target_at < now_utc()
@@ -2745,7 +2746,7 @@ def _page_items(
                 primary_subject=primary_read,
                 target_at=api_time(issue.target_at),
                 created_at=api_time_required(issue.created_at),
-                updated_at=api_time_required(issue.updated_at).replace(microsecond=0),
+                updated_at=api_time_required(issue.updated_at),
                 blocked=issue.blocked_reason is not None,
                 overdue=issue.target_at is not None
                 and issue.target_at < now_utc()

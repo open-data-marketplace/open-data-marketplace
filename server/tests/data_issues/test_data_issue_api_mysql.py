@@ -1541,6 +1541,28 @@ def test_reporting_visibility_and_filtered_results(world: World) -> None:
     assert world.client.get("/data-issues").json()["total"] == 0
 
 
+def test_issue_detail_and_list_preserve_update_timestamp_precision(
+    world: World,
+) -> None:
+    # Closely spaced changes can occur in the same second, so both views expose the saved instant.
+    issue = report(world)
+    persisted = world.db.scalar(
+        select(DataIssue.updated_at).where(DataIssue.id == issue["id"])
+    )
+    assert persisted is not None
+    expected = persisted.replace(tzinfo=UTC)
+    assert datetime.fromisoformat(issue["updated_at"]) == expected
+
+    detail = world.client.get(f"/data-issues/{issue['id']}")
+    assert detail.status_code == 200, detail.text
+    assert datetime.fromisoformat(detail.json()["updated_at"]) == expected
+
+    listing = world.client.get("/data-issues", params={"sort": "updated"})
+    assert listing.status_code == 200, listing.text
+    listed = next(row for row in listing.json()["items"] if row["id"] == issue["id"])
+    assert datetime.fromisoformat(listed["updated_at"]) == expected
+
+
 def test_asset_reporting_uses_source_domains_and_links_application_context(
     world: World,
 ) -> None:
