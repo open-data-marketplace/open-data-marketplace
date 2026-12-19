@@ -296,7 +296,9 @@ corresponding incoming view on T1.
    **Save changes**.
 3. Reload T2 and verify the updated definition and saved relationship.
 4. Open **Revision history**. Use **Version 1** to open its revision changes
-   comparison and verify that the displayed pair is v1 → v2, as requested.
+   comparison. Verify that v1 → v2 lists the outgoing T2 → T1 relationship
+   under **Term relationships**, with its predicate and target. Verify that the
+   comparison response includes the same relationship ID in the added list.
 5. Separately compare the adjacent revisions immediately before and after this
    definition edit. Relationship publication in scenario 5 normally already
    created v2, making this edit v3. In that case, also open v2 → v3 and verify the
@@ -306,7 +308,7 @@ corresponding incoming view on T1.
 **Acceptance criteria**
 
 - [ ] The updated definition persists, while the relationship and other fields remain correct.
-- [ ] v1 → v2 opens and accurately describes its historical changes.
+- [ ] v1 → v2 shows the relationship added in v2 in the dialog and comparison API.
 - [ ] The definition edit appears in its actual adjacent revision comparison.
 - [ ] The previous definition remains available in the earlier immutable revision.
 - [ ] Revision IDs and revision numbers are not confused with the stable Term ID.

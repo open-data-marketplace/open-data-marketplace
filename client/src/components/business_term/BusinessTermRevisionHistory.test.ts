@@ -114,6 +114,39 @@ describe('BusinessTermRevisionHistory', () => {
     expect(panelText()).not.toContain('Editor not recorded')
   })
 
+  it('shows a relationship-only revision as a change with its predicate and target', async () => {
+    // Publishing an assertion can leave every text field unchanged.
+    comparisonMock.mockResolvedValue({
+      ...mockupComparison,
+      newer: compared(12, 2, 'published'),
+      definition: null,
+      data_product_relationships: { available: true, added: [], removed: [] },
+      term_relationships: {
+        available: true,
+        added: [
+          {
+            id: 21,
+            relationship_type_id: 3,
+            type_label: 'Related to',
+            object_term_id: 9,
+            object_name: 'Customer',
+            is_critical: false,
+          },
+        ],
+        removed: [],
+      },
+      changed_field_count: 1,
+    })
+    const wrapper = mountHistory()
+    await wrapper.findAll('button.business-term-history__version')[1].trigger('click')
+    await flushPromises()
+
+    expect(panelText()).toContain('Term relationships')
+    expect(panelText()).toContain('Added: Related to Customer')
+    expect(panelText()).toContain('1 field changed')
+    expect(panelText()).not.toContain('No changes between these revisions.')
+  })
+
   it('pins on click and closes with Escape, returning focus to the version', async () => {
     comparisonMock.mockResolvedValue(mockupComparison)
     const wrapper = mountHistory()

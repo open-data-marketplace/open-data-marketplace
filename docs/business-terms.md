@@ -465,7 +465,7 @@ If the application reports that someone else changed the term, reload it and rev
 
 ### Compare a revision with the next one
 
-In **Revision history**, hover over or focus an older version to preview a **Revision changes** card that compares it with the next revision you are allowed to see. For example, Version 1 is compared with Version 2 even when Version 3 exists. Click the version, or press Enter or Space, to keep the card open. Close it with the X button, Escape, or a click outside. The card shows only changed fields: a word-level description comparison, other changed fields, and added or removed Data Product links.
+In **Revision history**, hover over or focus an older version to preview a **Revision changes** card that compares it with the next revision you are allowed to see. For example, Version 1 is compared with Version 2 even when Version 3 exists. Click the version, or press Enter or Space, to keep the card open. Close it with the X button, Escape, or a click outside. The card shows changed text and properties, added or removed outgoing Term relationships, and added or removed Data Product links.
 
 The comparison is read from stored revision snapshots through `GET /business-terms/{term_id}/revisions/{revision_id}/comparison`, and never from the term's current values. Readers without maintenance permission compare only published revisions. Unpublished drafts are not disclosed to them and return Not Found. Data Product links are rebuilt from the revision in which each link was introduced or retired. In these cases the card states that link history is unavailable rather than guessing:
 
@@ -473,7 +473,7 @@ The comparison is read from stored revision snapshots through `GET /business-ter
 * links created before revision tracking existed;
 * earlier intervals overwritten when a product was removed and linked again.
 
-Product names are the current names, and links to deleted products are no longer part of the history.
+An outgoing Term relationship belongs to the revision of its subject. Its recorded introduction and retirement determine when it appears in the comparison. The card labels it using the current predicate and target name, subject to relationship visibility. Product links likewise use current Product names, and links to deleted products are no longer part of the history.
 
 ### Discard a working draft
 

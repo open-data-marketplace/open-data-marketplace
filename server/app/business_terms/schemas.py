@@ -391,6 +391,26 @@ class DataProductRelationshipChanges(BaseModel):
     removed: list[DataProductReference] = Field(default_factory=list)
 
 
+class TermRelationshipReference(BaseModel):
+    """A directed assertion identified by its stable row and labelled for review."""
+
+    id: int
+    relationship_type_id: int
+    type_label: str
+    object_term_id: int
+    object_name: str
+    is_critical: bool
+
+
+class TermRelationshipChanges(BaseModel):
+    """Outgoing Term relationships added or removed between review revisions."""
+
+    available: bool
+    unavailable_reason: str | None = None
+    added: list[TermRelationshipReference] = Field(default_factory=list)
+    removed: list[TermRelationshipReference] = Field(default_factory=list)
+
+
 class RevisionComparisonResponse(BaseModel):
     """Changes from one revision to the next revision the caller may read."""
 
@@ -402,4 +422,5 @@ class RevisionComparisonResponse(BaseModel):
     kind: TextFieldChange | None = None
     properties: list[PropertyChange]
     data_product_relationships: DataProductRelationshipChanges | None
+    term_relationships: TermRelationshipChanges | None = None
     changed_field_count: int

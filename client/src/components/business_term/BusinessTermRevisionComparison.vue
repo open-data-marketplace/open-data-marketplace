@@ -94,14 +94,27 @@ const fields = computed<FieldDiff[]>(() => {
   return result.map((field) => ({ ...field, segments: withPlainLineBreaks(field.segments) }));
 });
 
-// Relationship changes appear only when something changed or history is incomplete.
+// Both kinds of relationship use the same accessible added and removed labels.
 const relationships = computed(() => {
-  const changes = props.comparison?.data_product_relationships;
-  if (!changes) return null;
-  const added = changes.added ?? [];
-  const removed = changes.removed ?? [];
-  if (changes.available && !added.length && !removed.length) return null;
-  return { ...changes, added, removed };
+  const comparison = props.comparison;
+  const sections = [
+    { title: 'Term relationships', changes: comparison?.term_relationships },
+    { title: 'Data product relationships', changes: comparison?.data_product_relationships },
+  ];
+  return sections.flatMap(({ title, changes }) => {
+    if (!changes) return [];
+    // Term relationships show the predicate and target in the direction recorded by this Term.
+    const label = (item: NonNullable<typeof changes.added>[number]) =>
+      'object_name' in item
+        ? `${item.type_label} ${item.object_name}${item.is_critical ? ' (Critical)' : ''}`
+        : item.name;
+    const added = (changes.added ?? []).map((item) => ({ id: item.id, label: label(item) }));
+    const removed = (changes.removed ?? []).map((item) => ({ id: item.id, label: label(item) }));
+    if (changes.available && !added.length && !removed.length) return [];
+    return [
+      { title, available: changes.available, reason: changes.unavailable_reason, added, removed },
+    ];
+  });
 });
 
 const countLabel = computed(() => {
@@ -109,7 +122,7 @@ const countLabel = computed(() => {
   return `${count} ${count === 1 ? 'field' : 'fields'} changed`;
 });
 const unchanged = computed(
-  () => !!props.comparison?.newer && !fields.value.length && !relationships.value,
+  () => !!props.comparison?.newer && !fields.value.length && !relationships.value.length,
 );
 </script>
 
@@ -193,29 +206,30 @@ const unchanged = computed(
         </section>
 
         <section
-          v-if="relationships"
+          v-for="section in relationships"
+          :key="section.title"
           class="revision-comparison__section"
-          aria-label="Data product relationships"
+          :aria-label="section.title"
         >
-          <h3>Data product relationships</h3>
-          <p v-if="!relationships.available" class="revision-comparison__unavailable">
-            {{ relationships.unavailable_reason || 'Relationship history is unavailable.' }}
+          <h3>{{ section.title }}</h3>
+          <p v-if="!section.available" class="revision-comparison__unavailable">
+            {{ section.reason || 'Relationship history is unavailable.' }}
           </p>
           <ul v-else class="revision-comparison__chips">
             <li
-              v-for="product in relationships.removed"
-              :key="`removed-${product.id}`"
+              v-for="item in section.removed"
+              :key="`removed-${item.id}`"
               class="revision-comparison__chip revision-comparison__chip--removed"
             >
               <Minus aria-hidden="true" /><span class="sr-only">Removed: </span
-              ><del>{{ product.name }}</del>
+              ><del>{{ item.label }}</del>
             </li>
             <li
-              v-for="product in relationships.added"
-              :key="`added-${product.id}`"
+              v-for="item in section.added"
+              :key="`added-${item.id}`"
               class="revision-comparison__chip revision-comparison__chip--added"
             >
-              <Plus aria-hidden="true" /><span class="sr-only">Added: </span>{{ product.name }}
+              <Plus aria-hidden="true" /><span class="sr-only">Added: </span>{{ item.label }}
             </li>
           </ul>
         </section>

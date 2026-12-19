@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 
 from app.data_products.model import DataProduct, DataProductBusinessTerm
 from app.domains.model import Domain
+from app.glossaries.model import Glossary
 from tests.business_terms.test_business_term_revisions_mysql import (
     World,
     client,
@@ -87,6 +88,133 @@ def revisions(term_id: int) -> dict[int, int]:
 
 def compare(term_id: int, revision_id: int):
     return client.get(f"/business-terms/{term_id}/revisions/{revision_id}/comparison")
+
+
+def relate(glossary_id: int, term_id: int, target_id: int) -> dict:
+    # Create a governed predicate and propose one outgoing relationship in the normal API.
+    predicate = client.post(
+        f"/glossaries/{glossary_id}/relationship-types",
+        json={
+            "key": "related_to",
+            "label": "Related to",
+            "description": "Related concept",
+        },
+    )
+    assert predicate.status_code == 201, predicate.text
+    response = client.post(
+        f"/business-terms/{term_id}/relationships",
+        json={
+            "relationship_type_id": predicate.json()["id"],
+            "object_term_id": target_id,
+        },
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_comparison_keeps_relationship_and_definition_in_their_own_revisions(
+    world,
+) -> None:
+    # A relationship-only publication precedes a definition edit on the same Term.
+    term_id = create_term(
+        world,
+        world.glossary_a,
+        "Service request",
+        definition=V1_DEFINITION,
+        status="published",
+    ).json()["id"]
+    target_id = create_term(
+        world, world.glossary_a, "Customer", status="published"
+    ).json()["id"]
+    relationship = relate(world.glossary_a, term_id, target_id)
+    added = {
+        "id": relationship["id"],
+        "relationship_type_id": relationship["relationship_type_id"],
+        "type_label": "Related to",
+        "object_term_id": target_id,
+        "object_name": "Customer",
+        "is_critical": False,
+    }
+    publish(term_id)
+    current = client.get(f"/business-terms/{term_id}")
+    assert (
+        save_draft(
+            term_id,
+            current.headers["ETag"],
+            name="Service request",
+            definition=V2_DEFINITION,
+        ).status_code
+        == 200
+    )
+    publish(term_id)
+    ids = revisions(term_id)
+
+    # Published history remains correct even after the definition changes again.
+    world.act_as(world.other)
+    first = compare(term_id, ids[1]).json()
+    assert first["definition"] is None
+    assert first["term_relationships"] == {
+        "available": True,
+        "unavailable_reason": None,
+        "added": [added],
+        "removed": [],
+    }
+    assert first["changed_field_count"] == 1
+    second = compare(term_id, ids[2]).json()
+    assert second["definition"] == {"before": V1_DEFINITION, "after": V2_DEFINITION}
+    assert (
+        second["term_relationships"]["added"]
+        == second["term_relationships"]["removed"]
+        == []
+    )
+    assert second["changed_field_count"] == 1
+
+    # Record the same assertion's retirement without losing the revision that introduced it.
+    world.act_as(world.owner)
+    path = f"/business-terms/{term_id}/relationships/{relationship['id']}"
+    current = client.get(path)
+    response = client.post(
+        f"{path}/retire", headers={"If-Match": current.headers["ETag"]}
+    )
+    assert response.status_code == 200, response.text
+    assert compare(term_id, ids[3]).json()["term_relationships"]["removed"] == [added]
+    publish(term_id)
+    retired = compare(term_id, ids[3]).json()
+    assert retired["term_relationships"]["removed"] == [added]
+    assert retired["changed_field_count"] == 1
+    assert compare(term_id, ids[1]).json()["term_relationships"]["added"] == [added]
+
+
+def test_comparison_preserves_private_relationship_target_visibility(world, db) -> None:
+    # Publishing on a public subject must not disclose a target in a private Glossary.
+    source = db.get_one(Glossary, world.glossary_a)
+    source.allow_outgoing_cross_glossary_relationships = True
+    target = db.get_one(Glossary, world.glossary_b)
+    target.allow_incoming_cross_glossary_relationships = True
+    target.status = "private"
+    db.commit()
+    term_id = create_term(
+        world, source.id, "Public subject", status="published"
+    ).json()["id"]
+    target_id = create_term(
+        world, target.id, "Confidential target", status="published"
+    ).json()["id"]
+    relate(source.id, term_id, target_id)
+    publish(term_id)
+    revision_id = revisions(term_id)[1]
+    assert (
+        compare(term_id, revision_id).json()["term_relationships"]["added"][0][
+            "object_term_id"
+        ]
+        == target_id
+    )
+
+    world.act_as(world.other)
+    comparison = compare(term_id, revision_id)
+    assert comparison.status_code == 200, comparison.text
+    assert comparison.json()["term_relationships"]["added"] == []
+    assert comparison.json()["changed_field_count"] == 0
+    assert "Confidential target" not in comparison.text
 
 
 def application_term(db, world: World) -> tuple[int, int]:

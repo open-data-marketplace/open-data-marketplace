@@ -249,6 +249,61 @@ test.describe('business term revision comparison', () => {
     await expect(card).toContainText('No later revision to compare.')
   })
 
+  for (const [width, height, theme] of [
+    [1287, 768, 'light'],
+    [390, 844, 'dark'],
+  ]) {
+    test(`shows relationship-only changes at ${width}px in ${theme} mode`, async ({
+      page,
+    }, testInfo) => {
+      // The historical relationship delta can be the only change in a publication.
+      await page.setViewportSize({ width, height })
+      await openTerm(page, {
+        theme,
+        comparisons: {
+          301: {
+            ...mockupComparison,
+            newer: { ...version2, state: 'published' },
+            definition: null,
+            data_product_relationships: null,
+            term_relationships: {
+              available: true,
+              added: [
+                {
+                  id: 21,
+                  relationship_type_id: 3,
+                  type_label: 'Related to',
+                  object_term_id: 9,
+                  object_name: 'Customer service request fulfilment and completion',
+                  is_critical: false,
+                },
+              ],
+              removed: [],
+            },
+            changed_field_count: 1,
+          },
+        },
+      })
+      const version = versionButton(page, 1)
+      await version.click()
+      const card = popover(page)
+      await expect(card.getByRole('region', { name: 'Term relationships' })).toContainText(
+        'Added: Related to Customer service request fulfilment and completion',
+      )
+      await expect(card).toContainText('1 field changed')
+      await expect(card.getByText('No changes between these revisions.')).toHaveCount(0)
+      const box = await card.boundingBox()
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(width)
+      await page.screenshot({
+        path: testInfo.outputPath(`term-relationship-${width}-${theme}.png`),
+      })
+      await page.keyboard.press('Escape')
+      await expect(card).toBeHidden()
+      await expect(version).toBeFocused()
+    })
+  }
+
   test('supports keyboard preview and Enter or Space pinning', async ({ page }) => {
     await openTerm(page)
     const card = popover(page)

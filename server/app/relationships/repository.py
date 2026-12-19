@@ -363,3 +363,18 @@ def list_for_revision(
         .order_by(BusinessTermRelationship.id)
     )
     return [tuple(row) for row in db.execute(statement)]  # type: ignore[misc]
+
+
+def outgoing_history(
+    db: Session, term_id: int, user: Principal
+) -> list[RelationshipRow]:
+    # The subject owns the review history, and both endpoints keep their ordinary visibility rules.
+    statement = (
+        _base_select()
+        .where(
+            BusinessTermRelationship.subject_term_id == term_id,
+            _visible(user, include_retired=True),
+        )
+        .order_by(BusinessTermRelationship.id)
+    )
+    return [tuple(row) for row in db.execute(statement)]  # type: ignore[misc]

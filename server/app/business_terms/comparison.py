@@ -1,7 +1,7 @@
 """Compare a Business Term revision with the next revision a reader may see.
 
-Native comparisons use immutable snapshots and recorded Data Product link
-intervals. Context-only review packages explicitly identify their current shared
+Native comparisons use immutable snapshots and recorded relationship intervals.
+Context-only review packages explicitly identify their current shared
 display labels, which are not historical semantic snapshots.
 """
 
@@ -23,9 +23,13 @@ from app.business_terms.schemas import (
     PropertyChange,
     RevisionComparisonResponse,
     RevisionEditor,
+    TermRelationshipChanges,
+    TermRelationshipReference,
     TextFieldChange,
 )
 from app.data_products.model import DataProduct, DataProductBusinessTerm
+from app.relationships import repository as relationship_repository
+from app.relationships.models.relationship import BusinessTermRelationship
 from app.users.model import User
 
 UNCAPTURED_DRAFT = (
@@ -34,6 +38,9 @@ UNCAPTURED_DRAFT = (
 )
 UNCAPTURED_LEGACY = (
     "Data product relationship history was not fully recorded for this revision."
+)
+UNCAPTURED_TERM_RELATIONSHIPS = (
+    "Term relationship history was not fully recorded for this revision."
 )
 
 
@@ -233,6 +240,83 @@ def _relationship_changes(
     )
 
 
+def _term_relationship_membership(
+    term: BusinessTerm,
+    revision: BusinessTermRevision,
+    relationships: list[BusinessTermRelationship],
+    numbers: dict[int, int],
+) -> set[int] | None:
+    # The live working revision includes proposals and excludes pending retirements.
+    if revision.id == term.working_revision_id:
+        return {
+            row.id
+            for row in relationships
+            if row.state == "draft"
+            or (row.state == "published" and not row.pending_retirement)
+        }
+    if revision.id == term.published_revision_id:
+        return {row.id for row in relationships if row.state == "published"}
+    if revision.published_at is None:
+        return None
+
+    # Published membership starts at introduction and stops at retirement.
+    present: set[int] = set()
+    for row in relationships:
+        if row.state == "draft":
+            continue
+        introduced = numbers.get(row.introduced_revision_id or 0)
+        if introduced is None:
+            return None
+        if introduced > revision.revision_number:
+            continue
+        retired = numbers.get(row.retired_revision_id or 0)
+        if row.state == "retired" and retired is None:
+            return None
+        if retired is None or retired > revision.revision_number:
+            present.add(row.id)
+    return present
+
+
+def _term_relationship_changes(
+    db: Session,
+    term: BusinessTerm,
+    older: BusinessTermRevision,
+    newer: BusinessTermRevision,
+    history: list[BusinessTermRevision],
+    actor: User,
+) -> TermRelationshipChanges:
+    # Stable assertion IDs distinguish a reviewed replacement from an unchanged relationship.
+    rows = relationship_repository.outgoing_history(db, term.id, actor)
+    relationships = [row[0] for row in rows]
+    numbers = {revision.id: revision.revision_number for revision in history}
+    before = _term_relationship_membership(term, older, relationships, numbers)
+    after = _term_relationship_membership(term, newer, relationships, numbers)
+    if before is None or after is None:
+        return TermRelationshipChanges(
+            available=False, unavailable_reason=UNCAPTURED_TERM_RELATIONSHIPS
+        )
+    added = after - before
+    removed = before - after
+    # Endpoint names and predicate labels use the same readable catalogue rows as the relationship view.
+    references = {
+        row.id: TermRelationshipReference(
+            id=row.id,
+            relationship_type_id=predicate.id,
+            type_label=predicate.label,
+            object_term_id=target.id,
+            object_name=target.name,
+            is_critical=row.is_critical,
+        )
+        for row, _subject, target, predicate in rows
+        if row.id in added or row.id in removed
+    }
+    return TermRelationshipChanges(
+        available=True,
+        added=[references[identity] for identity in sorted(added)],
+        removed=[references[identity] for identity in sorted(removed)],
+    )
+
+
 def compare_with_next_revision(
     db: Session, term_id: int, revision_id: int, actor: User
 ) -> RevisionComparisonResponse:
@@ -286,7 +370,9 @@ def compare_with_next_revision(
     )
     properties = _property_changes(db, older, newer)
     relationships = _relationship_changes(db, term, older, newer, history)
-    relationship_changed = bool(relationships.added or relationships.removed)
+    term_relationships = _term_relationship_changes(
+        db, term, older, newer, history, actor
+    )
     return RevisionComparisonResponse(
         business_term_id=term.id,
         older=_compared(db, older),
@@ -296,9 +382,11 @@ def compare_with_next_revision(
         kind=kind,
         properties=properties,
         data_product_relationships=relationships,
+        term_relationships=term_relationships,
         changed_field_count=(name is not None)
         + (kind is not None)
         + (definition is not None)
         + len(properties)
-        + relationship_changed,
+        + bool(relationships.added or relationships.removed)
+        + bool(term_relationships.added or term_relationships.removed),
     )
