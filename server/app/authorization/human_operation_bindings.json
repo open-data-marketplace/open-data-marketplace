@@ -791,6 +791,7 @@
       "delete_domain"
     ],
     "can_read_data_domain_admin_inventory": [
+      "domain_editor_counts",
       "domain_statistics",
       "list_managed_domains"
     ],

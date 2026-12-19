@@ -74,6 +74,12 @@ def test_new_human_handlers_cannot_receive_generic_authorization_documentation()
         operation_access("app.future.router", "unreviewed", "GET", "/future")
 
 
+def test_domain_editor_counts_require_the_same_admin_inventory_access_as_statistics():
+    # Both views include private and draft records, even when limited to one Domain.
+    for path in ("/admin/domain-statistics", "/admin/domain-statistics/{domain_id}"):
+        assert documented(path).rule == "can_read_data_domain_admin_inventory"
+
+
 def test_incoming_tag_and_contract_workflows_have_exact_access_documentation():
     # Main's new entry points retain visibility, requester-only editing and approval boundaries after integration.
     overview = documented("/tags/overview")
