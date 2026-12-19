@@ -1,4 +1,4 @@
-"""Opt-in owned PostgreSQL copies measure missing-query and completion bounds without provider mutation."""
+"""Opt-in synthetic PostgreSQL inventories measure missing-query and completion bounds without provider mutation."""
 
 import json
 import os
@@ -11,6 +11,7 @@ import pytest
 from sqlalchemy import event, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
 
 from app.unity_catalog.sync.comparison_queries import (
     MISSING,
@@ -37,6 +38,131 @@ pytestmark = [
 ]
 
 
+def stage_inventory(
+    db: Session, values: dict[str, int], shape: str, population: int
+) -> set[int]:
+    # Model 10 Catalogs, 80 Schemas per Catalog and five Tables per Schema.
+    # The 604,810 case has exactly 150 Columns per Table. Wider cases use the same parents.
+    params = {**values, "size": population, "removed": shape == "removed"}
+    db.execute(text("SET LOCAL statement_timeout='180s'"))
+    db.execute(
+        text("""
+        CREATE TEMP TABLE scale_inventory ON COMMIT DROP AS
+        WITH objects AS (
+            SELECT 'catalog' kind, n catalog_no, NULL::int schema_no, NULL::int table_no,
+                   NULL::int column_no FROM generate_series(0,9) n
+            UNION ALL
+            SELECT 'schema', n/80, n, NULL, NULL FROM generate_series(0,799) n
+            UNION ALL
+            SELECT 'table', n/400, n/5, n, NULL FROM generate_series(0,3999) n
+            UNION ALL
+            SELECT 'column', (n%4000)/400, (n%4000)/5, n%4000, n+1
+            FROM generate_series(0,:size-4811) n
+        )
+        SELECT row_number() OVER () AS sequence_no, kind, 'C'||catalog_no catalog, 'S'||schema_no schema_name,
+               concat_ws('/', 'unity_catalog://scale', 'C'||catalog_no, 'S'||schema_no,
+                         'T'||table_no, 'Col'||column_no) COLLATE "C" locator,
+               ('scale:'||kind||':'||coalesce(column_no,table_no,schema_no,catalog_no)) COLLATE "C" token,
+               coalesce(column_no,table_no,schema_no,catalog_no) ordinal,
+               (:removed AND column_no IS NOT NULL AND mod(column_no,101)=0) omitted
+        FROM objects
+        """),
+        params,
+    )
+    # Each parent certifies the complete child listing, including Tables with removed Columns.
+    db.execute(
+        text("""
+        INSERT INTO source_staged_population
+            (run_id,epoch,key,operation,catalog,schema_name,locator,kinds,status)
+        SELECT :run,1,encode(sha256(convert_to(locator,'UTF8')),'hex'),
+               CASE kind WHEN 'catalog' THEN 'schemas' WHEN 'schema' THEN 'tables' ELSE 'columns' END,
+               catalog,schema_name,locator,
+               CASE kind WHEN 'catalog' THEN '["schema"]' WHEN 'schema' THEN '["table"]'
+                         ELSE '["column"]' END::jsonb,'complete'
+        FROM scale_inventory WHERE kind<>'column'
+        """),
+        params,
+    )
+    # Store every existing Asset before applying the omission rule to the fresh observation set.
+    db.execute(
+        text(
+            'CREATE TEMP TABLE scale_targets (id int, token text COLLATE "C") ON COMMIT DROP'
+        )
+    )
+    # Limit each setup statement to a fraction of the inventory, including its foreign key checks.
+    batch_size = 100_000
+    batches = [
+        {**params, "start": start, "stop": start + batch_size}
+        for start in range(0, population, batch_size)
+    ]
+    if shape != "empty":
+        for batch in batches:
+            db.connection().execute(
+                text("""
+                WITH retained AS (
+                    INSERT INTO asset(asset_type_id,source_system_id,origin,name,external_id,
+                                      external_qualified_name,metadata_json,created_at,updated_at,last_seen_at)
+                    SELECT t.id,:source,'discovered',i.kind||i.ordinal,i.token,i.locator,
+                           jsonb_build_object('_source_sync',jsonb_build_object('connector_type','unity_catalog',
+                               'properties',jsonb_build_object('position',i.ordinal,'nullable',true))),
+                           now()-interval '1 day',now()-interval '1 day',now()-interval '1 day'
+                    FROM scale_inventory i JOIN asset_type t ON t.code COLLATE "C"=i.kind COLLATE "C"
+                    WHERE i.sequence_no > :start AND i.sequence_no <= :stop
+                    RETURNING id,external_id
+                )
+                INSERT INTO scale_targets SELECT id,external_id FROM retained
+                """),
+                batch,
+            )
+    assert db.scalar(text("SELECT count(*) FROM scale_targets")) == (
+        0 if shape == "empty" else population
+    )
+    # The independent expected set comes from retained keys, never from either comparison query.
+    omitted = set(
+        db.scalars(
+            text("""
+        SELECT id FROM scale_targets WHERE :removed AND token LIKE 'scale:column:%'
+          AND mod(split_part(token,':',3)::int,101)=0
+    """),
+            params,
+        )
+    )
+    assert len(omitted) == ((population - 4810) // 101 if shape == "removed" else 0)
+
+    # Pair observations with historical targets by provider identity. New scans have no targets.
+    for batch in batches:
+        db.execute(
+            text("""
+            WITH observed AS (
+                INSERT INTO source_staged_observation
+                    (run_id,source_id,epoch,page_id,identity_key,provider_identity,locator_key,
+                     locator,parent_locator,object_type,payload_hash,payload,availability,lineage)
+                SELECT :run,:source,1,:page,encode(sha256(convert_to(token,'UTF8')),'hex'),token,
+                       encode(sha256(convert_to(locator,'UTF8')),'hex'),locator,
+                       regexp_replace(locator,'/[^/]+$',''),kind,repeat('a',64),
+                       jsonb_build_object('name',kind||ordinal,'position',ordinal,'nullable',true),
+                       '[]'::jsonb,'{}'::jsonb
+                FROM scale_inventory WHERE NOT omitted AND sequence_no > :start AND sequence_no <= :stop
+                RETURNING id,provider_identity,locator
+            )
+            INSERT INTO source_staged_change
+                (run_id,epoch,key,observation_id,matched_asset_id,locator,category,reason,
+                 fingerprint_version,facts,target_state,resolved_identity)
+            SELECT :run,1,'o:'||o.id,o.id,t.id,o.locator,
+                   CASE WHEN t.id IS NULL THEN 'new' ELSE 'unchanged' END,'fixture',1,
+                   jsonb_build_object('selected_scope_held',false),'{}'::jsonb,o.provider_identity
+            FROM observed o LEFT JOIN scale_targets t ON t.token=o.provider_identity
+        """),
+            batch,
+        )
+    db.execute(
+        text("UPDATE source_staged_page SET observed=:count WHERE id=:page"),
+        {**params, "count": population - len(omitted)},
+    )
+    db.commit()
+    return omitted
+
+
 @pytest.mark.parametrize(
     "shape,population",
     [
@@ -47,7 +173,7 @@ pytestmark = [
     ],
 )
 def test_missing_and_summary_scale(world, mysql_catalogue, shape, population):
-    # Public failed32 is read-only reference input; every created Asset/change/index belongs to the disposable schema.
+    # Real commits and the rolled-back index control stay inside the module's disposable schema.
     db = world[0]
     engine = db.get_bind()
     schema = db.scalar(text("SELECT current_schema()"))
@@ -60,86 +186,7 @@ def test_missing_and_summary_scale(world, mysql_catalogue, shape, population):
         {"run": state.run_id},
     )
     values = {"run": state.run_id, "source": state.source_id, "page": page}
-    db.execute(text("SET LOCAL statement_timeout='180s'"))
-    # Preserve observation IDs only inside this empty disposable schema, avoiding a whole-retained-history identity join.
-    assert (
-        db.scalar(
-            text("SELECT count(*) FROM source_staged_observation WHERE run_id=:run"),
-            values,
-        )
-        == 0
-    )
-    values["offset"] = db.scalar(
-        text("SELECT coalesce(max(id),0)+1 FROM source_staged_observation")
-    )
-    # Removal fixture omits real eligible Column assertions; their retained Assets are created independently below.
-    condition = (
-        "AND NOT (o.object_type='column' AND c.category='new' AND mod(o.id,101)=0)"
-        if shape == "removed"
-        else ""
-    )
-    db.execute(
-        text(f"""INSERT INTO source_staged_observation
-      (id,run_id,source_id,epoch,page_id,identity_key,provider_identity,locator_key,locator,parent_locator,parent_identity,object_type,payload_hash,payload,availability,lineage)
-      SELECT o.id+:offset,:run,:source,1,:page,o.identity_key,o.provider_identity,o.locator_key,o.locator,o.parent_locator,o.parent_identity,o.object_type,o.payload_hash,o.payload,o.availability,o.lineage
-      FROM public.source_staged_observation o JOIN public.source_staged_change c ON c.observation_id=o.id AND c.run_id=32 WHERE o.run_id=32 {condition}"""),
-        values,
-    )
-    db.execute(
-        text("""INSERT INTO source_staged_change
-      (run_id,epoch,key,observation_id,locator,category,reason,fingerprint_version,facts,target_state,resolved_identity,source_fingerprint,application_before,application_after)
-      SELECT :run,1,'o:'||n.id,n.id,c.locator,c.category,c.reason,c.fingerprint_version,c.facts||jsonb_build_object('selected_scope_held',false),c.target_state,c.resolved_identity,c.source_fingerprint,c.application_before,c.application_after
-      FROM public.source_staged_change c JOIN source_staged_observation n ON n.id=c.observation_id+:offset AND n.run_id=:run AND n.epoch=1
-      WHERE c.run_id=32"""),
-        values,
-    )
-    db.execute(
-        text("""INSERT INTO source_staged_population(run_id,epoch,key,operation,catalog,schema_name,locator,kinds,status,diagnostic)
-      SELECT :run,epoch,key,operation,catalog,schema_name,locator,kinds,status,diagnostic FROM public.source_staged_population WHERE run_id=32"""),
-        values,
-    )
-    db.commit()
-    if shape != "empty":
-        # This existing fixture pattern constructs synthetic retained rows only; production listeners/audit are tested by full scans.
-        db.execute(text("SET LOCAL statement_timeout='180s'"))
-        db.connection().execute(
-            text("""INSERT INTO asset(asset_type_id,source_system_id,origin,name,external_id,external_qualified_name,metadata_json,created_at,updated_at,last_seen_at)
-          SELECT t.id,:source,'discovered',o.payload->>'name',o.provider_identity,o.locator,jsonb_build_object('_source_sync',jsonb_build_object('connector_type','unity_catalog','properties',o.payload->'metadata_json','diagnostic_provider_payload',o.payload)),
-          current_timestamp-interval '1 day',current_timestamp-interval '1 day',current_timestamp-interval '1 day'
-          FROM public.source_staged_observation o JOIN public.source_staged_change c ON c.observation_id=o.id AND c.run_id=32 JOIN asset_type t ON t.code COLLATE "C"=o.object_type COLLATE "C"
-          WHERE o.run_id=32 AND c.category='new' """),
-            values,
-        )
-        db.commit()
-        if population > 604810:
-            db.execute(text("SET LOCAL statement_timeout='180s'"))
-            db.execute(
-                text("""WITH template AS (SELECT * FROM source_staged_observation WHERE run_id=:run AND object_type='column' ORDER BY id LIMIT 1),
-              data AS (SELECT 'uc:column:name:'||encode(sha256(convert_to('diagnostic-parent','UTF8')||decode('00','hex')||convert_to('Probe'||n,'UTF8')),'hex') token,'unity_catalog://diagnostic/catalog/schema/table/Probe'||n locator,n FROM generate_series(1,:extra) n)
-              INSERT INTO source_staged_observation(run_id,source_id,epoch,page_id,identity_key,provider_identity,locator_key,locator,object_type,payload_hash,payload,availability,lineage)
-              SELECT :run,:source,1,:page,encode(sha256(convert_to(to_jsonb(token)::text,'UTF8')),'hex'),token,encode(sha256(convert_to(to_jsonb(locator)::text,'UTF8')),'hex'),locator,'column',repeat('a',64),'{}'::jsonb,'[]'::jsonb,'{}'::jsonb FROM data"""),
-                {**values, "extra": population - 604810},
-            )
-            db.connection().execute(
-                text("""INSERT INTO asset(asset_type_id,source_system_id,origin,name,external_id,external_qualified_name,metadata_json,created_at,updated_at,last_seen_at)
-              SELECT t.id,:source,'discovered','Probe'||o.id,o.provider_identity,o.locator,'{"_source_sync":{"connector_type":"unity_catalog"}}'::jsonb,current_timestamp-interval '1 day',current_timestamp-interval '1 day',current_timestamp-interval '1 day'
-              FROM source_staged_observation o CROSS JOIN (SELECT id FROM asset_type WHERE code='column') t WHERE o.run_id=:run AND o.payload_hash=repeat('a',64)"""),
-                values,
-            )
-            db.execute(
-                text("""INSERT INTO source_staged_change(run_id,epoch,key,observation_id,locator,category,reason,fingerprint_version,facts,target_state)
-              SELECT :run,1,'o:'||id,id,locator,'unchanged','diagnostic_matching',1,jsonb_build_object('selected_scope_held',false),'{}'::jsonb FROM source_staged_observation WHERE run_id=:run AND payload_hash=repeat('a',64)"""),
-                values,
-            )
-            db.commit()
-        db.execute(text("SET LOCAL statement_timeout='180s'"))
-        db.connection().execute(
-            text("""UPDATE source_staged_change c SET matched_asset_id=a.id,category='unchanged'
-          FROM source_staged_observation o JOIN asset a ON a.source_system_id=:source AND a.external_id COLLATE "C"=o.provider_identity
-          WHERE c.run_id=:run AND c.observation_id=o.id AND c.category<>'withheld' """),
-            values,
-        )
-        db.commit()
+    omitted = stage_inventory(db, values, shape, population)
     params = {
         **values,
         "epoch": 1,
@@ -192,28 +239,9 @@ def test_missing_and_summary_scale(world, mysql_catalogue, shape, population):
             raise
         db.rollback()
         legacy_status = "timed_out_isolated_60s"
-        # The independent construction plan identifies omitted eligible Columns; no result from the new query is used here.
-        expected = set()
-        for after in range(0, 7000000, 1000):
-            omitted = db.scalars(
-                text(
-                    "SELECT provider_identity FROM public.source_staged_observation WHERE run_id=32 AND object_type='column' AND mod(id,101)=0 AND id>:after AND id<=:before"
-                ),
-                {"after": after, "before": after + 1000},
-            ).all()
-            if omitted:
-                expected.update(
-                    db.scalars(
-                        text(
-                            'SELECT id FROM asset WHERE source_system_id=:source AND external_id COLLATE "C"=ANY(:tokens)'
-                        ),
-                        {"source": state.source_id, "tokens": omitted},
-                    )
-                )
-        assert expected, (
-            "The independent removal plan must contain retained missing candidates"
-        )
-        db.commit()
+        # Even if the old query times out, require every deliberately omitted Column.
+        expected = omitted
+    assert expected == omitted
     params["cursor"] = 0
     assert db.scalar(text("SHOW statement_timeout")) == "5s"
     plans = {
@@ -289,6 +317,7 @@ def test_missing_and_summary_scale(world, mysql_catalogue, shape, population):
     event.remove(engine, "after_cursor_execute", executed)
     assert max([*durations, *summary_times]) < 5
     assert summary.missing == len(expected)
+    assert summary.observations == population - len(omitted)
     result = {
         "shape": shape,
         "existing_assets": 0 if shape == "empty" else population,
@@ -311,7 +340,7 @@ def test_missing_and_summary_scale(world, mysql_catalogue, shape, population):
         "expected_source": "independent omitted-Column construction plan"
         if legacy_status != "completed"
         else "exact legacy query",
-        "statistics": "No explicit refresh before primary measurement; copied input is absent/stale in per-run statistics. Existing automatic maintenance not disabled.",
+        "statistics": "No explicit refresh before primary measurement; synthetic input is absent/stale in per-run statistics. Existing automatic maintenance not disabled.",
         "isolation": schema,
         "not_asset_ingestion": True,
     }

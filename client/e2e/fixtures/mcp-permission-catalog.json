@@ -10,7 +10,7 @@
     "source_tool": "data_issue_list",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent-agent Issue API policy: live exact tool grant plus data_issue_get_workspace, exact domain and every linked subject/evidence boundary. Writes require confirmation and API version guards. Human assignment/approval, verification decisions, closure/reopening and risk acceptance are excluded. Existing legacy Issue tools/grants remain unchanged."
     ],
     "required_permissions": ["data_issue_list", "data_issue_get_workspace"],
@@ -33,7 +33,7 @@
     "source_tool": "data_issue_get_workspace",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent-agent Issue API policy: live exact tool grant plus data_issue_get_workspace, exact domain and every linked subject/evidence boundary. Writes require confirmation and API version guards. Human assignment/approval, verification decisions, closure/reopening and risk acceptance are excluded. Existing legacy Issue tools/grants remain unchanged."
     ],
     "required_permissions": ["data_issue_get_workspace"],
@@ -56,7 +56,7 @@
     "source_tool": "data_issue_list_evidence",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent-agent Issue API policy: live exact tool grant plus data_issue_get_workspace, exact domain and every linked subject/evidence boundary. Writes require confirmation and API version guards. Human assignment/approval, verification decisions, closure/reopening and risk acceptance are excluded. Existing legacy Issue tools/grants remain unchanged."
     ],
     "required_permissions": ["data_issue_list_evidence", "data_issue_get_workspace"],
@@ -79,7 +79,7 @@
     "source_tool": "business_term_get_workspace",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents only; live context/workspace and separate operation grants; exact-domain public ordinary Glossary, active current native Term. Writes use API row-version checks; exact content publication also rejects pending relationship/Product proposals. Explicit publish grant is sufficient approval; owner/hierarchy/kind remain fixed."
     ],
     "required_permissions": ["business_term_get_workspace", "glossary_get_context"],
@@ -102,7 +102,7 @@
     "source_tool": "data_domain_list_responsibilities",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents only; live explicit grants. Integration API exact effective-domain write policy or exact-domain responsibility lookup, without Product-membership scope. Asset writes require data_asset_get and confirmed=true; human owner and contribution checks remain enforced."
     ],
     "required_permissions": ["data_domain_list_responsibilities"],
@@ -125,7 +125,7 @@
     "source_tool": "data_quality_list_checks",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -149,7 +149,7 @@
     "source_tool": "data_quality_get_asset",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -173,7 +173,7 @@
     "source_tool": "data_quality_get_check_history",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -197,7 +197,7 @@
     "source_tool": "data_management_list_governance_gaps",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked."
     ],
@@ -221,7 +221,7 @@
     "source_tool": "data_management_search",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked."
     ],
@@ -245,7 +245,7 @@
     "source_tool": "business_term_get",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked."
     ],
@@ -269,7 +269,7 @@
     "source_tool": "use_case_get",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked."
     ],
@@ -293,7 +293,7 @@
     "source_tool": "data_asset_get",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked."
     ],
@@ -317,7 +317,7 @@
     "source_tool": "source_system_get",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked."
     ],
@@ -341,7 +341,7 @@
     "source_tool": "data_management_list_maturity_indicators",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -370,7 +370,7 @@
     "source_tool": "data_management_get_metric",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -399,7 +399,7 @@
     "source_tool": "data_management_get_maturity",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -428,7 +428,7 @@
     "source_tool": "data_management_list_maturity_records",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -457,7 +457,7 @@
     "source_tool": "data_management_analyze_maturity_record",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -486,7 +486,7 @@
     "source_tool": "data_management_get_governance_context",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -515,7 +515,7 @@
     "source_tool": "data_management_list_overlapping_gaps",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -544,7 +544,7 @@
     "source_tool": "source_system_analyze_maturity",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -573,7 +573,7 @@
     "source_tool": "data_product_analyze_contract_coverage",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -602,7 +602,7 @@
     "source_tool": "data_management_get_responsibilities",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -631,7 +631,7 @@
     "source_tool": "data_domain_analyze_maturity",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -660,7 +660,7 @@
     "source_tool": "source_system_list_disabled_asset_owners",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -689,7 +689,7 @@
     "source_tool": "data_domain_list_disabled_stewards",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -718,7 +718,7 @@
     "source_tool": "data_product_list_limited_reuse",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -747,7 +747,7 @@
     "source_tool": "use_case_list_value_gaps",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Cross-domain catalogue/analytical grant rules; related resources rechecked.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -776,7 +776,7 @@
     "source_tool": "data_product_list_access_requests",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Caller-owned scope."
     ],
@@ -800,7 +800,7 @@
     "source_tool": "data_product_search",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -824,7 +824,7 @@
     "source_tool": "data_product_get",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -848,7 +848,7 @@
     "source_tool": "data_product_get_release",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -872,7 +872,7 @@
     "source_tool": "data_product_list_releases",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -896,7 +896,7 @@
     "source_tool": "use_case_search",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -920,7 +920,7 @@
     "source_tool": "business_term_search",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -944,7 +944,7 @@
     "source_tool": "cde_search",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently.",
       "Assigned CDE designation domain and readable Business Terms only; no enterprise or cross-domain CDE discovery."
@@ -969,7 +969,7 @@
     "source_tool": "data_management_list_related_entities",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -993,7 +993,7 @@
     "source_tool": "glossary_get_context",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -1009,7 +1009,7 @@
   {
     "name": "data_asset_get_lineage",
     "label": "Get asset lineage",
-    "description": "Read recorded upstream/downstream table or column data_flow dependencies. Edges point upstream to downstream; empty or truncated graphs do not prove completeness.",
+    "description": "Read recorded upstream/downstream table or column data_flow dependencies. Edges point upstream to downstream; empty or truncated graphs do not prove completeness. External agents can read Assets linked to a Data Product in their assigned Data Domain and eligible children reached through containment. A successful lineage write does not by itself grant graph access. Use an Asset ID returned by data_asset_search.",
     "available": true,
     "category": "products_assets",
     "permission_type": "read",
@@ -1017,7 +1017,7 @@
     "source_tool": "data_asset_get_lineage",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -1041,7 +1041,7 @@
     "source_tool": "data_asset_search",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -1065,7 +1065,7 @@
     "source_tool": "source_system_search",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -1089,7 +1089,7 @@
     "source_tool": "cde_list_product_quality_gaps",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -1118,7 +1118,7 @@
     "source_tool": "data_product_list_quality_gaps",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -1147,7 +1147,7 @@
     "source_tool": "data_product_list_low_quality",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -1176,7 +1176,7 @@
     "source_tool": "source_system_list_quality_gaps",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -1205,7 +1205,7 @@
     "source_tool": "use_case_list_quality_risks",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently.",
       "Checked enterprise maturity capability; independent analytical grant where required by the service."
@@ -1234,7 +1234,7 @@
     "source_tool": "data_quality_create_check",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents only. Live create grant and confirmed=true. The API requires an active or deprecated Asset in the exact effective Data Domain. Retries are scoped to the registering agent, the Asset and the external Check identity. History requires its own grant."
     ],
     "required_permissions": ["data_quality_create_check"],
@@ -1257,7 +1257,7 @@
     "source_tool": "data_asset_update_lineage",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents only; live separate write grant, data_asset_get and data_asset_get_lineage, and confirmed=true. Both Assets follow API lineage eligibility: exact effective domain, or unambiguous in-domain effective owner for unassigned Assets only. Saves validate the technical type pair; retraction preserves provider observations. The agent cannot maintain another producer's edge. Current contribution settings apply; legacy graph reads are unchanged."
     ],
     "required_permissions": [
@@ -1284,7 +1284,7 @@
     "source_tool": "data_asset_delete_lineage",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents only; live separate write grant, data_asset_get and data_asset_get_lineage, and confirmed=true. Both Assets follow API lineage eligibility: exact effective domain, or unambiguous in-domain effective owner for unassigned Assets only. Saves validate the technical type pair; retraction preserves provider observations. The agent cannot maintain another producer's edge. Current contribution settings apply; legacy graph reads are unchanged."
     ],
     "required_permissions": [
@@ -1311,7 +1311,7 @@
     "source_tool": "data_issue_report",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent-agent Issue API policy: live exact tool grant plus data_issue_get_workspace, exact domain and every linked subject/evidence boundary. Writes require confirmation and API version guards. Human assignment/approval, verification decisions, closure/reopening and risk acceptance are excluded. Existing legacy Issue tools/grants remain unchanged."
     ],
     "required_permissions": ["data_issue_report", "data_issue_get_workspace"],
@@ -1336,7 +1336,7 @@
     "source_tool": "data_issue_add_evidence",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent-agent Issue API policy: live exact tool grant plus data_issue_get_workspace, exact domain and every linked subject/evidence boundary. Writes require confirmation and API version guards. Human assignment/approval, verification decisions, closure/reopening and risk acceptance are excluded. Existing legacy Issue tools/grants remain unchanged."
     ],
     "required_permissions": ["data_issue_add_evidence", "data_issue_get_workspace"],
@@ -1361,7 +1361,7 @@
     "source_tool": "data_issue_update_progress",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent-agent Issue API policy: live exact tool grant plus data_issue_get_workspace, exact domain and every linked subject/evidence boundary. Writes require confirmation and API version guards. Human assignment/approval, verification decisions, closure/reopening and risk acceptance are excluded. Existing legacy Issue tools/grants remain unchanged."
     ],
     "required_permissions": ["data_issue_update_progress", "data_issue_get_workspace"],
@@ -1386,7 +1386,7 @@
     "source_tool": "business_term_update",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents only; live context/workspace and separate operation grants; exact-domain public ordinary Glossary, active current native Term. Writes use API row-version checks; exact content publication also rejects pending relationship/Product proposals. Explicit publish grant is sufficient approval; owner/hierarchy/kind remain fixed."
     ],
     "required_permissions": [
@@ -1413,7 +1413,7 @@
     "source_tool": "business_term_publish",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents only; live context/workspace and separate operation grants; exact-domain public ordinary Glossary, active current native Term. Writes use API row-version checks; exact content publication also rejects pending relationship/Product proposals. Explicit publish grant is sufficient approval; owner/hierarchy/kind remain fixed."
     ],
     "required_permissions": [
@@ -1442,7 +1442,7 @@
     "source_tool": "glossary_create",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents only; glossary_get_context and the separate write grant, confirmed=true; exact assigned domain, public ordinary Glossaries, API contribution and human-owner validation. First-draft Terms only, no publication or existing Term edits."
     ],
     "required_permissions": ["glossary_create", "glossary_get_context"],
@@ -1465,7 +1465,7 @@
     "source_tool": "glossary_update",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents only; glossary_get_context and the separate write grant, confirmed=true; exact assigned domain, public ordinary Glossaries, API contribution and human-owner validation. First-draft Terms only, no publication or existing Term edits."
     ],
     "required_permissions": ["glossary_update", "glossary_get_context"],
@@ -1488,7 +1488,7 @@
     "source_tool": "business_term_create_draft",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents only; glossary_get_context and the separate write grant, confirmed=true; exact assigned domain, public ordinary Glossaries, API contribution and human-owner validation. First-draft Terms only, no publication or existing Term edits."
     ],
     "required_permissions": ["business_term_create_draft", "glossary_get_context"],
@@ -1511,7 +1511,7 @@
     "source_tool": "data_asset_update_description",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents only; live explicit grants. Integration API exact effective-domain write policy or exact-domain responsibility lookup, without Product-membership scope. Asset writes require data_asset_get and confirmed=true; human owner and contribution checks remain enforced."
     ],
     "required_permissions": ["data_asset_update_description", "data_asset_get"],
@@ -1534,7 +1534,7 @@
     "source_tool": "data_asset_update_ownership",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents only; live explicit grants. Integration API exact effective-domain write policy or exact-domain responsibility lookup, without Product-membership scope. Asset writes require data_asset_get and confirmed=true; human owner and contribution checks remain enforced."
     ],
     "required_permissions": ["data_asset_update_ownership", "data_asset_get"],
@@ -1557,7 +1557,7 @@
     "source_tool": "use_case_create",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -1581,7 +1581,7 @@
     "source_tool": "data_issue_create",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -1605,7 +1605,7 @@
     "source_tool": "data_issue_add_comment",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -1629,7 +1629,7 @@
     "source_tool": "data_product_publish",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Domain publication authority: administrator, Data Domain Owner or Lead Data Steward; agents require exact-domain Lead Data Steward and individual tool grants.",
       "Agent Asset references require active Source Systems in the assigned Data Domain; nomination requires a separate grant and human ownership acknowledgement.",
       "Family/predecessor/version checks run in the shared publication service; confirmation never grants resource authority."
@@ -1656,7 +1656,7 @@
     "source_tool": "data_product_create_publication_draft",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Domain publication authority: administrator, Data Domain Owner or Lead Data Steward; agents require exact-domain Lead Data Steward and individual tool grants.",
       "Agent Asset references require active Source Systems in the assigned Data Domain; nomination requires a separate grant and human ownership acknowledgement.",
       "Family/predecessor/version checks run in the shared publication service; confirmation never grants resource authority."
@@ -1687,7 +1687,7 @@
     "source_tool": "data_product_validate_publication",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Domain publication authority: administrator, Data Domain Owner or Lead Data Steward; agents require exact-domain Lead Data Steward and individual tool grants.",
       "Agent Asset references require active Source Systems in the assigned Data Domain; nomination requires a separate grant and human ownership acknowledgement.",
       "Family/predecessor/version checks run in the shared publication service; confirmation never grants resource authority."
@@ -1717,7 +1717,7 @@
     "source_tool": "data_product_publish",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Domain publication authority: administrator, Data Domain Owner or Lead Data Steward; agents require exact-domain Lead Data Steward and individual tool grants.",
       "Agent Asset references require active Source Systems in the assigned Data Domain; nomination requires a separate grant and human ownership acknowledgement.",
       "Family/predecessor/version checks run in the shared publication service; confirmation never grants resource authority."
@@ -1744,7 +1744,7 @@
     "source_tool": "data_product_execute_access_request",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -1768,7 +1768,7 @@
     "source_tool": "data_product_execute_access_request",
     "restrictions": [
       "Explicitly selected authority; prerequisites, role, scope and resource policy remain independently enforced.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Independent agents require individual tool/action grants.",
       "Assigned-domain Agent scope; Asset scope applies independently."
     ],
@@ -1815,7 +1815,7 @@
     "source_tool": "data_issue_find_similar",
     "restrictions": [
       "PURPOSE: PURPOSE: Find semantically and contextually similar Data Issues, including Closed issues whose recorded Resolution may be reusable.\nWHEN TO USE: Before reporting or triaging a concern, to spot earlier look-alikes, recurring problems and proven fixes. Similar is not duplicate: review each match before treating it as one.\nINPUTS: issue_id (existing issue) and/or description (free text; supplementary when issue_id is also given), optional title, observed_outcome, expected_outcome, business_impact, category, quality_dimension, data_domain_id, subject_type with subject_id, statuses, include_closed (default true), limit (default 5, at most 20) and minimum_score (default 0.4).\nOUTPUTS: ranked items with ID, reference, title, bounded description, lifecycle, category, severity, priority, Data Domain, primary subject, similarity_score (0-1 semantic cosine), similarity_label (Very similar from 0.80, Similar from 0.65, otherwise Possibly related), deterministic match_reasons, and for Closed issues resolution_summary, closure_outcome and resolved_at; plus query_summary, returned_count, summary, truncated and warnings.\nWORKS WITH: items[].id -> data_issue_get.data_issue_id; data_issue_search for keyword lookup; data_issue_create after reviewing whether an existing concern covers the report.\nWORKFLOW GUIDANCE: if truncated=true, narrow data_domain_id or statuses and retry, or use data_issue_search; an empty bounded search does not establish absence.\nLIMITATIONS: human session required; external-agent credentials are unsupported. Only issues visible to the caller are returned and the source issue is never returned as its own match. At most 100 semantic candidates are considered before current visibility and remaining filters; reaching that limit sets truncated=true with a warning even for empty results. Results come from the semantic index and may lag very recent edits. If the semantic index is unavailable the tool fails with a retryable error rather than returning an empty list. Scores are a ranking aid, not a duplicate decision.\nWHEN TO USE: Either an existing Data Issue or a free-text description anchors the search.\nINPUTS: input; use the advertised typed schema, defaults and validation.\nOUTPUTS: mode, query_summary, returned_count, items, summary, truncated, warnings. Preserve completeness and applied scope where returned.\nWORKS WITH: Validated field mappings are supplied by the capability catalog.\nWORKFLOW GUIDANCE: Follow relevant returned references only; sequence dependent reads.\nLIMITATIONS: Existing scope, authorization and business caveats above apply. References grant no access.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Human User only; data_issues.service read policy (participants/domain roles/private subjects).",
       "Not available to independent external agents. A supported human session or a reviewed grant is required."
     ],
@@ -1839,7 +1839,7 @@
     "source_tool": "data_issue_get",
     "restrictions": [
       "PURPOSE: PURPOSE: Read one authorized Data Issue, recorded impact/root cause/resolution, and bounded typed linked subjects.\nWHEN TO USE: Follow data_issue_search.items[].id or a user-provided identity.\nINPUTS: data_issue_id; offset/limit page subjects while preserving issue ID.\nOUTPUTS: versioned issue facts, lifecycle, typed subjects, observation evidence, completeness and next_offset. Recorded impact is context, not verified business consequences.\nWORKS WITH: subjects where entity_type=asset: entity_id -> data_asset_get.asset_id; data_product -> data_product_get.data_product_id; business_term -> business_term_get.business_term_id; use_case -> use_case_get.use_case_id; source_system -> source_system_get.source_system_id. Reauthorize each traversal; repeat for next_offset.\nLIMITATIONS: human session and authoritative issue read policy required; agents unsupported. No private attachments/comments. Some subject types lack MCP detail readers. Oversize text is explicitly marked. Source identities are not durable receipts; historical conversational disclosure must use existing reauthorized investigation receipts.\nWHEN TO USE: Offset and limit apply to linked subjects, not issue identity.\nINPUTS: input; use the advertised typed schema, defaults and validation.\nOUTPUTS: total, offset, limit, has_more, next_offset, complete, content_complete, evidence, omitted_fields, issue, description, business_impact, root_cause, resolution_summary, subjects. Preserve completeness and applied scope where returned.\nWORKS WITH: Validated field mappings are supplied by the capability catalog.\nWORKFLOW GUIDANCE: Follow relevant returned references only; sequence dependent reads.\nLIMITATIONS: Existing scope, authorization and business caveats above apply. References grant no access.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Human User only; data_issues.service read policy (participants/domain roles/private subjects).",
       "Not available to independent external agents. A supported human session or a reviewed grant is required."
     ],
@@ -1863,7 +1863,7 @@
     "source_tool": "data_issue_search",
     "restrictions": [
       "PURPOSE: PURPOSE: Search Data Issues visible under authoritative participant, domain-role and protected-subject policy.\nWHEN TO USE: Discover issue identities before detail investigation; preserve multiple matches rather than guessing.\nINPUTS: optional query, data_domain_id, severity, lifecycle status, or subject_type/subject_id from a checked linked entity. Empty query lists only authorized issues; limit at most 50.\nOUTPUTS: issue IDs, references, titles, lifecycle, severity, accountable domain and version; observation evidence and authorized pagination.\nWORKS WITH: items[].id -> data_issue_get.data_issue_id; repeat with offset=next_offset when has_more and more evidence is required.\nLIMITATIONS: human session required; external-agent credentials are unsupported because no AgentPrincipal issue-participation policy exists. No comments, attachments or mutations. Each result is rechecked. Hidden/missing identity errors are concealed; source references require fresh authorization before reuse.\nWHEN TO USE: Only filters implemented by the checked issue service are accepted.\nINPUTS: input; use the advertised typed schema, defaults and validation.\nOUTPUTS: total, offset, limit, has_more, next_offset, complete, content_complete, evidence, omitted_fields, items. Preserve completeness and applied scope where returned.\nWORKS WITH: Validated field mappings are supplied by the capability catalog.\nWORKFLOW GUIDANCE: Follow relevant returned references only; sequence dependent reads.\nLIMITATIONS: Existing scope, authorization and business caveats above apply. References grant no access.",
-      "Authenticated enabled caller; runtime.run_authenticated; each resource service reauthorizes.",
+      "The caller must be authenticated and enabled. Agent grants are checked for the requested tool. Resource services recheck access.",
       "Human User only; data_issues.service read policy (participants/domain roles/private subjects).",
       "Not available to independent external agents. A supported human session or a reviewed grant is required."
     ],

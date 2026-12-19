@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, inspect, select
+from sqlalchemy import func, inspect, select, text
 from sqlalchemy.orm import Session
 
 from app.core.database import model_registry  # noqa: F401
@@ -746,6 +746,13 @@ def test_catalog_totals_content_ownership_and_graph_thresholds(db: Session) -> N
 
 def test_catalog_is_exposed_through_existing_apis(db: Session) -> None:
     seed(db)
+    # Autoanalyze cannot see this transaction's seeded Glossary graph or its permissions.
+    db.execute(
+        text(
+            "ANALYZE business_term_relationship, business_term, glossary, "
+            "relationship_type, user_domain_responsibility"
+        )
+    )
     czechia = next(definition for definition in DOMAINS if definition.key == "cz")
     reader = db.scalars(select(User).where(User.username == username(czechia, 0))).one()
     customer = db.scalars(select(Domain).where(Domain.name == "Customer")).one()

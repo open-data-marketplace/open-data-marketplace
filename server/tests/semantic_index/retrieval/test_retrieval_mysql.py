@@ -8,7 +8,7 @@ from time import monotonic
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import delete, event
+from sqlalchemy import delete, event, text
 
 from app.business_terms.models.revision import BusinessTermRevision
 from app.business_terms.models.term import BusinessTerm
@@ -112,6 +112,15 @@ async def records_for_world(
 
 
 async def configured(world: World, reader: int):
+    # Give relationship expansion statistics for the fresh, tiny graph before timed searches.
+    with SessionLocal() as db, db.begin():
+        db.execute(
+            text(
+                "ANALYZE domain, glossary, business_term, business_term_revision, "
+                "data_product, use_case, data_product_use_case, data_product_business_term, "
+                "use_case_business_term, business_term_relationship, relationship_type"
+            )
+        )
     settings = RetrievalSettings()
     repository = MarketplaceRepository(SessionLocal, settings)
     embedding = SyntheticEmbedding()
